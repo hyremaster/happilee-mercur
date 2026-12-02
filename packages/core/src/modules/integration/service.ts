@@ -295,7 +295,9 @@ class IntegrationModuleService extends MedusaService({
   ): Promise<IntegrationTestResult> {
     const provider = this.providerService_.retrieve(providerId)
     try {
-      return await provider.testConnection(input)
+      const result = await provider.testConnection(input)
+      // A provider may return a caught error's text instead of throwing it.
+      return result.ok ? result : { ...result, message: toVisibleIntegrationError(result.message) }
     } catch (e) {
       return {
         ok: false,
