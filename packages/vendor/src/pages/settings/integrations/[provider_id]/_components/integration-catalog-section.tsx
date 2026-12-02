@@ -8,6 +8,8 @@ import {
 } from "@mercurjs/types"
 import { useTranslation } from "react-i18next"
 
+import { Skeleton } from "@components/common/skeleton"
+
 import {
   useIntegrationCatalogSummary,
   useRunIntegrationSync,
@@ -24,6 +26,8 @@ const STREAMS = [
 /** Attribute breakdowns shown; the provider decides which keys exist. */
 const MAX_ATTRIBUTE_LISTS = 3
 const MAX_VALUES = 8
+/** Placeholder tiles while the summary loads (one per stat). */
+const STAT_PLACEHOLDERS = 6
 /** The summary aggregates the whole staged catalogue, so it refreshes slowly. */
 const SUMMARY_REFRESH_MS = 30_000
 
@@ -162,14 +166,14 @@ export const IntegrationCatalogSection = ({ provider }: IntegrationCatalogSectio
     : []
 
   return (
-    <Container className="divide-y p-0">
+    <Container className="divide-y p-0" aria-busy={isPending}>
       <div className="flex flex-col gap-4 px-6 py-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-col gap-y-1">
           <Heading level="h2">{t("integrations.detail.catalog.title")}</Heading>
           <Text size="small" className="text-ui-fg-subtle">
             {t("integrations.detail.catalog.hint", { title: provider.title })}
           </Text>
-          {!summary?.last_runs?.items && (
+          {!isPending && !summary?.last_runs?.items && (
             <Text size="xsmall" className="text-ui-fg-muted">
               {t("integrations.detail.catalog.offPeakHint")}
             </Text>
@@ -180,7 +184,7 @@ export const IntegrationCatalogSection = ({ provider }: IntegrationCatalogSectio
             size="small"
             variant="secondary"
             onClick={handleCreateProducts}
-            disabled={running || sync.isPending || !summary?.eligibility.eligible}
+            disabled={isPending || running || sync.isPending || !summary?.eligibility.eligible}
             title={t("integrations.detail.catalog.createProductsHint")}
             data-testid="integration-create-products"
           >
@@ -191,7 +195,7 @@ export const IntegrationCatalogSection = ({ provider }: IntegrationCatalogSectio
             variant="secondary"
             onClick={handleSync}
             isLoading={sync.isPending || running}
-            disabled={running}
+            disabled={isPending || running}
             data-testid="integration-sync-catalog"
           >
             {t("integrations.detail.catalog.sync")}
@@ -200,7 +204,10 @@ export const IntegrationCatalogSection = ({ provider }: IntegrationCatalogSectio
       </div>
 
       <div className="flex flex-col gap-y-1 px-6 py-3">
-        {STREAMS.map((stream) => {
+        {isPending && STREAMS.map((stream) => (
+          <Skeleton key={stream} className="h-5 w-64" />
+        ))}
+        {!isPending && STREAMS.map((stream) => {
           const run = summary?.last_runs?.[stream]
           const name = t(`integrations.detail.stream.${stream}`)
           return (
@@ -221,7 +228,16 @@ export const IntegrationCatalogSection = ({ provider }: IntegrationCatalogSectio
         })}
       </div>
 
-      {!isPending && !summary?.items ? (
+      {isPending ? (
+        <div
+          className="grid grid-cols-1 gap-3 px-6 py-4 sm:grid-cols-2 lg:grid-cols-3"
+          data-testid="integration-catalog-loading"
+        >
+          {Array.from({ length: STAT_PLACEHOLDERS }, (_, i) => (
+            <Skeleton key={i} className="h-[76px] w-full rounded-lg" />
+          ))}
+        </div>
+      ) : !summary?.items ? (
         <div className="px-6 py-6">
           <Text size="small" className="text-ui-fg-subtle">
             {t("integrations.detail.catalog.empty", { title: provider.title })}
