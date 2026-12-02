@@ -98,7 +98,9 @@ export const POST = async (
 
     // Gate completion on Area Sense delivery availability: every seller in the
     // cart must serve the shipping location, else we stop before placing orders.
-    const availability = await checkCartDeliveryAvailability(req.scope, cart_id)
+    const availability = await checkCartDeliveryAvailability(req.scope, cart_id, {
+        requireServingBranch: true,
+    })
     if (!availability.deliverable) {
         throw new MedusaError(
             MedusaError.Types.NOT_ALLOWED,

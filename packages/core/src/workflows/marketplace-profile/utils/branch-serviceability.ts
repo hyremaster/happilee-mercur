@@ -46,27 +46,37 @@ export async function listSellerBranchIds(
   return (data as { stock_location_id: string }[]).map((row) => row.stock_location_id)
 }
 
+export type ServingBranches =
+  | { deliverable: true; branches: string[] }
+  | { deliverable: false; branches: []; reason: string }
+
 /**
- * The branch that delivers to a customer's pincode (and coordinates, when the
- * storefront has them). Each of the seller's Area Sense delivery areas can
- * name the branch that serves it; the areas covering the location decide.
+ * Every branch whose delivery areas cover a customer's pincode (and
+ * coordinates, when the storefront has them), nearest first when there are
+ * coordinates, otherwise in the order the areas were added. Areas without a
+ * branch count for deliverability but add no branch.
  *
  * - No area covers it: not deliverable.
- * - Areas of several branches cover it: the nearest branch to the given
- *   coordinates, or the first area's branch when there are none.
- * - Only areas without a branch cover it: deliverable, with no branch (stock
- *   is then counted across the store).
+ * - Only areas without a branch cover it: deliverable, no branches (stock is
+ *   then counted across the store, and any branch may fulfil).
  *
  * Area Sense not configured in this environment: deliverable with no branch,
  * the same rule as the cart's delivery check.
  */
-export async function findServingBranch(
+export async function findServingBranches(
   container: MedusaContainer,
   sellerId: string,
-  location: CustomerLocation
-): Promise<BranchServiceability> {
+  location: CustomerLocation,
+  options: {
+    /**
+     * Only branches matter to the caller: when no area names a branch, answer
+     * "deliverable, no branches" without asking Area Sense.
+     */
+    branchesOnly?: boolean
+  } = {}
+): Promise<ServingBranches> {
   if (!process.env.AREASENSE_API_URL) {
-    return { deliverable: true, location_id: null }
+    return { deliverable: true, branches: [] }
   }
 
   const service = container.resolve<MarketplaceProfileModuleService>(
@@ -76,8 +86,11 @@ export async function findServingBranch(
     { seller_id: sellerId },
     { order: { created_at: "ASC" } }
   )
+  if (options.branchesOnly && !areas.some((area) => !!area.stock_location_id)) {
+    return { deliverable: true, branches: [] }
+  }
   if (!areas.length) {
-    return { deliverable: false, location_id: null, reason: NOT_DELIVERABLE_MESSAGE }
+    return { deliverable: false, branches: [], reason: NOT_DELIVERABLE_MESSAGE }
   }
 
   const [profile] = await service.listStoreProfiles({ seller_id: sellerId })
@@ -94,14 +107,14 @@ export async function findServingBranch(
   const covering = new Set(results.filter((r) => r.is_deliverable).map((r) => String(r.area_id)))
   const matched = areas.filter((area) => covering.has(area.area_sense_id))
   if (!matched.length) {
-    return { deliverable: false, location_id: null, reason: NOT_DELIVERABLE_MESSAGE }
+    return { deliverable: false, branches: [], reason: NOT_DELIVERABLE_MESSAGE }
   }
 
   const branches = [
     ...new Set(matched.map((area) => area.stock_location_id).filter((id): id is string => !!id)),
   ]
   if (branches.length <= 1 || !hasCoords) {
-    return { deliverable: true, location_id: branches[0] ?? null }
+    return { deliverable: true, branches }
   }
 
   const details = await service.listStoreLocationDetails({ stock_location_id: branches })
@@ -116,10 +129,44 @@ export async function findServingBranch(
     return coords ? distanceKm(customer, coords) : Infinity
   }
   // Stable: ties and branches without coordinates keep the area order.
-  const nearest = [...branches].sort((a, b) => {
+  const ordered = [...branches].sort((a, b) => {
     const da = distance(a)
     const db = distance(b)
     return da === db ? 0 : da < db ? -1 : 1
-  })[0]
-  return { deliverable: true, location_id: nearest }
+  })
+  return { deliverable: true, branches: ordered }
+}
+
+/**
+ * The single branch that serves a pincode: the nearest serving branch (see
+ * `findServingBranches`), or null when only unassigned areas cover it.
+ */
+export async function findServingBranch(
+  container: MedusaContainer,
+  sellerId: string,
+  location: CustomerLocation
+): Promise<BranchServiceability> {
+  const serving = await findServingBranches(container, sellerId, location)
+  return serving.deliverable
+    ? { deliverable: true, location_id: serving.branches[0] ?? null }
+    : { deliverable: false, location_id: null, reason: serving.reason }
+}
+
+/** The customer location on a cart's shipping address, if it has one. */
+export function cartCustomerLocation(address?: {
+  postal_code?: string | null
+  metadata?: Record<string, unknown> | null
+} | null): CustomerLocation | null {
+  const num = (v: unknown) => {
+    const n = typeof v === "string" ? Number(v) : v
+    return typeof n === "number" && Number.isFinite(n) ? n : undefined
+  }
+  const latitude = num(address?.metadata?.latitude)
+  const longitude = num(address?.metadata?.longitude)
+  const postal_code = address?.postal_code?.trim() || undefined
+  const hasCoords = latitude !== undefined && longitude !== undefined
+  if (!postal_code && !hasCoords) {
+    return null
+  }
+  return { postal_code, ...(hasCoords ? { latitude, longitude } : {}) }
 }

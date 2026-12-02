@@ -491,6 +491,7 @@ export type Routes = {
                 shippingMethods: typeof import("../../src/api/store/carts/[id]/shipping-methods/route");
                 taxes: typeof import("@medusajs/medusa/api/store/carts/[id]/taxes/route");
                 deliveryAvailability: typeof import("../../src/api/store/carts/[id]/delivery-availability/route");
+                fulfilmentCheck: typeof import("../../src/api/store/carts/[id]/fulfilment-check/route");
             };
         };
         collections: typeof import("@medusajs/medusa/api/store/collections/route") & {

@@ -127,9 +127,20 @@ const asNumber = (v: unknown): number | undefined =>
  * A seller whose chosen methods in the cart are all pickup delivers nothing, so
  * its delivery areas don't apply and Area Sense isn't asked about it.
  */
+export const STALE_DELIVERY_OPTION_MESSAGE =
+  "The delivery option you chose is no longer available for your address. Please choose a delivery option again."
+
 export async function checkCartDeliveryAvailability(
   container: MedusaContainer,
-  cartId: string
+  cartId: string,
+  options: {
+    /**
+     * Also require each chosen delivery option to come from a branch whose
+     * delivery area covers the address (D-048). Only at completion: the
+     * customer may change the address before choosing again.
+     */
+    requireServingBranch?: boolean
+  } = {}
 ): Promise<CartDeliveryAvailability> {
   // Area Sense not configured (no base URL) — the integration is off in this
   // environment, so skip the check and treat the cart as deliverable rather
@@ -290,6 +301,11 @@ export async function checkCartDeliveryAvailability(
     })
   )
 
+  let staleOption = false
+  if (options.requireServingBranch) {
+    staleOption = await markStaleDeliveryOptions(container, cart, checked, deliveryAreas)
+  }
+
   const sellers = [...pickupResults, ...checked]
   const deliverable = sellers.every((s) => s.deliverable)
 
@@ -299,8 +315,76 @@ export async function checkCartDeliveryAvailability(
     sellers,
     reason: deliverable
       ? undefined
-      : "Delivery is not available at this location.",
+      : staleOption
+        ? STALE_DELIVERY_OPTION_MESSAGE
+        : "Delivery is not available at this location.",
   }
+}
+
+/**
+ * For each seller that can deliver, the branches of the delivery areas that
+ * matched; a chosen delivery option from any other branch makes that seller
+ * not deliverable (the address changed after the option was chosen, or the
+ * option was set directly). Sellers whose matched areas name no branch are
+ * left alone. Returns true when any seller was marked.
+ */
+async function markStaleDeliveryOptions(
+  container: MedusaContainer,
+  cart: CartRow,
+  results: SellerDeliveryResult[],
+  deliveryAreas: { seller_id: string; area_sense_id: string; stock_location_id?: string | null }[]
+): Promise<boolean> {
+  const optionIds = (cart.shipping_methods ?? [])
+    .map((method) => method.shipping_option_id)
+    .filter((id): id is string => !!id)
+  if (!optionIds.length) {
+    return false
+  }
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "shipping_option",
+    fields: [
+      "id",
+      "seller.id",
+      "service_zone.fulfillment_set.type",
+      "service_zone.fulfillment_set.location.id",
+    ],
+    filters: { id: optionIds },
+  })
+  const chosen = data as unknown as (SellerShippingOption & {
+    service_zone?: { fulfillment_set?: { type?: string; location?: { id?: string } | null } | null } | null
+  })[]
+
+  let marked = false
+  for (const result of results) {
+    if (!result.deliverable) {
+      continue
+    }
+    const branches = new Set(
+      deliveryAreas
+        .filter(
+          (area) =>
+            area.seller_id === result.seller_id &&
+            result.matched_area_ids.includes(area.area_sense_id) &&
+            !!area.stock_location_id
+        )
+        .map((area) => area.stock_location_id as string)
+    )
+    if (!branches.size) {
+      continue
+    }
+    const wrongBranch = chosen.some(
+      (option) =>
+        option.seller?.id === result.seller_id &&
+        !isPickup(option) &&
+        !branches.has(option.service_zone?.fulfillment_set?.location?.id ?? "")
+    )
+    if (wrongBranch) {
+      result.deliverable = false
+      result.reason = STALE_DELIVERY_OPTION_MESSAGE
+      marked = true
+    }
+  }
+  return marked
 }
 
 /**
