@@ -8,6 +8,7 @@ import {
 import {
   applyIntegrationInventoryWorkflow,
   projectIntegrationProductsWorkflow,
+  reconcileIntegrationInventoryWorkflow,
   syncIntegrationCatalogStreamWorkflow,
   syncIntegrationLocationsWorkflow,
 } from "../workflows"
@@ -42,6 +43,11 @@ export type IntegrationSyncStreamDefinition = {
    * first full catalogue pull against a live ERP is started by a person).
    */
   scheduled_after_success_of?: IntegrationSyncStream
+  /**
+   * Scheduled runs start only inside this daily window, in India time
+   * (hours, `from` inclusive, `to` exclusive). Manual runs ignore it.
+   */
+  window_ist_hours?: { from: number; to: number }
   /** Streams a manual run of this stream also runs afterwards, in order. */
   manual_then?: IntegrationSyncStream[]
   /** Runs inline in the API request (small) instead of in the background. */
@@ -127,6 +133,21 @@ export const INTEGRATION_SYNC_STREAMS: IntegrationSyncStreamDefinition[] = [
     inline: false,
     run: async (container, input) => {
       await applyIntegrationInventoryWorkflow(container).run({ input })
+    },
+  },
+  {
+    // FR-INT-027: nightly drift check, after the night's stock pulls.
+    stream: IntegrationSyncStream.RECONCILE,
+    capability: IntegrationCapability.STOCK,
+    // Less than a day, so a run at 02:30 doesn't push tomorrow's past the window.
+    interval_minutes: 20 * 60,
+    retry_after_failure_minutes: 60,
+    stale_after_minutes: 60,
+    window_ist_hours: { from: 2, to: 5 },
+    scheduled_after_success_of: IntegrationSyncStream.INVENTORY,
+    inline: false,
+    run: async (container, input) => {
+      await reconcileIntegrationInventoryWorkflow(container).run({ input })
     },
   },
 ]

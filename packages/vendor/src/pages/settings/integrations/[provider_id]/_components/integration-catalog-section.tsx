@@ -81,6 +81,16 @@ export const IntegrationCatalogSection = ({ provider }: IntegrationCatalogSectio
     )
   }
 
+  const handleCheckStock = async () => {
+    await sync.mutateAsync(
+      { stream: IntegrationSyncStream.RECONCILE },
+      {
+        onSuccess: () => toast.success(t("integrations.detail.toasts.stockCheckStarted")),
+        onError: (e) => toast.error(e.message),
+      }
+    )
+  }
+
   const handleSync = async () => {
     await sync.mutateAsync(
       { stream: IntegrationSyncStream.ITEMS },
@@ -189,6 +199,17 @@ export const IntegrationCatalogSection = ({ provider }: IntegrationCatalogSectio
             data-testid="integration-create-products"
           >
             {t("integrations.detail.catalog.createProducts")}
+          </Button>
+          <Button
+            size="small"
+            variant="secondary"
+            onClick={handleCheckStock}
+            // Compares product stock, so it needs products first.
+            disabled={isPending || running || sync.isPending || !summary?.projection.products}
+            title={t("integrations.detail.catalog.checkStockHint")}
+            data-testid="integration-check-stock"
+          >
+            {t("integrations.detail.catalog.checkStock")}
           </Button>
           <Button
             size="small"

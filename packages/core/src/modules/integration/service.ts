@@ -20,6 +20,7 @@ import {
   IntegrationPageRequest,
   IntegrationProviderDTO,
   IntegrationSyncRunDTO,
+  IntegrationSyncRunDetails,
   IntegrationSyncRunStatus,
   IntegrationSyncStream,
   IntegrationSyncTrigger,
@@ -47,7 +48,10 @@ import {
   TaxonomyItem,
 } from "./utils/taxonomy-staging"
 import {
+  listManagedLocationIds,
+  listReconcileItemsPage,
   listStockChangesPage,
+  ReconcileItem,
   recordAppliedStock,
   StockChange,
 } from "./utils/inventory-staging"
@@ -501,6 +505,31 @@ class IntegrationModuleService extends MedusaService({
     return listStockChangesPage(sqlOf(sharedContext.manager), scope, defaultBuffer, afterId, limit)
   }
 
+  @InjectManager()
+  async listReconcileItemsPage(
+    scope: CatalogScope,
+    defaultBuffer: number,
+    afterExternalId: string,
+    limit: number,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<ReconcileItem[]> {
+    return listReconcileItemsPage(
+      sqlOf(sharedContext.manager),
+      scope,
+      defaultBuffer,
+      afterExternalId,
+      limit
+    )
+  }
+
+  @InjectManager()
+  async listManagedLocationIds(
+    scope: CatalogScope,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<string[]> {
+    return listManagedLocationIds(sqlOf(sharedContext.manager), scope)
+  }
+
   @InjectTransactionManager()
   async recordAppliedStock(
     scope: CatalogScope,
@@ -741,6 +770,7 @@ class IntegrationModuleService extends MedusaService({
       trigger: row.trigger as IntegrationSyncTrigger,
       status: row.status as IntegrationSyncRunStatus,
       counts: (row.counts as Record<string, number> | null) ?? null,
+      details: (row.details as IntegrationSyncRunDetails | null) ?? null,
       // Runs stored before errors were restricted can still hold the full SQL.
       error: row.error ? toVisibleIntegrationError(row.error) : null,
       started_at: row.started_at,

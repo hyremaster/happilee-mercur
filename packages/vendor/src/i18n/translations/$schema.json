@@ -11998,6 +11998,9 @@
                 },
                 "inventory": {
                   "type": "string"
+                },
+                "reconcile": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -12006,7 +12009,8 @@
                 "prices",
                 "stock",
                 "products",
-                "inventory"
+                "inventory",
+                "reconcile"
               ],
               "additionalProperties": false
             },
@@ -12018,6 +12022,34 @@
             },
             "countsInventory": {
               "type": "string"
+            },
+            "countsReconcile": {
+              "type": "string"
+            },
+            "drifts": {
+              "type": "object",
+              "properties": {
+                "toggle": {
+                  "type": "string"
+                },
+                "item": {
+                  "type": "string"
+                },
+                "sku": {
+                  "type": "string"
+                },
+                "branch": {
+                  "type": "string"
+                },
+                "expected": {
+                  "type": "string"
+                },
+                "actual": {
+                  "type": "string"
+                }
+              },
+              "required": ["toggle", "item", "sku", "branch", "expected", "actual"],
+              "additionalProperties": false
             },
             "countsPrices": {
               "type": "string"
@@ -12087,6 +12119,12 @@
                   "type": "string"
                 },
                 "createProductsHint": {
+                  "type": "string"
+                },
+                "checkStock": {
+                  "type": "string"
+                },
+                "checkStockHint": {
                   "type": "string"
                 },
                 "offPeakHint": {
@@ -12219,6 +12257,8 @@
                 "offPeakHint",
                 "createProductsHint",
                 "createProducts",
+                "checkStock",
+                "checkStockHint",
                 "stats",
                 "byStatus",
                 "byAttribute",
@@ -12251,6 +12291,9 @@
                 },
                 "catalogSyncStarted": {
                   "type": "string"
+                },
+                "stockCheckStarted": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -12259,7 +12302,8 @@
                 "mappingSaved",
                 "branchCreated",
                 "catalogSyncStarted",
-                "productSyncStarted"
+                "productSyncStarted",
+                "stockCheckStarted"
               ],
               "additionalProperties": false
             }
@@ -12286,6 +12330,8 @@
             "counts",
             "countsItems",
             "countsInventory",
+            "countsReconcile",
+            "drifts",
             "countsPrices",
             "countsStock",
             "countsProducts",

@@ -8,6 +8,10 @@ import {
   ApplyIntegrationInventoryStepInput,
 } from "../steps/apply-integration-inventory"
 import {
+  reconcileIntegrationInventoryStep,
+  ReconcileIntegrationInventoryStepInput,
+} from "../steps/reconcile-integration-inventory"
+import {
   projectIntegrationProductsStep,
   ProjectIntegrationProductsStepInput,
 } from "../steps/project-integration-products"
@@ -119,6 +123,20 @@ export const applyIntegrationInventoryWorkflow = createWorkflow(
   applyIntegrationInventoryWorkflowId,
   function (input: ApplyIntegrationInventoryStepInput) {
     const result = applyIntegrationInventoryStep(input)
+    return new WorkflowResponse(result)
+  }
+)
+
+export const reconcileIntegrationInventoryWorkflowId = "reconcile-integration-inventory"
+
+/**
+ * Nightly check of inventory levels against staged stock: corrects drift and
+ * reports it on the run. Uses staged data only.
+ */
+export const reconcileIntegrationInventoryWorkflow = createWorkflow(
+  reconcileIntegrationInventoryWorkflowId,
+  function (input: ReconcileIntegrationInventoryStepInput) {
+    const result = reconcileIntegrationInventoryStep(input)
     return new WorkflowResponse(result)
   }
 )

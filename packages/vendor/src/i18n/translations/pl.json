@@ -3470,10 +3470,20 @@
         "prices": "Ceny",
         "stock": "Stany",
         "products": "Produkty",
-        "inventory": "Stany w oddziałach"
+        "inventory": "Stany w oddziałach",
+        "reconcile": "Kontrola stanów"
       },
       "counts": "znaleziono {{found}}, nowe {{created}}, zaktualizowane {{updated}}, dezaktywowane {{deactivated}}",
       "countsInventory": "nowe {{created}}, zaktualizowane {{updated}}, błędy {{failed}}",
+      "countsReconcile": "sprawdzone {{checked}}, różne od GoFrugal {{drifted}}, poprawione {{corrected}}, błędy {{failed}}",
+      "drifts": {
+        "toggle": "Pokaż {{count}} największych różnic",
+        "item": "Produkt",
+        "sku": "SKU",
+        "branch": "Oddział",
+        "expected": "GoFrugal",
+        "actual": "Było w sklepie"
+      },
       "countsItems": "produkty {{found}}, nowe {{created}}, zaktualizowane {{updated}}, strony {{pages}}",
       "countsPrices": "ceny {{found}}, dopasowane {{matched}}, niedopasowane {{unmatched}}, zmienione {{changed}}",
       "countsStock": "partie {{found}}, nowe {{created}}, zmienione {{changed}}, wyzerowane {{zeroed}}",
@@ -3496,6 +3506,8 @@
         },
         "createProducts": "Aktualizuj produkty, ceny i stany",
         "createProductsHint": "Tworzy szkice produktów z dopuszczonych pozycji i ustawia ich ceny oraz stany w oddziałach. Nic nie zostanie opublikowane bez Twojej decyzji.",
+        "checkStock": "Sprawdź stany teraz",
+        "checkStockHint": "Porównuje stany w oddziałach z GoFrugal i poprawia różnice. Uruchamia się automatycznie każdej nocy.",
         "stats": {
           "items": "Produkty",
           "activeItems": "aktywne: {{count}}",
@@ -3534,7 +3546,8 @@
         "mappingSaved": "Zapisano przypisanie oddziału.",
         "branchCreated": "Utworzono i przypisano oddział {{name}}. Ustaw jego pinezkę na mapie w Lokalizacjach.",
         "catalogSyncStarted": "Rozpoczęto synchronizację katalogu. Produkty, ceny i stany są pobierane w tle.",
-        "productSyncStarted": "Rozpoczęto synchronizację produktów. Dopuszczone pozycje staną się szkicami w tle."
+        "productSyncStarted": "Rozpoczęto synchronizację produktów. Dopuszczone pozycje staną się szkicami w tle.",
+        "stockCheckStarted": "Rozpoczęto kontrolę stanów. Różnice zostaną poprawione i pokazane w aktywności synchronizacji."
       }
     }
   },

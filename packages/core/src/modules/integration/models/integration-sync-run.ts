@@ -17,6 +17,8 @@ const IntegrationSyncRun = model
       .enum(IntegrationSyncRunStatus)
       .default(IntegrationSyncRunStatus.RUNNING),
     counts: model.json().nullable(),
+    /** Stream-specific report (reconcile: the largest stock drifts). */
+    details: model.json().nullable(),
     error: model.text().nullable(),
     started_at: model.dateTime(),
     finished_at: model.dateTime().nullable(),

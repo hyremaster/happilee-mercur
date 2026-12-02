@@ -169,6 +169,11 @@ export enum IntegrationSyncStream {
   PRODUCTS = "products",
   /** Staged stock into inventory levels. Uses staged data only; never calls the provider. */
   INVENTORY = "inventory",
+  /**
+   * Nightly check of Medusa inventory levels against staged stock; corrects
+   * drift and reports it. Uses staged data only; never calls the provider.
+   */
+  RECONCILE = "reconcile",
 }
 
 export enum IntegrationSyncTrigger {
@@ -192,9 +197,27 @@ export interface IntegrationSyncRunDTO {
   status: IntegrationSyncRunStatus
   /** Stream-specific counts, e.g. { found, created, updated, deactivated }. */
   counts: Record<string, number> | null
+  /** Stream-specific report; reconcile lists the largest stock drifts. */
+  details: IntegrationSyncRunDetails | null
   error: string | null
   started_at: Date
   finished_at: Date | null
+}
+
+/** One item × branch whose Medusa stock differed from the provider's. */
+export interface IntegrationStockDrift {
+  item_external_id: string
+  item_name: string | null
+  sku: string | null
+  location_name: string | null
+  /** What the provider's stock says the branch should hold. */
+  expected: number
+  /** What Medusa held before the correction (0 when it had no level). */
+  actual: number
+}
+
+export interface IntegrationSyncRunDetails {
+  drifts?: IntegrationStockDrift[]
 }
 
 /** Flat attribute values a provider reports (categories, flags, codes). */

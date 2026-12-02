@@ -3637,10 +3637,20 @@
         "prices": "Prices",
         "stock": "Stock",
         "products": "Products",
-        "inventory": "Branch stock"
+        "inventory": "Branch stock",
+        "reconcile": "Stock check"
       },
       "counts": "{{found}} found, {{created}} new, {{updated}} updated, {{deactivated}} deactivated",
       "countsInventory": "{{created}} new, {{updated}} updated, {{failed}} failed",
+      "countsReconcile": "{{checked}} checked, {{drifted}} different from GoFrugal, {{corrected}} corrected, {{failed}} failed",
+      "drifts": {
+        "toggle": "Show the {{count}} largest differences",
+        "item": "Item",
+        "sku": "SKU",
+        "branch": "Branch",
+        "expected": "GoFrugal",
+        "actual": "Was in store"
+      },
       "countsItems": "{{found}} items, {{created}} new, {{updated}} updated, {{pages}} pages",
       "countsPrices": "{{found}} prices, {{matched}} matched, {{unmatched}} unmatched, {{changed}} changed",
       "countsStock": "{{found}} stock lots, {{created}} new, {{changed}} changed, {{zeroed}} set to 0",
@@ -3663,6 +3673,8 @@
         },
         "createProducts": "Update products, prices and stock",
         "createProductsHint": "Creates draft products from sellable items and sets their prices and branch stock. Nothing is published until you publish it.",
+        "checkStock": "Check stock now",
+        "checkStockHint": "Compares your branch stock with GoFrugal and corrects any differences. Runs automatically every night.",
         "stats": {
           "items": "Items",
           "activeItems": "{{count}} active",
@@ -3701,7 +3713,8 @@
         "mappingSaved": "Branch mapping saved.",
         "branchCreated": "Branch {{name}} created and mapped. Set its map pin under Locations.",
         "catalogSyncStarted": "Catalogue sync started. Items, prices and stock run in the background.",
-        "productSyncStarted": "Product sync started. Sellable items become draft products in the background."
+        "productSyncStarted": "Product sync started. Sellable items become draft products in the background.",
+        "stockCheckStarted": "Stock check started. Differences are corrected and listed under sync activity."
       }
     }
   },

@@ -91,12 +91,23 @@ export async function runScheduledIntegrationSyncs(
   }
 }
 
+const IST_OFFSET_MINUTES = 5 * 60 + 30
+
+/** True when `now`, in India time, falls inside the window (hours, `to` exclusive). */
+export function isInsideIstWindow(window: { from: number; to: number }, now: Date): boolean {
+  const minutes = (now.getUTCHours() * 60 + now.getUTCMinutes() + IST_OFFSET_MINUTES) % (24 * 60)
+  return minutes >= window.from * 60 && minutes < window.to * 60
+}
+
 /** True when the stream should run now, given its latest run. */
 export function isStreamDue(
   definition: IntegrationSyncStreamDefinition,
   latest: Pick<IntegrationSyncRunRow, "status" | "started_at"> | null,
   now: Date = new Date()
 ): boolean {
+  if (definition.window_ist_hours && !isInsideIstWindow(definition.window_ist_hours, now)) {
+    return false
+  }
   if (!latest) {
     return true
   }
