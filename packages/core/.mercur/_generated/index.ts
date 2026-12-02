@@ -558,6 +558,7 @@ export type Routes = {
                 categories: typeof import("../../src/api/store/sellers/[id]/categories/route");
                 paymentProviders: typeof import("../../src/api/store/sellers/[id]/payment-providers/route");
                 products: typeof import("../../src/api/store/sellers/[id]/products/route");
+                serviceability: typeof import("../../src/api/store/sellers/[id]/serviceability/route");
                 tags: typeof import("../../src/api/store/sellers/[id]/tags/route");
             };
         };

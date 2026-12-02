@@ -6122,6 +6122,31 @@
         "domain": {
           "type": "string"
         },
+        "deliveryAreas": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "empty": {
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "noBranch": {
+              "type": "string"
+            },
+            "saved": {
+              "type": "string"
+            }
+          },
+          "required": ["header", "hint", "empty", "branch", "noBranch", "saved"],
+          "additionalProperties": false
+        },
         "list": {
           "type": "object",
           "properties": {
@@ -6842,6 +6867,7 @@
       },
       "required": [
         "domain",
+        "deliveryAreas",
         "list",
         "create",
         "edit",

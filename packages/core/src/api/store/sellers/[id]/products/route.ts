@@ -2,6 +2,7 @@ import { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/http"
 import {
   ContainerRegistrationKeys,
   MedusaError,
+  Modules,
   ProductStatus,
 } from "@medusajs/framework/utils"
 import { SellerStatus } from "@mercurjs/types"
@@ -10,6 +11,7 @@ import {
   applyStoreHandles,
   productIdsForStoreHandle,
 } from "../../../../../workflows/marketplace-profile/utils/store-product-handles"
+import { listSellerBranchIds } from "../../../../../workflows/marketplace-profile/utils/branch-serviceability"
 import { resolveVariantAvailability } from "./variant-availability"
 
 export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
@@ -36,6 +38,14 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
       MedusaError.Types.NOT_FOUND,
       `Seller with id: ${seller_id} was not found or is not available`
     )
+  }
+
+  // ?location_id= is the branch serving the customer (from the serviceability
+  // check on their pincode); stock is then counted at that branch only.
+  const rawLocation = (req.query as Record<string, unknown>).location_id
+  const locationId = typeof rawLocation === "string" && rawLocation ? rawLocation : null
+  if (locationId && !(await listSellerBranchIds(req.scope, seller_id)).includes(locationId)) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "This branch isn't part of this store.")
   }
 
   // Resolve product IDs linked to this seller via the product_seller join.
@@ -116,7 +126,8 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
   await resolveVariantAvailability(
     query,
     products,
-    req.publishable_key_context?.sales_channel_ids ?? []
+    req.publishable_key_context?.sales_channel_ids ?? [],
+    { locationId, inventory: req.scope.resolve(Modules.INVENTORY) }
   )
 
   res.json({

@@ -1750,6 +1750,14 @@
   },
   "stockLocations": {
     "domain": "Locations & Shipping",
+    "deliveryAreas": {
+      "header": "Delivery areas",
+      "hint": "Customers enter their pincode; the branch of the delivery area that covers it serves the order and shows its stock.",
+      "empty": "No delivery areas yet. Add them in your store setup.",
+      "branch": "Branch",
+      "noBranch": "No branch",
+      "saved": "Delivery area updated"
+    },
     "list": {
       "description": "Manage your store's stock locations and shipping options.",
       "noRecordsMessage": "No records",

@@ -1686,6 +1686,14 @@
   },
   "stockLocations": {
     "domain": "Lokalizacje i wysyłka",
+    "deliveryAreas": {
+      "header": "Obszary dostawy",
+      "hint": "Klient podaje kod pocztowy; zamówienie obsługuje i pokazuje stany oddział obszaru, który go obejmuje.",
+      "empty": "Brak obszarów dostawy. Dodaj je w konfiguracji sklepu.",
+      "branch": "Oddział",
+      "noBranch": "Bez oddziału",
+      "saved": "Zaktualizowano obszar dostawy"
+    },
     "list": {
       "description": "Zarządzaj lokalizacjami magazynowymi i opcjami wysyłki swojego sklepu."
     },
