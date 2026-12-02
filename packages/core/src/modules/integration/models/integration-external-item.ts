@@ -38,6 +38,10 @@ const IntegrationExternalItem = model
     synced_prices: model.json().nullable(),
     /** Why the item gets no price (bad provider data); for operators and counts. */
     price_hold_reason: model.text().nullable(),
+    /** Provider attributes last applied to the product. */
+    synced_attributes: model.json().nullable(),
+    /** Categories the rules last set; a different set means the vendor edited them. */
+    synced_category_ids: model.json().nullable(),
     last_seen_at: model.dateTime(),
   })
   .indexes([

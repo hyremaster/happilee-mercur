@@ -3651,6 +3651,16 @@
         "sync": "Sync catalogue",
         "empty": "No catalogue data yet. Sync to pull items, prices and stock from {{title}}.",
         "offPeakHint": "The first full pull reads the whole catalogue. Run it outside trading hours.",
+        "categoryRules": {
+          "title": "Category mapping",
+          "hint": "Choose the store category for each {{title}} value. Applied the next time products are updated. A product whose categories you've changed is left alone.",
+          "value": "Value",
+          "items": "Items",
+          "category": "Store category",
+          "none": "Not mapped",
+          "empty": "No values yet. Sync the catalogue first.",
+          "saved": "Category mapping saved"
+        },
         "createProducts": "Update products, prices and stock",
         "createProductsHint": "Creates draft products from sellable items and sets their prices and branch stock. Nothing is published until you publish it.",
         "stats": {
@@ -3665,6 +3675,8 @@
           "eligibleHint": "{{blocked}} blocked · {{notEvaluated}} not checked yet",
           "products": "Draft products created",
           "productsHint": "{{pending}} waiting · {{failed}} failed",
+          "categorised": "Products in a category",
+          "categorisedHint": "{{uncategorised}} without a category",
           "priced": "Products with a price",
           "pricedHint": "{{held}} held back: check their MRP data"
         },

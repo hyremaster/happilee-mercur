@@ -45,6 +45,25 @@ export type VendorTestIntegrationBody = {
   settings?: IntegrationValues
 }
 
+export type VendorIntegrationCategoryRuleResponse = {
+  rule: {
+    id: string
+    source_field: string
+    source_value: string
+    category_id: string
+  }
+}
+
+export type VendorIntegrationCategoryRuleValuesResponse = {
+  fields: { key: string; label: string }[]
+  values: {
+    value: string
+    count: number
+    rule_id: string | null
+    category_id: string | null
+  }[]
+}
+
 export type VendorIntegrationLocationListResponse = {
   locations: IntegrationLocationDTO[]
   /** Latest locations sync run, if any. */

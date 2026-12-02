@@ -114,6 +114,13 @@ export const IntegrationCatalogSection = ({ provider }: IntegrationCatalogSectio
           }),
         },
         {
+          label: t("integrations.detail.catalog.stats.categorised"),
+          value: summary.categorisation.categorised,
+          hint: t("integrations.detail.catalog.stats.categorisedHint", {
+            uncategorised: summary.categorisation.uncategorised,
+          }),
+        },
+        {
           label: t("integrations.detail.catalog.stats.priced"),
           value: summary.pricing.priced,
           hint: t("integrations.detail.catalog.stats.pricedHint", {

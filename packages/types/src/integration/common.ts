@@ -312,6 +312,13 @@ export interface IntegrationCatalogProjection {
   failed: number
 }
 
+export interface IntegrationCatalogCategorisation {
+  /** Items with a product that a category rule placed. */
+  categorised: number
+  /** Items with a product and no rule-set category. */
+  uncategorised: number
+}
+
 export interface IntegrationCatalogPricing {
   /** Items with a synced price. */
   priced: number
@@ -339,5 +346,6 @@ export interface IntegrationCatalogSummaryDTO {
   eligibility: IntegrationCatalogEligibility
   projection: IntegrationCatalogProjection
   pricing: IntegrationCatalogPricing
+  categorisation: IntegrationCatalogCategorisation
   last_runs: Partial<Record<IntegrationSyncStream, IntegrationSyncRunDTO | null>>
 }

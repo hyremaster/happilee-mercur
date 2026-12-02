@@ -82,4 +82,13 @@ export interface IIntegrationProvider {
    * Without one, every item of such a store stays blocked.
    */
   getDefaultEligibilityRule?(): IntegrationEligibilityRule | null
+
+  /** Optional: the product attributes to show for a staged item. */
+  getProductAttributes?(item: {
+    manufacturer?: string | null
+    attributes?: Record<string, unknown> | null
+  }): { name: string; value: string }[]
+
+  /** Optional: the fields stores can write category rules on. */
+  getCategoryRuleFields?(): { key: string; label: string }[]
 }

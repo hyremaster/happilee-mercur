@@ -12031,6 +12031,46 @@
             "catalog": {
               "type": "object",
               "properties": {
+                "categoryRules": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "type": "string"
+                    },
+                    "none": {
+                      "type": "string"
+                    },
+                    "empty": {
+                      "type": "string"
+                    },
+                    "saved": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "hint",
+                    "value",
+                    "items",
+                    "category",
+                    "none",
+                    "empty",
+                    "saved"
+                  ],
+                  "additionalProperties": false
+                },
                 "title": {
                   "type": "string"
                 },
@@ -12082,6 +12122,12 @@
                     "productsHint": {
                       "type": "string"
                     },
+                    "categorised": {
+                      "type": "string"
+                    },
+                    "categorisedHint": {
+                      "type": "string"
+                    },
                     "priced": {
                       "type": "string"
                     },
@@ -12105,6 +12151,8 @@
                     "eligible",
                     "eligibleHint",
                     "productsHint",
+                    "categorised",
+                    "categorisedHint",
                     "priced",
                     "pricedHint",
                     "products",
@@ -12163,6 +12211,7 @@
                 }
               },
               "required": [
+                "categoryRules",
                 "title",
                 "hint",
                 "sync",

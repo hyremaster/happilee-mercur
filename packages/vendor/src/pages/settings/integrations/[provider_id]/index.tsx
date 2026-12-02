@@ -6,6 +6,7 @@ import { useIntegration } from "@hooks/api/integrations"
 
 import { IntegrationActivitySection } from "./_components/integration-activity-section"
 import { IntegrationCatalogSection } from "./_components/integration-catalog-section"
+import { IntegrationCategoryRulesSection } from "./_components/integration-category-rules-section"
 import { IntegrationConnectionSection } from "./_components/integration-connection-section"
 import { IntegrationLocationsSection } from "./_components/integration-locations-section"
 
@@ -37,6 +38,7 @@ const IntegrationDetailPage = () => {
         <IntegrationLocationsSection provider={provider} />
       )}
       {connection && supportsCatalog && <IntegrationCatalogSection provider={provider} />}
+      {connection && supportsCatalog && <IntegrationCategoryRulesSection provider={provider} />}
       {connection && <IntegrationActivitySection providerId={provider.id} />}
     </SingleColumnPage>
   )

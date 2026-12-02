@@ -41,6 +41,12 @@ import {
   recordProjectedItems,
 } from "./utils/projection-staging"
 import {
+  listCategoryRuleValues,
+  listTaxonomyPage,
+  recordTaxonomy,
+  TaxonomyItem,
+} from "./utils/taxonomy-staging"
+import {
   listStockChangesPage,
   recordAppliedStock,
   StockChange,
@@ -56,6 +62,7 @@ import {
   toVisibleIntegrationError,
 } from "./utils/integration-error"
 import {
+  IntegrationCategoryRule,
   IntegrationExternalItem,
   IntegrationExternalItemLocation,
   IntegrationExternalStock,
@@ -118,6 +125,7 @@ export type PreparedStoreIntegration = {
 }
 
 class IntegrationModuleService extends MedusaService({
+  IntegrationCategoryRule,
   StoreIntegration,
   IntegrationLocation,
   IntegrationSyncRun,
@@ -439,6 +447,47 @@ class IntegrationModuleService extends MedusaService({
     @MedusaContext() sharedContext: Context = {}
   ): Promise<void> {
     await recordFailedProjection(sqlOf(sharedContext.transactionManager), scope, externalId, error)
+  }
+
+  /** The product attributes a provider derives from a staged item. */
+  getProductAttributes(
+    providerId: string,
+    item: Pick<TaxonomyItem, "manufacturer" | "attributes">
+  ): { name: string; value: string }[] {
+    return this.providerService_.retrieve(providerId).getProductAttributes?.(item) ?? []
+  }
+
+  /** The fields a store can write category rules on. */
+  getCategoryRuleFields(providerId: string): { key: string; label: string }[] {
+    return this.providerService_.retrieve(providerId).getCategoryRuleFields?.() ?? []
+  }
+
+  @InjectManager()
+  async listTaxonomyPage(
+    scope: CatalogScope,
+    afterExternalId: string,
+    limit: number,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<TaxonomyItem[]> {
+    return listTaxonomyPage(sqlOf(sharedContext.manager), scope, afterExternalId, limit)
+  }
+
+  @InjectTransactionManager()
+  async recordTaxonomy(
+    scope: CatalogScope,
+    rows: Parameters<typeof recordTaxonomy>[2],
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    await recordTaxonomy(sqlOf(sharedContext.transactionManager), scope, rows)
+  }
+
+  @InjectManager()
+  async listCategoryRuleValues(
+    scope: CatalogScope,
+    field: string,
+    @MedusaContext() sharedContext: Context = {}
+  ) {
+    return listCategoryRuleValues(sqlOf(sharedContext.manager), scope, field)
   }
 
   @InjectManager()

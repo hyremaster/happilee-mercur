@@ -17,6 +17,7 @@ import {
 } from "../../../modules/integration/utils/integration-error"
 import { hasTaxConflict, projectPricesPage, resolvePriceTarget } from "../utils/project-prices"
 import { projectItemsPage } from "../utils/project-products"
+import { loadTaxonomyContext, projectTaxonomyPage } from "../utils/project-taxonomy"
 import { syncLockKey } from "../utils/sync-lock"
 
 export type ProjectIntegrationProductsStepInput = {
@@ -93,6 +94,8 @@ export const projectIntegrationProductsStep = createStep(
         held: 0,
         prices_failed: 0,
         tax_conflict: 0,
+        taxonomy_updated: 0,
+        taxonomy_failed: 0,
       }
       let error: string | null = null
 
@@ -142,6 +145,26 @@ export const projectIntegrationProductsStep = createStep(
             counts[name] += value
           }
           afterPrice = items[items.length - 1].external_id
+          await locking
+            .acquire(key, { ownerId, expire: LOCK_EXPIRE_SECONDS })
+            .catch(() => undefined)
+        }
+
+        // Attributes and category rules follow, and need the products to exist.
+        const taxonomy = await loadTaxonomyContext(container, service, scope)
+        let afterTaxonomy = ""
+        remaining = input.max_items ?? Number.POSITIVE_INFINITY
+        while (remaining > 0) {
+          const items = await service.listTaxonomyPage(scope, afterTaxonomy, Math.min(PAGE_SIZE, remaining))
+          if (!items.length) {
+            break
+          }
+          remaining -= items.length
+          const page = await projectTaxonomyPage(container, service, scope, taxonomy, items)
+          for (const [name, value] of Object.entries(page)) {
+            counts[name] += value
+          }
+          afterTaxonomy = items[items.length - 1].external_id
           await locking
             .acquire(key, { ownerId, expire: LOCK_EXPIRE_SECONDS })
             .catch(() => undefined)

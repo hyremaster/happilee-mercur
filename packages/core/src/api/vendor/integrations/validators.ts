@@ -42,6 +42,24 @@ export const VendorListIntegrationSyncRuns = z.object({
   limit: z.coerce.number().int().min(1).max(50).optional(),
 })
 
+export type VendorSetIntegrationCategoryRuleType = z.infer<
+  typeof VendorSetIntegrationCategoryRule
+>
+export const VendorSetIntegrationCategoryRule = z
+  .object({
+    source_field: z.string().min(1),
+    source_value: z.string().min(1),
+    category_id: z.string().min(1),
+  })
+  .strict()
+
+export type VendorListIntegrationCategoryRuleValuesType = z.infer<
+  typeof VendorListIntegrationCategoryRuleValues
+>
+export const VendorListIntegrationCategoryRuleValues = z.object({
+  field: z.string().min(1).optional(),
+})
+
 export type VendorRunIntegrationSyncType = z.infer<typeof VendorRunIntegrationSync>
 export const VendorRunIntegrationSync = z
   .object({

@@ -783,6 +783,10 @@ export type Routes = {
                 catalog: {
                     summary: typeof import("../../src/api/vendor/integrations/[provider_id]/catalog/summary/route");
                 };
+                categoryRules: typeof import("../../src/api/vendor/integrations/[provider_id]/category-rules/route") & {
+                    $ruleId: typeof import("../../src/api/vendor/integrations/[provider_id]/category-rules/[rule_id]/route");
+                    values: typeof import("../../src/api/vendor/integrations/[provider_id]/category-rules/values/route");
+                };
                 locations: typeof import("../../src/api/vendor/integrations/[provider_id]/locations/route") & {
                     $locationId: typeof import("../../src/api/vendor/integrations/[provider_id]/locations/[location_id]/route") & {
                         createBranch: typeof import("../../src/api/vendor/integrations/[provider_id]/locations/[location_id]/create-branch/route");

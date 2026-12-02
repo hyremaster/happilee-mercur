@@ -1,9 +1,11 @@
-import { validateAndTransformBody } from "@medusajs/framework"
+import { validateAndTransformBody, validateAndTransformQuery } from "@medusajs/framework"
 import { PolicyOperation } from "@medusajs/framework/utils"
 import { MiddlewareRoute } from "@medusajs/medusa"
 
 import {
   VendorSaveIntegration,
+  VendorListIntegrationCategoryRuleValues,
+  VendorSetIntegrationCategoryRule,
   VendorTestIntegration,
   VendorRunIntegrationSync,
   VendorUpdateIntegrationLocation,
@@ -51,6 +53,24 @@ export const vendorIntegrationsMiddlewares: MiddlewareRoute[] = [
     matcher: "/vendor/integrations/:provider_id/locations",
     middlewares: [],
     policies: [{ resource, operation: PolicyOperation.read }],
+  },
+  {
+    method: ["GET"],
+    matcher: "/vendor/integrations/:provider_id/category-rules/values",
+    middlewares: [validateAndTransformQuery(VendorListIntegrationCategoryRuleValues, {})],
+    policies: [{ resource, operation: PolicyOperation.read }],
+  },
+  {
+    method: ["POST"],
+    matcher: "/vendor/integrations/:provider_id/category-rules",
+    middlewares: [validateAndTransformBody(VendorSetIntegrationCategoryRule)],
+    policies: [{ resource, operation: PolicyOperation.update }],
+  },
+  {
+    method: ["DELETE"],
+    matcher: "/vendor/integrations/:provider_id/category-rules/:rule_id",
+    middlewares: [],
+    policies: [{ resource, operation: PolicyOperation.update }],
   },
   {
     method: ["POST"],

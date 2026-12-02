@@ -78,6 +78,9 @@ type GoFrugalListPage = {
   total_pages?: number | string
 }
 
+/** Placeholders some GoFrugal catalogues use instead of a real value. */
+const EMPTY_ATTRIBUTE_VALUE = /^(na|n\/a|none|gift|gift shop|g|\d+)$/i
+
 /** Item-level GoFrugal fields kept as attributes (profiling, eligibility rules later). */
 const ITEM_ATTRIBUTE_FIELDS = [
   "itemProductType",
@@ -254,6 +257,39 @@ export class GoFrugalIntegrationProvider implements IIntegrationProvider {
         },
       ],
     }
+  }
+
+  getProductAttributes({
+    manufacturer,
+    attributes,
+  }: {
+    manufacturer?: string | null
+    attributes?: Record<string, unknown> | null
+  }) {
+    const read = (value: unknown) => {
+      const text = typeof value === "string" ? value.trim() : ""
+      return text && !EMPTY_ATTRIBUTE_VALUE.test(text) ? text : null
+    }
+    const fields: [string, string | null][] = [
+      ["Brand", read(manufacturer)],
+      ["Form", read(attributes?.Cat1)],
+      ["Therapeutic class", read(attributes?.Cat2)],
+      ["Generic category", read(attributes?.Cat6)],
+      ["Composition", read(attributes?.Cat7)],
+    ]
+    return fields
+      .filter((field): field is [string, string] => field[1] !== null)
+      .map(([name, value]) => ({ name, value }))
+  }
+
+  getCategoryRuleFields() {
+    return [
+      { key: "Cat6", label: "Generic category (Cat6)" },
+      { key: "Cat1", label: "Form (Cat1)" },
+      { key: "Cat2", label: "Therapeutic class (Cat2)" },
+      { key: "Cat3", label: "Branch of medicine (Cat3)" },
+      { key: "manufacturer", label: "Manufacturer" },
+    ]
   }
 
   async validate({ credentials, settings }: IntegrationConnectionInput) {

@@ -3484,6 +3484,16 @@
         "sync": "Synchronizuj katalog",
         "empty": "Brak danych katalogu. Zsynchronizuj, aby pobrać produkty, ceny i stany z {{title}}.",
         "offPeakHint": "Pierwsze pełne pobranie czyta cały katalog. Uruchom je poza godzinami pracy.",
+        "categoryRules": {
+          "title": "Mapowanie kategorii",
+          "hint": "Wybierz kategorię sklepu dla każdej wartości z {{title}}. Zostanie zastosowana przy następnej aktualizacji produktów. Produkty, których kategorie zmieniono ręcznie, pozostają bez zmian.",
+          "value": "Wartość",
+          "items": "Pozycje",
+          "category": "Kategoria sklepu",
+          "none": "Bez mapowania",
+          "empty": "Brak wartości. Najpierw zsynchronizuj katalog.",
+          "saved": "Zapisano mapowanie kategorii"
+        },
         "createProducts": "Aktualizuj produkty, ceny i stany",
         "createProductsHint": "Tworzy szkice produktów z dopuszczonych pozycji i ustawia ich ceny oraz stany w oddziałach. Nic nie zostanie opublikowane bez Twojej decyzji.",
         "stats": {
@@ -3498,6 +3508,8 @@
           "eligibleHint": "zablokowane: {{blocked}} · niesprawdzone: {{notEvaluated}}",
           "products": "Utworzone szkice produktów",
           "productsHint": "oczekujące: {{pending}} · błędy: {{failed}}",
+          "categorised": "Produkty w kategorii",
+          "categorisedHint": "bez kategorii: {{uncategorised}}",
           "priced": "Produkty z ceną",
           "pricedHint": "wstrzymane: {{held}} (sprawdź dane MRP)"
         },

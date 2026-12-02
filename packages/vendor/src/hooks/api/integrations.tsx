@@ -216,6 +216,84 @@ export const useIntegrationCatalogSummary = (
   return { ...data, ...rest };
 };
 
+const categoryRulesKey = (providerId: string, field?: string) =>
+  integrationsQueryKeys.detail(providerId, { scope: "category-rules", field });
+
+export const useIntegrationCategoryRuleValues = (
+  providerId: string,
+  field?: string,
+  options?: Omit<
+    UseQueryOptions<
+      unknown,
+      ClientError,
+      InferClientOutput<typeof sdk.vendor.integrations.$providerId.categoryRules.values.query>
+    >,
+    "queryFn" | "queryKey"
+  >
+) => {
+  const { data, ...rest } = useQuery({
+    queryFn: () =>
+      sdk.vendor.integrations.$providerId.categoryRules.values.query({
+        $providerId: providerId,
+        ...(field ? { field } : {}),
+      }),
+    queryKey: categoryRulesKey(providerId, field),
+    ...options,
+  });
+
+  return { ...data, ...rest };
+};
+
+const invalidateCategoryRules = (providerId: string) =>
+  queryClient.invalidateQueries({ queryKey: integrationsQueryKeys.detail(providerId) });
+
+export const useSetIntegrationCategoryRule = (
+  providerId: string,
+  options?: UseMutationOptions<
+    InferClientOutput<typeof sdk.vendor.integrations.$providerId.categoryRules.mutate>,
+    ClientError,
+    Omit<
+      InferClientInput<typeof sdk.vendor.integrations.$providerId.categoryRules.mutate>,
+      "$providerId"
+    >
+  >
+) => {
+  return useMutation({
+    mutationFn: (payload) =>
+      sdk.vendor.integrations.$providerId.categoryRules.mutate({
+        $providerId: providerId,
+        ...payload,
+      }),
+    onSuccess: (data, variables, context) => {
+      invalidateCategoryRules(providerId);
+      options?.onSuccess?.(data, variables, context);
+    },
+    ...options,
+  });
+};
+
+export const useDeleteIntegrationCategoryRule = (
+  providerId: string,
+  options?: UseMutationOptions<
+    InferClientOutput<typeof sdk.vendor.integrations.$providerId.categoryRules.$ruleId.delete>,
+    ClientError,
+    string
+  >
+) => {
+  return useMutation({
+    mutationFn: (ruleId) =>
+      sdk.vendor.integrations.$providerId.categoryRules.$ruleId.delete({
+        $providerId: providerId,
+        $ruleId: ruleId,
+      }),
+    onSuccess: (data, variables, context) => {
+      invalidateCategoryRules(providerId);
+      options?.onSuccess?.(data, variables, context);
+    },
+    ...options,
+  });
+};
+
 export const useRunIntegrationSync = (
   providerId: string,
   options?: UseMutationOptions<

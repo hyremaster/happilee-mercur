@@ -10,6 +10,7 @@ import {
   IntegrationCatalogEligibility,
   IntegrationCatalogProjection,
   IntegrationCatalogPricing,
+  IntegrationCatalogCategorisation,
 } from "@mercurjs/types"
 
 /**
@@ -649,6 +650,7 @@ export type CatalogSummaryCounts = {
   eligibility: IntegrationCatalogEligibility
   projection: IntegrationCatalogProjection
   pricing: IntegrationCatalogPricing
+  categorisation: IntegrationCatalogCategorisation
 }
 
 const ATTRIBUTE_VALUE_LIMIT = 50
@@ -784,7 +786,11 @@ export async function catalogSummary(
         count(*) FILTER (WHERE projection_pending AND (is_eligible OR product_id IS NOT NULL)) AS pending,
         count(*) FILTER (WHERE projection_pending AND projection_error IS NOT NULL) AS failed,
         count(*) FILTER (WHERE synced_prices IS NOT NULL) AS priced,
-        count(*) FILTER (WHERE price_hold_reason IS NOT NULL) AS held
+        count(*) FILTER (WHERE price_hold_reason IS NOT NULL) AS held,
+        count(*) FILTER (WHERE is_eligible AND product_id IS NOT NULL
+          AND jsonb_array_length(coalesce(synced_category_ids, '[]'::jsonb)) > 0) AS categorised,
+        count(*) FILTER (WHERE is_eligible AND product_id IS NOT NULL
+          AND jsonb_array_length(coalesce(synced_category_ids, '[]'::jsonb)) = 0) AS uncategorised
         FROM integration_external_item WHERE ${scoped}`,
       params
     )
@@ -818,6 +824,10 @@ export async function catalogSummary(
     pricing: {
       priced: num(projection?.priced),
       held: num(projection?.held),
+    },
+    categorisation: {
+      categorised: num(projection?.categorised),
+      uncategorised: num(projection?.uncategorised),
     },
   }
 }
