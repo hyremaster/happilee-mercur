@@ -1790,6 +1790,17 @@
       "noBranch": "No branch",
       "saved": "Delivery area updated"
     },
+    "deliveryRequests": {
+      "header": "Requested areas",
+      "hint": "Pincodes customers asked you to deliver to. Add a delivery area to start serving one.",
+      "empty": "No requests yet. Customers outside your delivery areas can ask to be told when you deliver to them.",
+      "pincode": "Pincode",
+      "requests": "Requests",
+      "customers": "Signed-in customers",
+      "lastRequested": "Last requested",
+      "lastDays_one": "Last {{count}} day",
+      "lastDays_other": "Last {{count}} days"
+    },
     "list": {
       "description": "Manage your store's stock locations and shipping options.",
       "noRecordsMessage": "No records",

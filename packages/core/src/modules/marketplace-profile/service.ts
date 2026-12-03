@@ -22,6 +22,7 @@ import {
   HappileeIdentityKey,
   PhoneOtp,
   StoreProductHandle,
+  ServiceabilityRequest,
 } from "./models"
 
 type InjectedDependencies = {
@@ -59,6 +60,7 @@ class MarketplaceProfileModuleService extends MedusaService({
   HappileeIdentityKey,
   PhoneOtp,
   StoreProductHandle,
+  ServiceabilityRequest,
 }) {
   protected readonly baseRepository_: DAL.RepositoryService
 

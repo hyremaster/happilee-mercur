@@ -1,4 +1,6 @@
 import {
+  authenticate,
+  validateAndTransformBody,
   validateAndTransformQuery,
   MedusaNextFunction,
   MedusaRequest,
@@ -9,6 +11,7 @@ import { SellerStatus } from "@mercurjs/types"
 
 import * as QueryConfig from "./query-config"
 import { StoreGetSellersParams, StoreGetSellerParams } from "./validators"
+import { StoreServiceabilityNotify } from "./[id]/serviceability/notify/validators"
 
 function applySellerOpenFilters(
   req: MedusaRequest,
@@ -29,6 +32,15 @@ function applySellerOpenFilters(
 }
 
 export const storeSellersMiddlewares: MiddlewareRoute[] = [
+  {
+    method: ["POST"],
+    matcher: "/store/sellers/:id/serviceability/notify",
+    middlewares: [
+      // Signed in or not: a signed-in customer is counted once per pincode per day.
+      authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }),
+      validateAndTransformBody(StoreServiceabilityNotify),
+    ],
+  },
   {
     method: ["GET"],
     matcher: "/store/sellers",

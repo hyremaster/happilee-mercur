@@ -559,7 +559,9 @@ export type Routes = {
                 categories: typeof import("../../src/api/store/sellers/[id]/categories/route");
                 paymentProviders: typeof import("../../src/api/store/sellers/[id]/payment-providers/route");
                 products: typeof import("../../src/api/store/sellers/[id]/products/route");
-                serviceability: typeof import("../../src/api/store/sellers/[id]/serviceability/route");
+                serviceability: typeof import("../../src/api/store/sellers/[id]/serviceability/route") & {
+                    notify: typeof import("../../src/api/store/sellers/[id]/serviceability/notify/route");
+                };
                 tags: typeof import("../../src/api/store/sellers/[id]/tags/route");
             };
         };
@@ -812,6 +814,7 @@ export type Routes = {
                 deliveryAreas: typeof import("../../src/api/vendor/store-onboarding/[id]/delivery-areas/route") & {
                     $areaSenseId: typeof import("../../src/api/vendor/store-onboarding/[id]/delivery-areas/[area_sense_id]/route");
                 };
+                deliveryRequests: typeof import("../../src/api/vendor/store-onboarding/[id]/delivery-requests/route");
                 locations: typeof import("../../src/api/vendor/store-onboarding/[id]/locations/route") & {
                     $locationId: typeof import("../../src/api/vendor/store-onboarding/[id]/locations/[location_id]/route");
                 };

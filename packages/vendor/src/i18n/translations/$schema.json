@@ -6250,6 +6250,40 @@
           "required": ["header", "hint", "empty", "branch", "noBranch", "saved"],
           "additionalProperties": false
         },
+        "deliveryRequests": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "empty": {
+              "type": "string"
+            },
+            "pincode": {
+              "type": "string"
+            },
+            "requests": {
+              "type": "string"
+            },
+            "customers": {
+              "type": "string"
+            },
+            "lastRequested": {
+              "type": "string"
+            },
+            "lastDays_one": {
+              "type": "string"
+            },
+            "lastDays_other": {
+              "type": "string"
+            }
+          },
+          "required": ["header", "hint", "empty", "pincode", "requests", "customers", "lastRequested", "lastDays_one", "lastDays_other"],
+          "additionalProperties": false
+        },
         "list": {
           "type": "object",
           "properties": {
@@ -6971,6 +7005,7 @@
       "required": [
         "domain",
         "deliveryAreas",
+        "deliveryRequests",
         "list",
         "create",
         "edit",

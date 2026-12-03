@@ -9,6 +9,7 @@ import { TwoColumnPage } from "@components/layout/pages";
 import { useStockLocations } from "@hooks/api/stock-locations";
 
 import { DeliveryAreasSection } from "./_components/delivery-areas-section";
+import { DeliveryRequestsSection } from "./_components/delivery-requests-section";
 import LocationListItem from "./_components/location-list-item";
 import { LocationListHeader } from "./_components/location-list-header";
 import { LOCATION_LIST_FIELDS } from "./constants";
@@ -75,6 +76,7 @@ const Root = ({ children }: { children?: ReactNode }) => {
                 name: location.name,
               }))}
             />
+            <DeliveryRequestsSection />
           </TwoColumnPage.Main>
           <TwoColumnPage.Sidebar>
             <LinksSection />
