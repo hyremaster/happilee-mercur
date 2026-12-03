@@ -10,6 +10,7 @@ import {
   IntegrationTestResult,
   IntegrationValues,
 } from "./common"
+import type { ProductSaleRuleValues } from "../marketplace/sale-rules"
 
 export interface IntegrationConnectionInput {
   /** Decrypted credentials (never masked). */
@@ -88,6 +89,12 @@ export interface IIntegrationProvider {
     manufacturer?: string | null
     attributes?: Record<string, unknown> | null
   }): { name: string; value: string }[]
+
+  /**
+   * Optional: quantity limits and return terms the provider reports for a
+   * staged item. Only the rules it knows; the store can override each one.
+   */
+  getSaleRules?(item: { attributes?: Record<string, unknown> | null }): ProductSaleRuleValues
 
   /** Optional: the fields stores can write category rules on. */
   getCategoryRuleFields?(): { key: string; label: string }[]

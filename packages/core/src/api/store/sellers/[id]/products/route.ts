@@ -12,6 +12,7 @@ import {
   productIdsForStoreHandle,
 } from "../../../../../workflows/marketplace-profile/utils/store-product-handles"
 import { listSellerBranchIds } from "../../../../../workflows/marketplace-profile/utils/branch-serviceability"
+import { resolveSaleRules } from "../../../../../workflows/sale-rules/utils/sale-rules"
 import { resolveVariantAvailability } from "./variant-availability"
 
 export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
@@ -109,6 +110,7 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
       "variants.options.*",
       "variants.variant_availability.is_available",
       "variants.variant_availability.unavailable_until",
+      "metadata",
       "collection_id",
       "type_id",
       "created_at",
@@ -129,6 +131,12 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     req.publishable_key_context?.sales_channel_ids ?? [],
     { locationId, inventory: req.scope.resolve(Modules.INVENTORY) }
   )
+
+  // Only the rules that apply: metadata also holds sync and store internals.
+  for (const product of products as { metadata?: Record<string, unknown> | null; sale_rules?: unknown }[]) {
+    product.sale_rules = resolveSaleRules(product.metadata).effective
+    delete product.metadata
+  }
 
   res.json({
     products,

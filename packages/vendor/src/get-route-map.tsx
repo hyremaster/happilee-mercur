@@ -168,6 +168,11 @@ export function getRouteMap({
                               import("./pages/products/[id]/shipping-profile"),
                           },
                           {
+                            path: "sale-rules",
+                            lazy: () =>
+                              import("./pages/products/[id]/sale-rules"),
+                          },
+                          {
                             path: "prices",
                             lazy: () => import("./pages/products/[id]/prices"),
                           },

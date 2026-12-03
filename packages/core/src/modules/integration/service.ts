@@ -26,6 +26,7 @@ import {
   IntegrationSyncTrigger,
   IntegrationTestResult,
   IntegrationValues,
+  ProductSaleRuleValues,
   StoreIntegrationDTO,
   StoreIntegrationListItem,
   StoreIntegrationStatus,
@@ -459,6 +460,14 @@ class IntegrationModuleService extends MedusaService({
     item: Pick<TaxonomyItem, "manufacturer" | "attributes">
   ): { name: string; value: string }[] {
     return this.providerService_.retrieve(providerId).getProductAttributes?.(item) ?? []
+  }
+
+  /** The sale rules (quantity limits, return terms) a provider derives from a staged item. */
+  getSaleRules(
+    providerId: string,
+    item: { attributes?: Record<string, unknown> | null }
+  ): ProductSaleRuleValues {
+    return this.providerService_.retrieve(providerId).getSaleRules?.(item) ?? {}
   }
 
   /** The fields a store can write category rules on. */

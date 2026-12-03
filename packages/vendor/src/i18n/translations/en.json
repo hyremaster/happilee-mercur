@@ -867,6 +867,38 @@
         "alreadyManagedWithSku": "This inventory item is already editable under {{title}} ({{sku}})."
       }
     },
+    "saleRules": {
+      "header": "Order limits & returns",
+      "hint": "Limits count all variants of the product in one order.",
+      "fields": {
+        "minQty": "Minimum per order",
+        "maxQty": "Maximum per order",
+        "returnable": "Returnable",
+        "returnDays": "Return window",
+        "cancellable": "Cancellable"
+      },
+      "values": {
+        "yes": "Yes",
+        "no": "No",
+        "notSet": "Not set",
+        "noLimit": "No limit",
+        "days_one": "{{count}} day",
+        "days_other": "{{count}} days"
+      },
+      "source": {
+        "synced": "From catalogue sync",
+        "override": "Set by you"
+      },
+      "edit": {
+        "header": "Order limits & returns",
+        "hint": "Leave a field empty to use the catalogue sync value, or no rule if there is none.",
+        "useSynced": "Use catalogue value",
+        "syncedValue": "Catalogue value: {{value}}",
+        "toasts": {
+          "success": "Order limits and returns updated for {{title}}."
+        }
+      }
+    },
     "shippingProfile": {
       "header": "Shipping configuration",
       "edit": {

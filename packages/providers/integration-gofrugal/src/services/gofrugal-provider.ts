@@ -13,6 +13,7 @@ import type {
   IntegrationPageRequest,
   IntegrationProviderDefinition,
   IntegrationTestResult,
+  ProductSaleRuleValues,
 } from "@mercurjs/types"
 
 import { GoFrugalApiError, GoFrugalClient } from "../client/gofrugal-client"
@@ -280,6 +281,29 @@ export class GoFrugalIntegrationProvider implements IIntegrationProvider {
     return fields
       .filter((field): field is [string, string] => field[1] !== null)
       .map(([name, value]) => ({ name, value }))
+  }
+
+  /**
+   * Return terms from the items feed. Quantity limits aren't mapped: the
+   * feed's `minSaleQuantity` is typically 0 or 1 (no real minimum), and the
+   * maximum is only in the itemMaster endpoint, which isn't reliably available
+   * on HQ.
+   */
+  getSaleRules({ attributes }: { attributes?: Record<string, unknown> | null }) {
+    const rules: ProductSaleRuleValues = {}
+    const isReturnable = toFlag(attributes?.isReturnable)
+    if (isReturnable !== null) {
+      rules.is_returnable = isReturnable
+    }
+    const returnDays = toNumber(attributes?.returnPeriod)
+    if (returnDays !== null && Number.isInteger(returnDays) && returnDays >= 0) {
+      rules.return_days = returnDays
+    }
+    const isCancellable = toFlag(attributes?.isCancellable)
+    if (isCancellable !== null) {
+      rules.is_cancellable = isCancellable
+    }
+    return rules
   }
 
   getCategoryRuleFields() {

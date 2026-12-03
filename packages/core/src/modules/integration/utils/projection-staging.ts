@@ -10,6 +10,8 @@ export type ProjectionItem = {
   is_eligible: boolean
   tax_rate: number | null
   hsn_code: string | null
+  /** Provider attributes, for the sale rules the provider derives from them. */
+  attributes: Record<string, unknown> | null
   product_id: string | null
   variant_id: string | null
   /** The row's updated_at as text, to spot a change made during the projection. */
@@ -30,7 +32,7 @@ export async function listProjectionPage(
   limit: number
 ): Promise<ProjectionItem[]> {
   return (await db.execute(
-    `SELECT external_id, name, sku, barcode, is_eligible, tax_rate, hsn_code, product_id, variant_id,
+    `SELECT external_id, name, sku, barcode, is_eligible, tax_rate, hsn_code, attributes, product_id, variant_id,
         updated_at::text AS version
       FROM integration_external_item
       WHERE seller_id = ? AND provider_id = ? AND deleted_at IS NULL AND projection_pending

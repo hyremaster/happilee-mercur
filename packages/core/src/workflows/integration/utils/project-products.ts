@@ -6,11 +6,13 @@ import {
 } from "@medusajs/core-flows"
 import { CreateProductWorkflowInputDTO, MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, ProductStatus } from "@medusajs/framework/utils"
+import type { ProductSaleRuleValues } from "@mercurjs/types"
 
 import type IntegrationModuleService from "../../../modules/integration/service"
 import { toSyncRunLogMessage } from "../../../modules/integration/utils/integration-error"
 import type { ProjectionItem } from "../../../modules/integration/utils/projection-staging"
 import { resolveDefaultShippingProfileId } from "../../marketplace-profile/utils/default-shipping-profile"
+import { sameSaleRuleValues } from "../../sale-rules/utils/sale-rules"
 import {
   assertStoreHandleAvailable,
   internalProductHandle,
@@ -40,6 +42,8 @@ type IntegrationMetadata = {
   tax_rate: number | null
   /** The title last written by the sync; a different title means it was edited. */
   synced_title: string
+  /** Quantity limits and return terms from the provider; the store overrides them in `metadata.sale_rules`. */
+  sale_rules?: ProductSaleRuleValues
 }
 
 type ExistingProduct = {
@@ -75,7 +79,8 @@ const integrationMetadata = (
   scope: Scope,
   item: ProjectionItem,
   syncedTitle: string,
-  skuPrefix: string
+  skuPrefix: string,
+  saleRules: ProductSaleRuleValues
 ): IntegrationMetadata => ({
   provider_id: scope.provider_id,
   seller_id: scope.seller_id,
@@ -85,6 +90,7 @@ const integrationMetadata = (
   hsn_code: item.hsn_code,
   tax_rate: item.tax_rate,
   synced_title: syncedTitle,
+  ...(Object.keys(saleRules).length ? { sale_rules: saleRules } : {}),
 })
 
 const storedMetadata = (product: { metadata?: Record<string, unknown> | null }) =>
@@ -101,7 +107,12 @@ const belongsTo = (product: ExistingProduct, scope: Scope, externalId: string) =
 
 /** Key by key: the database doesn't keep the order of metadata keys. */
 const sameMetadata = (stored: IntegrationMetadata | null, next: IntegrationMetadata) =>
-  (Object.keys(next) as (keyof IntegrationMetadata)[]).every((key) => stored?.[key] === next[key])
+  ([...new Set([...Object.keys(stored ?? {}), ...Object.keys(next)])] as (keyof IntegrationMetadata)[]).every(
+    (key) =>
+      key === "sale_rules"
+        ? sameSaleRuleValues(stored?.sale_rules, next.sale_rules)
+        : stored?.[key] === next[key]
+  )
 
 const PRODUCT_FIELDS = [
   "id",
@@ -238,7 +249,9 @@ export async function projectItemsPage(
           })
           counts.unpublished++
         }
-      } else if (await updateOwnedFields(container, scope, item, product, skuPrefix)) {
+      } else if (
+        await updateOwnedFields(container, scope, item, product, skuPrefix, service.getSaleRules(scope.provider_id, item))
+      ) {
         counts.updated++
       }
       projected.push({
@@ -279,7 +292,15 @@ export async function projectItemsPage(
             discountable: true,
             shipping_profile_id: shippingProfileId,
             sales_channels: salesChannelId ? [{ id: salesChannelId }] : undefined,
-            metadata: { integration: integrationMetadata(scope, item, title, skuPrefix) },
+            metadata: {
+              integration: integrationMetadata(
+                scope,
+                item,
+                title,
+                skuPrefix,
+                service.getSaleRules(scope.provider_id, item)
+              ),
+            },
             options: [{ title: OPTION, values: [OPTION] }],
             variants: [
               {
@@ -352,7 +373,8 @@ async function updateOwnedFields(
   scope: Scope,
   item: ProjectionItem,
   product: ExistingProduct,
-  currentSkuPrefix: string
+  currentSkuPrefix: string,
+  saleRules: ProductSaleRuleValues
 ): Promise<boolean> {
   const stored = storedMetadata(product)
   const nextTitle = toProductTitle(item.name)
@@ -360,7 +382,7 @@ async function updateOwnedFields(
   const title = titleUnedited ? nextTitle : product.title
   const syncedTitle = titleUnedited ? nextTitle : stored?.synced_title ?? product.title
   const skuPrefix = stored?.sku_prefix ?? currentSkuPrefix
-  const metadata = integrationMetadata(scope, item, syncedTitle, skuPrefix)
+  const metadata = integrationMetadata(scope, item, syncedTitle, skuPrefix, saleRules)
 
   const variant = product.variants[0]
   const sku = item.sku ? toStoreSku(skuPrefix, item.sku) : null

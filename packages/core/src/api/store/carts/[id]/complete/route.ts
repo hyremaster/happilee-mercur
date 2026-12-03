@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import { HttpTypes } from "@mercurjs/types"
 
 import { completeCartWithSplitOrdersWorkflow } from "../../../../../workflows/cart"
+import { assertSaleRulesForCart } from "../../../../../workflows/sale-rules/utils/assert-sale-rules"
 import { assertVariantsAvailable } from "../../../../../workflows/variant-availability/steps/validate-variants-available"
 import { assertCartPaymentProviderAllowed } from "../../../payment-rules"
 import { checkCartDeliveryAvailability } from "../../delivery"
@@ -71,6 +72,8 @@ export const POST = async (
         req.scope,
         cartItems.map((item) => item?.variant_id)
     )
+    // Quantity limits may have been lowered since the items were added.
+    await assertSaleRulesForCart(req.scope, cart_id)
 
     // The payment method must still be one every store in the cart offers: a
     // session started before the store changed its payment settings (or one

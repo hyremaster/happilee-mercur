@@ -2802,6 +2802,108 @@
           "required": ["heading", "description", "loading", "tooltips"],
           "additionalProperties": false
         },
+        "saleRules": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "minQty": {
+                  "type": "string"
+                },
+                "maxQty": {
+                  "type": "string"
+                },
+                "returnable": {
+                  "type": "string"
+                },
+                "returnDays": {
+                  "type": "string"
+                },
+                "cancellable": {
+                  "type": "string"
+                }
+              },
+              "required": ["minQty", "maxQty", "returnable", "returnDays", "cancellable"],
+              "additionalProperties": false
+            },
+            "values": {
+              "type": "object",
+              "properties": {
+                "yes": {
+                  "type": "string"
+                },
+                "no": {
+                  "type": "string"
+                },
+                "notSet": {
+                  "type": "string"
+                },
+                "noLimit": {
+                  "type": "string"
+                },
+                "days_one": {
+                  "type": "string"
+                },
+                "days_other": {
+                  "type": "string"
+                }
+              },
+              "required": ["yes", "no", "notSet", "noLimit", "days_one", "days_other"],
+              "additionalProperties": false
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "synced": {
+                  "type": "string"
+                },
+                "override": {
+                  "type": "string"
+                }
+              },
+              "required": ["synced", "override"],
+              "additionalProperties": false
+            },
+            "edit": {
+              "type": "object",
+              "properties": {
+                "header": {
+                  "type": "string"
+                },
+                "hint": {
+                  "type": "string"
+                },
+                "useSynced": {
+                  "type": "string"
+                },
+                "syncedValue": {
+                  "type": "string"
+                },
+                "toasts": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["success"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["header", "hint", "useSynced", "syncedValue", "toasts"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["header", "hint", "fields", "values", "source", "edit"],
+          "additionalProperties": false
+        },
         "shippingProfile": {
           "type": "object",
           "properties": {
@@ -2914,6 +3016,7 @@
         "options",
         "organization",
         "stock",
+        "saleRules",
         "shippingProfile",
         "toasts"
       ],
