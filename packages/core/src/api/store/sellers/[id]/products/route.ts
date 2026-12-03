@@ -15,6 +15,12 @@ import { listSellerBranchIds } from "../../../../../workflows/marketplace-profil
 import { resolveSaleRules } from "../../../../../workflows/sale-rules/utils/sale-rules"
 import { resolveVariantAvailability } from "./variant-availability"
 
+/** `?x=a` or `?x[]=a&x[]=b` as a list of non-empty ids. */
+const toIdList = (value: unknown): string[] =>
+  (Array.isArray(value) ? value : [value]).filter(
+    (id): id is string => typeof id === "string" && id.length > 0
+  )
+
 export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
   const { id: seller_id } = req.params
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
@@ -88,9 +94,12 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     status: ProductStatus.PUBLISHED,
   }
   if (q) filters.q = q
-  if (category_id) filters.category_id = category_id
+  // Categories and tags are relations, not product columns: filter through them.
+  const categoryIds = toIdList(category_id)
+  if (categoryIds.length) filters.categories = { id: categoryIds }
+  const tagIds = toIdList(tag_id)
+  if (tagIds.length) filters.tags = { id: tagIds }
   if (collection_id) filters.collection_id = collection_id
-  if (tag_id) filters.tag_id = tag_id
   if (type_id) filters.type_id = type_id
 
   const { data: products, metadata } = await query.graph({
