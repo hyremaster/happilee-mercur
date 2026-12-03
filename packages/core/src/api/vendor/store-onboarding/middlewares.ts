@@ -24,6 +24,7 @@ import {
   VendorSubmitDraft,
   VendorGetAreaSenseParams,
   VendorSaveDeliveryAreas,
+  VendorUpdateDeliveryArea,
   VendorCreatePaymentGateway,
   VendorUpdatePaymentGateway,
 } from "./validators"
@@ -68,6 +69,12 @@ export const vendorStoreOnboardingMiddlewares: MiddlewareRoute[] = [
     method: ["POST"],
     matcher: "/vendor/store-onboarding/:id/delivery-areas",
     middlewares: [validateAndTransformBody(VendorSaveDeliveryAreas)],
+  },
+  // POST /vendor/store-onboarding/:id/delivery-areas/:area_sense_id — set its branch
+  {
+    method: ["POST"],
+    matcher: "/vendor/store-onboarding/:id/delivery-areas/:area_sense_id",
+    middlewares: [validateAndTransformBody(VendorUpdateDeliveryArea)],
   },
   // DELETE /vendor/store-onboarding/:id/delivery-areas/:area_sense_id
   {

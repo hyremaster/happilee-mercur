@@ -1,4 +1,5 @@
 import { MedusaError } from "@medusajs/framework/utils"
+import { upstreamError } from "../../../../utils/errors/safe-error"
 import type { AreaSenseAreaDTO } from "@mercurjs/types"
 
 /**
@@ -59,8 +60,8 @@ export async function fetchAreaSenseAreas(
       },
     })
   } catch (e) {
-    throw new MedusaError(
-      MedusaError.Types.UNEXPECTED_STATE,
+    throw upstreamError(
+      "Couldn't reach the delivery area service. Please try again later.",
       `Failed to reach Area Sense: ${(e as Error).message}`
     )
   }
@@ -151,8 +152,8 @@ export async function checkAreaSenseLocation(
       body: JSON.stringify({ areas }),
     })
   } catch (e) {
-    throw new MedusaError(
-      MedusaError.Types.UNEXPECTED_STATE,
+    throw upstreamError(
+      "Couldn't reach the delivery area service. Please try again later.",
       `Failed to reach Area Sense: ${(e as Error).message}`
     )
   }

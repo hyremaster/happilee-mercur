@@ -2,6 +2,7 @@ import { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/http"
 import {
   ContainerRegistrationKeys,
   MedusaError,
+  Modules,
   ProductStatus,
 } from "@medusajs/framework/utils"
 import { SellerStatus } from "@mercurjs/types"
@@ -10,7 +11,15 @@ import {
   applyStoreHandles,
   productIdsForStoreHandle,
 } from "../../../../../workflows/marketplace-profile/utils/store-product-handles"
+import { listSellerBranchIds } from "../../../../../workflows/marketplace-profile/utils/branch-serviceability"
+import { resolveSaleRules } from "../../../../../workflows/sale-rules/utils/sale-rules"
 import { resolveVariantAvailability } from "./variant-availability"
+
+/** `?x=a` or `?x[]=a&x[]=b` as a list of non-empty ids. */
+const toIdList = (value: unknown): string[] =>
+  (Array.isArray(value) ? value : [value]).filter(
+    (id): id is string => typeof id === "string" && id.length > 0
+  )
 
 export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
   const { id: seller_id } = req.params
@@ -36,6 +45,14 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
       MedusaError.Types.NOT_FOUND,
       `Seller with id: ${seller_id} was not found or is not available`
     )
+  }
+
+  // ?location_id= is the branch serving the customer (from the serviceability
+  // check on their pincode); stock is then counted at that branch only.
+  const rawLocation = (req.query as Record<string, unknown>).location_id
+  const locationId = typeof rawLocation === "string" && rawLocation ? rawLocation : null
+  if (locationId && !(await listSellerBranchIds(req.scope, seller_id)).includes(locationId)) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "This branch isn't part of this store.")
   }
 
   // Resolve product IDs linked to this seller via the product_seller join.
@@ -77,9 +94,12 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     status: ProductStatus.PUBLISHED,
   }
   if (q) filters.q = q
-  if (category_id) filters.category_id = category_id
+  // Categories and tags are relations, not product columns: filter through them.
+  const categoryIds = toIdList(category_id)
+  if (categoryIds.length) filters.categories = { id: categoryIds }
+  const tagIds = toIdList(tag_id)
+  if (tagIds.length) filters.tags = { id: tagIds }
   if (collection_id) filters.collection_id = collection_id
-  if (tag_id) filters.tag_id = tag_id
   if (type_id) filters.type_id = type_id
 
   const { data: products, metadata } = await query.graph({
@@ -99,6 +119,7 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
       "variants.options.*",
       "variants.variant_availability.is_available",
       "variants.variant_availability.unavailable_until",
+      "metadata",
       "collection_id",
       "type_id",
       "created_at",
@@ -116,8 +137,15 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
   await resolveVariantAvailability(
     query,
     products,
-    req.publishable_key_context?.sales_channel_ids ?? []
+    req.publishable_key_context?.sales_channel_ids ?? [],
+    { locationId, inventory: req.scope.resolve(Modules.INVENTORY) }
   )
+
+  // Only the rules that apply: metadata also holds sync and store internals.
+  for (const product of products as { metadata?: Record<string, unknown> | null; sale_rules?: unknown }[]) {
+    product.sale_rules = resolveSaleRules(product.metadata).effective
+    delete product.metadata
+  }
 
   res.json({
     products,

@@ -272,9 +272,16 @@ export const VendorSaveDeliveryAreas = z.object({
     z.object({
       area_sense_id: z.string(),
       area_name: z.string(),
+      /** The branch that delivers here. Left out: an area saved before keeps its branch. */
+      stock_location_id: z.string().nullable().optional(),
       metadata: z.record(z.unknown()).nullable().optional(),
     })
   ),
+})
+
+export type VendorUpdateDeliveryAreaType = z.infer<typeof VendorUpdateDeliveryArea>
+export const VendorUpdateDeliveryArea = z.object({
+  stock_location_id: z.string().nullable(),
 })
 
 export type VendorUpdateStoreType = z.infer<typeof VendorUpdateStore>

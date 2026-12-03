@@ -168,6 +168,11 @@ export function getRouteMap({
                               import("./pages/products/[id]/shipping-profile"),
                           },
                           {
+                            path: "sale-rules",
+                            lazy: () =>
+                              import("./pages/products/[id]/sale-rules"),
+                          },
+                          {
                             path: "prices",
                             lazy: () => import("./pages/products/[id]/prices"),
                           },
@@ -1396,6 +1401,44 @@ export function getRouteMap({
                         path: ":id/edit",
                         lazy: () =>
                           import("./pages/settings/return-reasons/[id]/edit"),
+                      },
+                    ],
+                  },
+                ],
+              },
+
+              // INTEGRATIONS (provider-based, see @mercurjs/core integration module)
+              {
+                path: "integrations",
+                errorElement: <ErrorBoundary />,
+                element: <Outlet />,
+                handle: { breadcrumb: () => t("integrations.domain") },
+                children: [
+                  {
+                    path: "",
+                    lazy: () => import("./pages/settings/integrations"),
+                  },
+                  {
+                    path: ":provider_id",
+                    lazy: async () => {
+                      const { Component } =
+                        await import("./pages/settings/integrations/[provider_id]");
+                      const { Breadcrumb } =
+                        await import("./pages/settings/integrations/[provider_id]/breadcrumb");
+                      return {
+                        Component,
+                        handle: {
+                          breadcrumb: (match: UIMatch) => (
+                            <Breadcrumb {...match} />
+                          ),
+                        },
+                      };
+                    },
+                    children: [
+                      {
+                        path: "manage",
+                        lazy: () =>
+                          import("./pages/settings/integrations/[provider_id]/manage"),
                       },
                     ],
                   },

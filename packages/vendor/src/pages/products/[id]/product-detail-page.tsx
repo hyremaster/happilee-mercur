@@ -16,6 +16,7 @@ import { ProductAttributeSection } from "./_components/product-attribute-section
 import { ProductAdditionalAttributesSection } from "./_components/product-additional-attribute-section";
 import { ProductShippingProfileSection } from "./_components/product-shipping-profile-section";
 import { ProductSalesChannelSection } from "./_components/product-sales-channel-section";
+import { ProductSaleRulesSection } from "./_components/product-sale-rules-section";
 
 const Root = ({ children }: { children?: ReactNode }) => {
   const { id } = useParams();
@@ -43,6 +44,7 @@ const Root = ({ children }: { children?: ReactNode }) => {
           <TwoColumnPage.Sidebar>
             <ProductShippingProfileSection />
             <ProductOrganizationSection />
+            <ProductSaleRulesSection />
             <ProductAdditionalAttributesSection product={product} />
           </TwoColumnPage.Sidebar>
         </TwoColumnPage>
@@ -63,5 +65,6 @@ export const ProductDetailPage = Object.assign(Root, {
   SidebarShippingProfileSection: ProductShippingProfileSection,
   SidebarOrganizationSection: ProductOrganizationSection,
   SidebarSalesChannelSection: ProductSalesChannelSection,
+  SidebarSaleRulesSection: ProductSaleRulesSection,
   useContext: useProductDetailContext,
 });
