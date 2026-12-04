@@ -12,4 +12,5 @@ export enum MercurModules {
     MARKETPLACE_PROFILE = "marketplace_profile",
     VARIANT_AVAILABILITY = "variant_availability",
     INTEGRATION = "integration",
+    DELIVERY_SLOT = "delivery_slot",
 }

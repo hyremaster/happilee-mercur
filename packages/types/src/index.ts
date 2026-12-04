@@ -27,6 +27,9 @@ export * from "./attribute"
 // Store integration types (provider-based, per-store connections)
 export * from "./integration"
 
+// Delivery slot types (templates, overrides, holds, bookings)
+export * from "./delivery-slot"
+
 // Modules
 export * from "./modules"
 
