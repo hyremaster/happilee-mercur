@@ -22,6 +22,21 @@ module.exports = defineConfig({
     {
       resolve: "@medusajs/medusa/rbac",
     },
+    {
+      resolve: "@medusajs/medusa/fulfillment",
+      options: {
+        providers: [
+          {
+            resolve: "@medusajs/medusa/fulfillment-manual",
+            id: "manual",
+          },
+          {
+            resolve: "@mercurjs/core/providers/local-delivery",
+            id: "local-delivery",
+          },
+        ],
+      },
+    },
     // Store integrations: a test provider plus the real GoFrugal provider
     // (its tests point it at a local mock server, never at GoFrugal).
     {

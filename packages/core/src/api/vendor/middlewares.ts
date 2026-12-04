@@ -8,6 +8,7 @@ import { vendorCollectionsMiddlewares } from "./collections/middlewares"
 import { vendorMembersMiddlewares } from "./members/middlewares"
 import { vendorCurrenciesMiddlewares } from "./currencies/middlewares"
 import { vendorCustomersMiddlewares } from "./customers/middlewares"
+import { vendorDeliverySlotsMiddlewares } from "./delivery-slots/middlewares"
 import { vendorFulfillmentProvidersMiddlewares } from "./fulfillment-providers/middlewares"
 import { vendorFulfillmentSetsMiddlewares } from "./fulfillment-sets/middlewares"
 import { vendorIntegrationsMiddlewares } from "./integrations/middlewares"
@@ -118,6 +119,7 @@ export const vendorMiddlewares: MiddlewareRoute[] = [
   ...vendorCollectionsMiddlewares,
   ...vendorCurrenciesMiddlewares,
   ...vendorCustomersMiddlewares,
+  ...vendorDeliverySlotsMiddlewares,
   ...vendorFulfillmentProvidersMiddlewares,
   ...vendorFulfillmentSetsMiddlewares,
   ...vendorIntegrationsMiddlewares,

@@ -71,6 +71,58 @@ export function weekdayOfDate(date: string): number {
   return new Date(Date.UTC(year, month - 1, day)).getUTCDay()
 }
 
+/** Formats `instant` as a local `YYYY-MM-DD` date string in `timezone`. */
+export function localDateInTimezone(
+  instant: Date,
+  timezone = DEFAULT_SLOT_TIMEZONE
+): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(instant)
+
+  const read = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((p) => p.type === type)?.value ?? "00"
+
+  return `${read("year")}-${read("month")}-${read("day")}`
+}
+
+/** Formats `instant` as local `HH:mm` (00:00..23:59) in `timezone`. */
+export function localTimeInTimezone(
+  instant: Date,
+  timezone = DEFAULT_SLOT_TIMEZONE
+): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    hourCycle: "h23",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(instant)
+
+  const read = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((p) => p.type === type)?.value ?? "00"
+
+  return `${read("hour")}:${read("minute")}`
+}
+
+/** Shifts a `YYYY-MM-DD` date string by `deltaDays` calendar days. */
+export function addDaysToDateString(date: string, deltaDays: number): string {
+  if (!isValidDateString(date)) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      `Invalid date "${date}"; expected YYYY-MM-DD.`
+    )
+  }
+  const [year, month, day] = date.split("-").map(Number)
+  const shifted = new Date(Date.UTC(year, month - 1, day + deltaDays))
+  const y = String(shifted.getUTCFullYear()).padStart(4, "0")
+  const m = String(shifted.getUTCMonth() + 1).padStart(2, "0")
+  const d = String(shifted.getUTCDate()).padStart(2, "0")
+  return `${y}-${m}-${d}`
+}
+
 function getWallClockUtcMs(instant: Date, timezone: string): number {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: timezone,

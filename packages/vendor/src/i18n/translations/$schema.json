@@ -6284,6 +6284,59 @@
           "required": ["header", "hint", "empty", "pincode", "requests", "customers", "lastRequested", "lastDays_one", "lastDays_other"],
           "additionalProperties": false
         },
+        "deliveryCharges": {
+          "type": "object",
+          "properties": {
+            "header": { "type": "string" },
+            "hint": { "type": "string" },
+            "active": { "type": "string" },
+            "baseAmount": { "type": "string" },
+            "freeAbove": { "type": "string" },
+            "expressSurcharge": { "type": "string" },
+            "within12hSurcharge": { "type": "string" },
+            "distanceTiers": { "type": "string" },
+            "addTier": { "type": "string" },
+            "upToKm": { "type": "string" },
+            "tierAmount": { "type": "string" },
+            "saved": { "type": "string" }
+          },
+          "required": ["header", "hint", "active", "baseAmount", "freeAbove", "expressSurcharge", "within12hSurcharge", "distanceTiers", "addTier", "upToKm", "tierAmount", "saved"],
+          "additionalProperties": false
+        },
+        "deliverySlots": {
+          "type": "object",
+          "properties": {
+            "todayHeader": { "type": "string" },
+            "noTodaySlots": { "type": "string" },
+            "within12hPool": { "type": "string" },
+            "settingsHeader": { "type": "string" },
+            "prepMinutes": { "type": "string" },
+            "within12hCapacity": { "type": "string" },
+            "settingsSaved": { "type": "string" },
+            "templatesHeader": { "type": "string" },
+            "templatesHint": { "type": "string" },
+            "templateSaved": { "type": "string" },
+            "overridesHeader": { "type": "string" },
+            "overridesHint": { "type": "string" },
+            "overrideSaved": { "type": "string" },
+            "weekday": { "type": "string" },
+            "window": { "type": "string" },
+            "start": { "type": "string" },
+            "end": { "type": "string" },
+            "cutoff": { "type": "string" },
+            "capacity": { "type": "string" },
+            "capacityOverride": { "type": "string" },
+            "type": { "type": "string" },
+            "booked": { "type": "string" },
+            "held": { "type": "string" },
+            "remaining": { "type": "string" },
+            "date": { "type": "string" },
+            "status": { "type": "string" },
+            "closed": { "type": "string" }
+          },
+          "required": ["todayHeader", "noTodaySlots", "within12hPool", "settingsHeader", "prepMinutes", "within12hCapacity", "settingsSaved", "templatesHeader", "templatesHint", "templateSaved", "overridesHeader", "overridesHint", "overrideSaved", "weekday", "window", "start", "end", "cutoff", "capacity", "capacityOverride", "type", "booked", "held", "remaining", "date", "status", "closed"],
+          "additionalProperties": false
+        },
         "list": {
           "type": "object",
           "properties": {
@@ -7006,6 +7059,8 @@
         "domain",
         "deliveryAreas",
         "deliveryRequests",
+        "deliveryCharges",
+        "deliverySlots",
         "list",
         "create",
         "edit",

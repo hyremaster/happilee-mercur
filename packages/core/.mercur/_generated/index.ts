@@ -491,6 +491,8 @@ export type Routes = {
                 shippingMethods: typeof import("../../src/api/store/carts/[id]/shipping-methods/route");
                 taxes: typeof import("@medusajs/medusa/api/store/carts/[id]/taxes/route");
                 deliveryAvailability: typeof import("../../src/api/store/carts/[id]/delivery-availability/route");
+                deliverySlot: typeof import("../../src/api/store/carts/[id]/delivery-slot/route");
+                deliverySlots: typeof import("../../src/api/store/carts/[id]/delivery-slots/route");
                 fulfilmentCheck: typeof import("../../src/api/store/carts/[id]/fulfilment-check/route");
             };
         };
@@ -575,6 +577,7 @@ export type Routes = {
                 verifyOtp: typeof import("../../src/api/store/auth/phone/verify-otp/route");
             };
         };
+        deliveryPromise: typeof import("../../src/api/store/delivery-promise/route");
     };
     vendor: {
         campaigns: typeof import("../../src/api/vendor/campaigns/route") & {
@@ -777,6 +780,19 @@ export type Routes = {
         };
         uploads: typeof import("../../src/api/vendor/uploads/route");
         attributes: typeof import("../../src/api/vendor/attributes/route");
+        deliverySlots: {
+            chargeRules: typeof import("../../src/api/vendor/delivery-slots/charge-rules/route");
+            locations: {
+                $locationId: typeof import("../../src/api/vendor/delivery-slots/locations/[location_id]/route") & {
+                    overrides: typeof import("../../src/api/vendor/delivery-slots/locations/[location_id]/overrides/route") & {
+                        $overrideId: typeof import("../../src/api/vendor/delivery-slots/locations/[location_id]/overrides/[override_id]/route");
+                    };
+                    templates: typeof import("../../src/api/vendor/delivery-slots/locations/[location_id]/templates/route") & {
+                        $templateId: typeof import("../../src/api/vendor/delivery-slots/locations/[location_id]/templates/[template_id]/route");
+                    };
+                };
+            };
+        };
         featureFlags: typeof import("../../src/api/vendor/feature-flags/route");
         fulfillmentProviders: typeof import("../../src/api/vendor/fulfillment-providers/route") & {
             $id: {

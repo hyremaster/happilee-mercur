@@ -8,22 +8,27 @@ import {
   UpdateCartWorkflowInput,
 } from "@medusajs/core-flows"
 
+import { computeCartFreeDeliveryRemaining } from "../../../../workflows/delivery-slot"
 import { assertCartDeliverableIfAddressPresent } from "../delivery"
 import { refetchCart } from "../helpers"
 
 // GET /store/carts/:id — same as the native route (replicated because defining
-// this file overrides Medusa's built-in handler for the path).
+// this file overrides Medusa's built-in handler for the path), plus
+// `free_delivery_remaining` when the seller configured a free-delivery threshold.
 export const GET = async (
   req: AuthenticatedMedusaRequest,
   res: MedusaResponse<HttpTypes.StoreCartResponse>
 ) => {
-  const cart = await refetchCart(
-    req.params.id,
-    req.scope,
-    req.queryConfig.fields
-  )
+  const [cart, freeDeliveryRemaining] = await Promise.all([
+    refetchCart(req.params.id, req.scope, req.queryConfig.fields),
+    computeCartFreeDeliveryRemaining(req.scope, req.params.id),
+  ])
 
-  res.json({ cart })
+  res.json({
+    cart: Object.assign(cart, {
+      free_delivery_remaining: freeDeliveryRemaining,
+    }),
+  })
 }
 
 // POST /store/carts/:id — overrides the native update route to add a

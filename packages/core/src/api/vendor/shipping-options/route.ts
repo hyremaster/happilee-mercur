@@ -2,7 +2,11 @@ import {
   AuthenticatedMedusaRequest,
   MedusaResponse,
 } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { FulfillmentWorkflow } from "@medusajs/framework/types"
+import {
+  ContainerRegistrationKeys,
+  ShippingOptionPriceType,
+} from "@medusajs/framework/utils"
 import { HttpTypes } from "@mercurjs/types"
 
 import { createSellerShippingOptionsWorkflow } from "../../../workflows/shipping-option"
@@ -35,11 +39,23 @@ export const POST = async (
   res: MedusaResponse<HttpTypes.VendorShippingOptionResponse>
 ) => {
   const sellerId = req.seller_context!.seller_id
+  const { prices, price_type, ...rest } = req.validatedBody
+  const shippingOptionInput: FulfillmentWorkflow.CreateShippingOptionsWorkflowInput =
+    price_type === ShippingOptionPriceType.CALCULATED
+      ? {
+          ...rest,
+          price_type: ShippingOptionPriceType.CALCULATED,
+        }
+      : {
+          ...rest,
+          price_type: ShippingOptionPriceType.FLAT,
+          prices: prices ?? [],
+        }
 
   const { result } = await createSellerShippingOptionsWorkflow(req.scope).run({
     input: {
       seller_id: sellerId,
-      shipping_options: [req.validatedBody],
+      shipping_options: [shippingOptionInput],
     },
   })
 

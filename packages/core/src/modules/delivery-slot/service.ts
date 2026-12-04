@@ -7,6 +7,7 @@ import {
 } from "@mercurjs/types"
 
 import {
+  DeliveryChargeRule,
   SlotBooking,
   SlotHold,
   SlotOverride,
@@ -17,7 +18,9 @@ import {
   SlotUsageCounts,
   buildSlotKey,
   evaluateSlotWindow,
+  parseDistanceTiers,
   parseSlotKey,
+  parseSlotTypeSurcharge,
   resolveDayWindows,
   weekdayOfDate,
 } from "./utils"
@@ -56,6 +59,7 @@ class DeliverySlotModuleService extends MedusaService({
   SlotOverride,
   SlotHold,
   SlotBooking,
+  DeliveryChargeRule,
 }) {
   /**
    * Counts active holds (`expires_at > now`) and booked orders (`status = booked`)
@@ -265,6 +269,33 @@ class DeliverySlotModuleService extends MedusaService({
       { expires_at: { $lte: before } },
       { select: ["id", "slot_key", "cart_id", "expires_at"], take: null }
     )
+  }
+
+  /** Returns the seller's delivery charge rule normalized into DTO form, or null. */
+  async getDeliveryChargeRuleBySellerId(sellerId: string) {
+    const rows = await this.listDeliveryChargeRules(
+      { seller_id: sellerId },
+      { take: 1 }
+    )
+    const row = rows[0]
+    if (!row) {
+      return null
+    }
+    return {
+      id: row.id,
+      seller_id: row.seller_id,
+      base_amount: row.base_amount,
+      distance_tiers: parseDistanceTiers(
+        row.distance_tiers as Record<string, unknown> | null
+      ),
+      free_above_subtotal: row.free_above_subtotal,
+      slot_type_surcharge: parseSlotTypeSurcharge(
+        row.slot_type_surcharge as Record<string, unknown> | null
+      ),
+      is_active: row.is_active,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+    }
   }
 }
 

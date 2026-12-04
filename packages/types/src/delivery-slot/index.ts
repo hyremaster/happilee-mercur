@@ -99,3 +99,34 @@ export interface EvaluatedDeliverySlot extends SlotCapacitySnapshot {
   available: boolean
   reason?: SlotUnavailableReason
 }
+
+export interface DeliveryDistanceTier {
+  up_to_km: number
+  amount: number
+}
+
+export interface DeliverySlotSurchargeMap {
+  express?: number
+  within_12h?: number
+}
+
+export interface DeliveryChargeRuleDTO {
+  id: string
+  seller_id: string
+  base_amount: number
+  distance_tiers: DeliveryDistanceTier[]
+  free_above_subtotal: number | null
+  slot_type_surcharge: DeliverySlotSurchargeMap
+  is_active: boolean
+  created_at: Date | string
+  updated_at: Date | string
+}
+
+export interface DeliveryChargeCalculationResult {
+  amount: number
+  base_amount: number
+  distance_amount: number
+  surcharge_amount: number
+  is_free_delivery: boolean
+  free_delivery_remaining: number | null
+}
