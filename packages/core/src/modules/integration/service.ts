@@ -482,6 +482,17 @@ class IntegrationModuleService extends MedusaService({
     return this.providerService_.retrieve(providerId).getSaleRules?.(item) ?? {}
   }
 
+  /** Whether a provider marks a staged item as a controlled medicine. */
+  getControlledClass(
+    providerId: string,
+    item: { attributes?: Record<string, unknown> | null }
+  ): "narcotic_psychiatric" | "scheduled" | null {
+    if (!this.providerService_.has(providerId)) {
+      return null
+    }
+    return this.providerService_.retrieve(providerId).getControlledClass?.(item) ?? null
+  }
+
   /** The fields a store can write category rules on. */
   getCategoryRuleFields(providerId: string): { key: string; label: string }[] {
     return this.providerService_.retrieve(providerId).getCategoryRuleFields?.() ?? []

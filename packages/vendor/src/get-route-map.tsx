@@ -1407,6 +1407,14 @@ export function getRouteMap({
                 ],
               },
 
+              // REFILL REMINDERS (chronic medicine list; see @mercurjs/core refill_reminder module)
+              {
+                path: "refill-reminders",
+                errorElement: <ErrorBoundary />,
+                handle: { breadcrumb: () => t("refillReminders.domain") },
+                lazy: () => import("./pages/settings/refill-reminders"),
+              },
+
               // INTEGRATIONS (provider-based, see @mercurjs/core integration module)
               {
                 path: "integrations",

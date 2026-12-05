@@ -1,0 +1,75 @@
+import { z } from "zod"
+import { RefillConsentMode } from "@mercurjs/types"
+
+const days = (max: number) => z.number().int().min(0).max(max)
+const minuteOfDay = z.number().int().min(0).max(24 * 60)
+const cycleDays = z.number().int().min(7).max(365)
+
+/** POST /vendor/refill-reminders/config: only the settings sent change. */
+export type VendorUpdateRefillReminderConfigType = z.infer<typeof VendorUpdateRefillReminderConfig>
+export const VendorUpdateRefillReminderConfig = z
+  .object({
+    provider_id: z.string().trim().min(1).max(100).nullable().optional(),
+    is_enabled: z.boolean().optional(),
+    dry_run: z.boolean().optional(),
+    consent_mode: z.nativeEnum(RefillConsentMode).optional(),
+    lead_days: days(30).optional(),
+    consolidation_days: days(30).optional(),
+    cooldown_days: days(180).optional(),
+    max_unanswered: z.number().int().min(1).max(10).optional(),
+    min_cycle_days: z.number().int().min(1).max(365).optional(),
+    max_cycle_days: z.number().int().min(1).max(365).optional(),
+    lookback_days: z.number().int().min(30).max(730).optional(),
+    send_window_start_min: minuteOfDay.optional(),
+    send_window_end_min: minuteOfDay.optional(),
+    daily_send_cap: z.number().int().min(1).max(100000).optional(),
+    excluded_attributes: z.record(z.array(z.string().max(100)).max(100)).optional(),
+    excluded_location_ids: z.array(z.string().max(100)).max(500).optional(),
+    template_name: z.string().trim().max(200).nullable().optional(),
+    template_language: z.string().trim().min(2).max(10).optional(),
+  })
+  .strict()
+
+/** POST /vendor/refill-reminders/items/import */
+export type VendorImportRefillItemsType = z.infer<typeof VendorImportRefillItems>
+export const VendorImportRefillItems = z
+  .object({
+    provider_id: z.string().trim().min(1).max(100),
+    /** merge: add and update. replace: also turn off listed items left out. */
+    mode: z.enum(["merge", "replace"]),
+    rows: z
+      .array(
+        z
+          .object({
+            item_external_id: z.string().trim().min(1).max(100),
+            group_key: z.string().trim().min(1).max(100).nullable().optional(),
+            default_cycle_days: cycleDays.nullable().optional(),
+            note: z.string().trim().max(500).nullable().optional(),
+          })
+          .strict()
+      )
+      .min(1)
+      .max(20000),
+  })
+  .strict()
+
+/** POST /vendor/refill-reminders/items/:id */
+export type VendorUpdateRefillItemType = z.infer<typeof VendorUpdateRefillItem>
+export const VendorUpdateRefillItem = z
+  .object({
+    is_active: z.boolean().optional(),
+    allow_sensitive: z.boolean().optional(),
+    group_key: z.string().trim().min(1).max(100).nullable().optional(),
+    default_cycle_days: cycleDays.nullable().optional(),
+    note: z.string().trim().max(500).nullable().optional(),
+  })
+  .strict()
+
+/** GET /vendor/refill-reminders/items */
+export const VendorListRefillItemsQuery = z.object({
+  q: z.string().trim().max(100).optional(),
+  flagged: z.enum(["true", "false"]).optional(),
+  is_active: z.enum(["true", "false"]).optional(),
+  limit: z.coerce.number().int().min(1).max(500).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+})

@@ -13,4 +13,5 @@ export enum MercurModules {
     VARIANT_AVAILABILITY = "variant_availability",
     INTEGRATION = "integration",
     DELIVERY_SLOT = "delivery_slot",
+    REFILL_REMINDER = "refill_reminder",
 }

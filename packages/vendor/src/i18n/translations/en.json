@@ -4093,5 +4093,49 @@
       "authenticationFailed": "Authentication failed",
       "cloud": "Log in with Happilee"
     }
+  },
+  "refillReminders": {
+    "domain": "Refill reminders",
+    "items": {
+      "header": "Chronic medicines",
+      "hint": "Only these items get refill reminders. Import the pharmacist's sheet: the \"Item code\" column, and only rows marked chronic when it has an \"Is Chronic\" column.",
+      "empty": "No chronic medicines yet. Import the pharmacist's sheet to start.",
+      "noMatches": "No items match.",
+      "noIntegration": "Connect a POS integration first: item codes are checked against its synced items.",
+      "search": "Search by name or code",
+      "flaggedOnly": "Controlled only",
+      "allowFlagged": "Allow reminders",
+      "fromPurchases": "From purchases",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "range": "{{from}}-{{to}} of {{count}}",
+      "columns": {
+        "item": "Item",
+        "code": "Code",
+        "interval": "Refill interval",
+        "reminders": "Reminders"
+      },
+      "flag": {
+        "narcotic_psychiatric": "Narcotic or psychiatric",
+        "scheduled": "Scheduled H1 or notifiable"
+      },
+      "import": {
+        "button": "Import sheet",
+        "replace": "Turn off items not in the sheet",
+        "confirmTitle": "Import chronic medicines?",
+        "confirmMerge": "{{count}} items from the sheet will be checked against {{provider}} and added or updated.",
+        "confirmReplace": "{{count}} items from the sheet will be checked against {{provider}}. Items on the list but not in the sheet will be turned off.",
+        "confirm": "Import",
+        "done": "Added {{imported}}, updated {{updated}}, turned off {{deactivated}}. {{flagged}} controlled items stay off until allowed.",
+        "unknown_one": "{{count}} code wasn't found among the synced items and was skipped.",
+        "unknown_other": "{{count}} codes weren't found among the synced items and were skipped.",
+        "noCodeColumn": "The sheet needs an \"Item code\" column.",
+        "none": "No chronic items found in the sheet."
+      },
+      "remove": {
+        "title": "Remove from the list?",
+        "description": "{{name}} will no longer get refill reminders."
+      }
+    }
   }
 }

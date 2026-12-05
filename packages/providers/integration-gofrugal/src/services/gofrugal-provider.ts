@@ -346,6 +346,23 @@ export class GoFrugalIntegrationProvider implements IIntegrationProvider {
     return rules
   }
 
+  /**
+   * Controlled medicines from GoFrugal's category codes: Cat6 NARCOTIC or
+   * PSYCHIATRIC, or a Cat4 schedule of H1 or Notifiable.
+   */
+  getControlledClass({ attributes }: { attributes?: Record<string, unknown> | null }) {
+    const text = (value: unknown) => (typeof value === "string" ? value.trim().toUpperCase() : "")
+    const generic = text(attributes?.Cat6)
+    if (generic === "NARCOTIC" || generic === "PSYCHIATRIC") {
+      return "narcotic_psychiatric" as const
+    }
+    const schedule = text(attributes?.Cat4)
+    if (/\bH1\b|NOTIFIABLE/.test(schedule)) {
+      return "scheduled" as const
+    }
+    return null
+  }
+
   getCategoryRuleFields() {
     return [
       { key: "Cat6", label: "Generic category (Cat6)" },

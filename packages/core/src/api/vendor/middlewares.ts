@@ -12,6 +12,7 @@ import { vendorDeliverySlotsMiddlewares } from "./delivery-slots/middlewares"
 import { vendorFulfillmentProvidersMiddlewares } from "./fulfillment-providers/middlewares"
 import { vendorFulfillmentSetsMiddlewares } from "./fulfillment-sets/middlewares"
 import { vendorIntegrationsMiddlewares } from "./integrations/middlewares"
+import { vendorRefillRemindersMiddlewares } from "./refill-reminders/middlewares"
 import { vendorInventoryItemsMiddlewares } from "./inventory-items/middlewares"
 import { vendorOrdersMiddlewares } from "./orders/middlewares"
 import { vendorPaymentsMiddlewares } from "./payments/middlewares"
@@ -123,6 +124,7 @@ export const vendorMiddlewares: MiddlewareRoute[] = [
   ...vendorFulfillmentProvidersMiddlewares,
   ...vendorFulfillmentSetsMiddlewares,
   ...vendorIntegrationsMiddlewares,
+  ...vendorRefillRemindersMiddlewares,
   ...vendorInventoryItemsMiddlewares,
   ...vendorOrdersMiddlewares,
   ...vendorPaymentsMiddlewares,

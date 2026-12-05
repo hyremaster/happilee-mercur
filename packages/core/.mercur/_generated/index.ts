@@ -828,6 +828,13 @@ export type Routes = {
             me: typeof import("../../src/api/vendor/members/me/route");
         };
         productVariants: typeof import("../../src/api/vendor/product-variants/route");
+        refillReminders: {
+            config: typeof import("../../src/api/vendor/refill-reminders/config/route");
+            items: typeof import("../../src/api/vendor/refill-reminders/items/route") & {
+                $id: typeof import("../../src/api/vendor/refill-reminders/items/[id]/route");
+                import: typeof import("../../src/api/vendor/refill-reminders/items/import/route");
+            };
+        };
         storeOnboarding: typeof import("../../src/api/vendor/store-onboarding/route") & {
             $id: typeof import("../../src/api/vendor/store-onboarding/[id]/route") & {
                 deliveryAreas: typeof import("../../src/api/vendor/store-onboarding/[id]/delivery-areas/route") & {

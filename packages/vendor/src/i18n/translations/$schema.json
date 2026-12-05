@@ -13670,6 +13670,144 @@
       },
       "required": ["login"],
       "additionalProperties": false
+    },
+    "refillReminders": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string"
+        },
+        "items": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "empty": {
+              "type": "string"
+            },
+            "noMatches": {
+              "type": "string"
+            },
+            "noIntegration": {
+              "type": "string"
+            },
+            "search": {
+              "type": "string"
+            },
+            "flaggedOnly": {
+              "type": "string"
+            },
+            "allowFlagged": {
+              "type": "string"
+            },
+            "fromPurchases": {
+              "type": "string"
+            },
+            "days_one": {
+              "type": "string"
+            },
+            "days_other": {
+              "type": "string"
+            },
+            "range": {
+              "type": "string"
+            },
+            "columns": {
+              "type": "object",
+              "properties": {
+                "item": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "interval": {
+                  "type": "string"
+                },
+                "reminders": {
+                  "type": "string"
+                }
+              },
+              "required": ["item", "code", "interval", "reminders"],
+              "additionalProperties": false
+            },
+            "flag": {
+              "type": "object",
+              "properties": {
+                "narcotic_psychiatric": {
+                  "type": "string"
+                },
+                "scheduled": {
+                  "type": "string"
+                }
+              },
+              "required": ["narcotic_psychiatric", "scheduled"],
+              "additionalProperties": false
+            },
+            "import": {
+              "type": "object",
+              "properties": {
+                "button": {
+                  "type": "string"
+                },
+                "replace": {
+                  "type": "string"
+                },
+                "confirmTitle": {
+                  "type": "string"
+                },
+                "confirmMerge": {
+                  "type": "string"
+                },
+                "confirmReplace": {
+                  "type": "string"
+                },
+                "confirm": {
+                  "type": "string"
+                },
+                "done": {
+                  "type": "string"
+                },
+                "unknown_one": {
+                  "type": "string"
+                },
+                "unknown_other": {
+                  "type": "string"
+                },
+                "noCodeColumn": {
+                  "type": "string"
+                },
+                "none": {
+                  "type": "string"
+                }
+              },
+              "required": ["button", "replace", "confirmTitle", "confirmMerge", "confirmReplace", "confirm", "done", "unknown_one", "unknown_other", "noCodeColumn", "none"],
+              "additionalProperties": false
+            },
+            "remove": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              },
+              "required": ["title", "description"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["header", "hint", "empty", "noMatches", "noIntegration", "search", "flaggedOnly", "allowFlagged", "fromPurchases", "days_one", "days_other", "range", "columns", "flag", "import", "remove"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["domain", "items"],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -13729,7 +13867,8 @@
     "fields",
     "dateTime",
     "views",
-    "auth"
+    "auth",
+    "refillReminders"
   ],
   "additionalProperties": false
 }

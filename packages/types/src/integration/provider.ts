@@ -108,6 +108,16 @@ export interface IIntegrationProvider {
    */
   getSaleRules?(item: { attributes?: Record<string, unknown> | null }): ProductSaleRuleValues
 
+  /**
+   * Optional: whether a staged item is a controlled medicine (narcotic or
+   * psychiatric, or a scheduled drug that needs extra care), from the
+   * provider's own codes. Refill reminders keep such items off unless a
+   * pharmacist allows them.
+   */
+  getControlledClass?(item: {
+    attributes?: Record<string, unknown> | null
+  }): "narcotic_psychiatric" | "scheduled" | null
+
   /** Optional: the fields stores can write category rules on. */
   getCategoryRuleFields?(): { key: string; label: string }[]
 }

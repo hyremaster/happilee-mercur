@@ -67,6 +67,10 @@ const useSettingRoutes = (): INavItem[] => {
         label: t("integrations.domain"),
         to: "/settings/integrations",
       },
+      {
+        label: t("refillReminders.domain"),
+        to: "/settings/refill-reminders",
+      },
       ...extensionNavItems,
     ],
     [t],
