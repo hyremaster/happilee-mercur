@@ -49,6 +49,9 @@ export default class IntegrationProviderService {
     if (typeof provider.listStock === "function") {
       capabilities.push(IntegrationCapability.STOCK)
     }
+    if (typeof provider.listSales === "function") {
+      capabilities.push(IntegrationCapability.SALES)
+    }
     return capabilities
   }
 

@@ -1,5 +1,6 @@
 import {
   ExternalItem,
+  ExternalSale,
   ExternalItemPrice,
   ExternalLocation,
   ExternalStockLevel,
@@ -7,6 +8,7 @@ import {
   IntegrationPage,
   IntegrationPageRequest,
   IntegrationProviderDefinition,
+  IntegrationSalesRequest,
   IntegrationTestResult,
   IntegrationValues,
 } from "./common"
@@ -71,6 +73,16 @@ export interface IIntegrationProvider {
     input: IntegrationConnectionInput,
     request: IntegrationPageRequest
   ): Promise<IntegrationPage<ExternalStockLevel>>
+
+  /**
+   * Optional (capability `sales`): one page of POS bills, either for one bill
+   * date or changed since a cursor. Read-only. `max_cursor` is the highest
+   * change marker on the page. Never return cost prices.
+   */
+  listSales?(
+    input: IntegrationConnectionInput,
+    request: IntegrationSalesRequest
+  ): Promise<IntegrationPage<ExternalSale>>
 
   /**
    * Optional: attribute keys worth profiling in the catalogue summary

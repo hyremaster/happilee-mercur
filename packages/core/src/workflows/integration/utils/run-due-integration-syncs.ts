@@ -144,7 +144,10 @@ export async function runDueIntegrationSyncs(
 
   for (const connection of connections) {
     for (const definition of INTEGRATION_SYNC_STREAMS) {
-      if (!service.supportsCapability(connection.provider_id, definition.capability)) {
+      if (
+        definition.manual_only ||
+        !service.supportsCapability(connection.provider_id, definition.capability)
+      ) {
         continue
       }
 

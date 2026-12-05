@@ -4,6 +4,9 @@ import type {
   ExternalItem,
   ExternalItemPrice,
   ExternalLocation,
+  ExternalSale,
+  ExternalSaleKind,
+  ExternalSaleLine,
   ExternalStockLevel,
   IIntegrationProvider,
   IntegrationCategory,
@@ -12,6 +15,7 @@ import type {
   IntegrationPage,
   IntegrationPageRequest,
   IntegrationProviderDefinition,
+  IntegrationSalesRequest,
   IntegrationTestResult,
   ProductSaleRuleValues,
 } from "@mercurjs/types"
@@ -25,6 +29,8 @@ export type GoFrugalProviderOptions = {
   sync_timeout_ms?: number
   /** Rows per catalogue page (default 1000, GoFrugal's recommended maximum). */
   page_size?: number
+  /** Bills per sales page (default 500; bills carry their lines, so pages are heavy). */
+  sales_page_size?: number
 }
 
 type GoFrugalEdition = "hq" | "rpos" | "de"
@@ -72,10 +78,41 @@ type GoFrugalBatchStock = Record<string, Scalar> & {
   mrp?: number | string
 }
 
+/** One line of a bill (`salesHeader[].billDetails[]`). */
+type GoFrugalBillLine = Record<string, Scalar> & {
+  billSerial?: number | string
+  itemCode?: number | string
+  itemName?: string
+  quantity?: number | string
+  sellingRate?: number | string
+  mrp?: number | string
+  itemAmount?: number | string
+}
+
+/** A walk-in bill (`salesHeader[]`). Customer fields are personal data. */
+type GoFrugalBill = Record<string, Scalar | GoFrugalBillLine[] | undefined> & {
+  billNo?: number | string
+  billDate?: string
+  outletId?: number | string
+  referenceNumber?: string
+  prefix?: string
+  status?: string
+  salesType?: string
+  salesOrderNo?: number | string
+  customerCode?: number | string
+  customerName?: string
+  customerMobileNo?: string
+  amount?: number | string
+  totalDiscountAmount?: number | string
+  timestamp?: string
+  billDetails?: GoFrugalBillLine[]
+}
+
 type GoFrugalListPage = {
   items?: GoFrugalItem[]
   price?: GoFrugalPrice[]
   itemStockByBatchPrice?: GoFrugalBatchStock[]
+  salesHeader?: GoFrugalBill[]
   total_pages?: number | string
 }
 
@@ -173,6 +210,8 @@ const EMPTY_RESPONSE_MESSAGE =
   "GoFrugal returned an empty response. This API may not be enabled for your edition; check the selected edition."
 
 const POS_ERP = "pos_erp" as IntegrationCategory
+/** Type-only import of the enum keeps @mercurjs/types out of the runtime bundle. */
+const SALE_KIND = "sale" as ExternalSaleKind
 
 const asString = (value: unknown): string =>
   typeof value === "string" ? value.trim() : ""
@@ -199,6 +238,7 @@ export class GoFrugalIntegrationProvider implements IIntegrationProvider {
       timeout_ms: options.timeout_ms ?? 20000,
       sync_timeout_ms: options.sync_timeout_ms ?? 90000,
       page_size: options.page_size ?? 1000,
+      sales_page_size: options.sales_page_size ?? 500,
     }
   }
 
@@ -549,6 +589,100 @@ export class GoFrugalIntegrationProvider implements IIntegrationProvider {
     return { rows, next_page: this.nextPage(body, request.page), max_cursor: null }
   }
 
+  /**
+   * Walk-in bills from `salesHeader`, for one bill date or changed since a
+   * cursor (`timestamp`, the bill's last-modified time, `YYYY-MM-DD HH:MM:SS`).
+   *
+   * - Bill key `outletId:billDate:billNo`: unique per outlet and date, and
+   *   stable when the POS corrects the series (`referenceNumber` DB → CA/WL).
+   *   The date keeps bill numbers apart across financial-year resets.
+   * - Cost prices (`purchasePrice*`), GST number and the customer id are
+   *   never returned; GoFrugal codes go to `attributes`.
+   * - Every bill is a sale: the feed shows no returns or cancellations
+   *   (Q-G47), and the prefix is kept so rules can exclude CR/RR.
+   */
+  async listSales(
+    input: IntegrationConnectionInput,
+    request: IntegrationSalesRequest
+  ): Promise<IntegrationPage<ExternalSale>> {
+    const q =
+      "date" in request
+        ? `billDate==${request.date} 00:00:00`
+        : `timestamp>=${request.cursor}`
+    const body = await this.fetchListPage(
+      input,
+      "/api/v1/salesHeader",
+      request.page,
+      { q },
+      this.options_.sales_page_size
+    )
+    if (!body) {
+      return { rows: [], next_page: null, max_cursor: null }
+    }
+
+    let cursor: string | null = null
+    const rows: ExternalSale[] = []
+    for (const bill of body.salesHeader ?? []) {
+      const billNo = toText(bill.billNo)
+      const outlet = toText(bill.outletId)
+      const billDate = toText(bill.billDate)?.slice(0, 10) ?? null
+      if (!billNo || !outlet || !billDate || !/^\d{4}-\d{2}-\d{2}$/.test(billDate)) {
+        continue
+      }
+      const timestamp = toText(bill.timestamp)
+      if (timestamp && (cursor === null || timestamp > cursor)) {
+        cursor = timestamp
+      }
+
+      const attributes: ExternalAttributes = {}
+      for (const field of ["prefix", "status", "salesType", "salesOrderNo"]) {
+        const value = toText(bill[field])
+        if (value !== null && value !== "0") {
+          attributes[field] = value
+        }
+      }
+
+      const details = Array.isArray(bill.billDetails) ? bill.billDetails : []
+      const lines: ExternalSaleLine[] = []
+      details.forEach((line, index) => {
+        const item = toText(line.itemCode)
+        const quantity = toNumber(line.quantity)
+        if (!item || quantity === null) {
+          return
+        }
+        const serial = toNumber(line.billSerial)
+        lines.push({
+          line_no: serial !== null && Number.isInteger(serial) && serial > 0 ? serial : index + 1,
+          item_external_id: item,
+          item_name: toText(line.itemName),
+          quantity,
+          unit_price: toNumber(line.sellingRate),
+          mrp: toNumber(line.mrp),
+          amount: toNumber(line.itemAmount),
+        })
+      })
+
+      rows.push({
+        external_id: `${outlet}:${billDate}:${billNo}`,
+        location_external_id: outlet,
+        document_number: toText(bill.referenceNumber),
+        kind: SALE_KIND,
+        bill_date: billDate,
+        billed_at: null,
+        customer_code: toText(bill.customerCode) === "0" ? null : toText(bill.customerCode),
+        customer_name: toText(bill.customerName),
+        customer_phone: toText(bill.customerMobileNo),
+        total_amount: toNumber(bill.amount),
+        discount_amount: toNumber(bill.totalDiscountAmount),
+        cursor: timestamp,
+        attributes,
+        lines,
+      })
+    }
+
+    return { rows, next_page: this.nextPage(body, request.page), max_cursor: cursor }
+  }
+
   getCatalogProfileKeys(): string[] {
     return ["Cat6", "Cat4", "itemTaxType", "itemProductType", "appliesOnline", "Cat1"]
   }
@@ -567,11 +701,12 @@ export class GoFrugalIntegrationProvider implements IIntegrationProvider {
     input: IntegrationConnectionInput,
     path: string,
     page: number,
-    query: Record<string, string | undefined>
+    query: Record<string, string | undefined>,
+    limit: number = this.options_.page_size
   ): Promise<GoFrugalListPage | null> {
     const response = await this.client(input, this.options_.sync_timeout_ms).get<GoFrugalListPage>(
       path,
-      { page, limit: this.options_.page_size, ...query, ...this.companyContext(input) }
+      { page, limit, ...query, ...this.companyContext(input) }
     )
     if (response.kind === "empty_body") {
       throw new GoFrugalApiError(EMPTY_RESPONSE_MESSAGE, "invalid_response")

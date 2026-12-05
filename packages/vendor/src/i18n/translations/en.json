@@ -3732,7 +3732,10 @@
         "stock": "Stock",
         "products": "Products",
         "inventory": "Branch stock",
-        "reconcile": "Stock check"
+        "reconcile": "Stock check",
+        "sales": "Sales",
+        "sales_resync": "Sales re-check",
+        "sales_backfill": "Sales history"
       },
       "counts": "{{found}} found, {{created}} new, {{updated}} updated, {{deactivated}} deactivated",
       "countsInventory": "{{created}} new, {{updated}} updated, {{failed}} failed",
@@ -3808,7 +3811,38 @@
         "branchCreated": "Branch {{name}} created and mapped. Set its map pin under Locations.",
         "catalogSyncStarted": "Catalogue sync started. Items, prices and stock run in the background.",
         "productSyncStarted": "Product sync started. Sellable items become draft products in the background.",
-        "stockCheckStarted": "Stock check started. Differences are corrected and listed under sync activity."
+        "stockCheckStarted": "Stock check started. Differences are corrected and listed under sync activity.",
+        "salesHistoryStarted": "Sales history load started. It runs in the background; progress shows under sync activity.",
+        "salesSyncStarted": "Sales sync started."
+      },
+      "countsSales": "{{bills}} bills, {{created}} new, {{updated}} updated ({{days}} days by date)",
+      "sales": {
+        "title": "Walk-in sales",
+        "hint": "Bills from {{title}}, counted per branch. Customer names and phone numbers stay on the server and are never shown here.",
+        "offPeakHint": "Load the sales history once, outside trading hours (after 22:00). Regular sales syncs start after it succeeds.",
+        "loadHistory": "Load sales history",
+        "loadHistoryHint": "Pulls the last 180 days of bills, one day at a time.",
+        "syncNow": "Sync sales",
+        "syncNowHint": "Pulls bills changed since the last sync. Available after the sales history has loaded.",
+        "confirmTitle": "Load 180 days of sales history?",
+        "confirmDescription": "This reads about two pages of bills per day from {{title}}, roughly one request per second. Run it outside trading hours. If it stops, running it again continues where it stopped.",
+        "confirm": "Load history",
+        "cancel": "Cancel",
+        "lastRun": "{{stream}}: {{status}}, {{date}}",
+        "neverRun": "{{stream}}: never run",
+        "empty": "No bills yet. Load the sales history to see coverage.",
+        "window": "Last {{days}} days",
+        "stats": {
+          "bills": "Bills",
+          "billsHint": "{{from}} to {{to}}",
+          "validPhone": "With a mobile number",
+          "validPhoneHint": "{{percent}}% of bills",
+          "invalidPhone": "Unusable phone entry",
+          "blankPhone": "No phone"
+        },
+        "byLocation": "By branch",
+        "byLocationRow": "{{bills}} bills · {{percent}}% with mobile",
+        "unknownLocation": "Outlet {{id}}"
       }
     }
   },

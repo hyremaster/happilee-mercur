@@ -12220,6 +12220,15 @@
                 },
                 "reconcile": {
                   "type": "string"
+                },
+                "sales": {
+                  "type": "string"
+                },
+                "sales_resync": {
+                  "type": "string"
+                },
+                "sales_backfill": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -12229,7 +12238,10 @@
                 "stock",
                 "products",
                 "inventory",
-                "reconcile"
+                "reconcile",
+                "sales",
+                "sales_resync",
+                "sales_backfill"
               ],
               "additionalProperties": false
             },
@@ -12513,6 +12525,12 @@
                 },
                 "stockCheckStarted": {
                   "type": "string"
+                },
+                "salesHistoryStarted": {
+                  "type": "string"
+                },
+                "salesSyncStarted": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -12522,7 +12540,125 @@
                 "branchCreated",
                 "catalogSyncStarted",
                 "productSyncStarted",
-                "stockCheckStarted"
+                "stockCheckStarted",
+                "salesHistoryStarted",
+                "salesSyncStarted"
+              ],
+              "additionalProperties": false
+            },
+            "countsSales": {
+              "type": "string"
+            },
+            "sales": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "hint": {
+                  "type": "string"
+                },
+                "offPeakHint": {
+                  "type": "string"
+                },
+                "loadHistory": {
+                  "type": "string"
+                },
+                "loadHistoryHint": {
+                  "type": "string"
+                },
+                "syncNow": {
+                  "type": "string"
+                },
+                "syncNowHint": {
+                  "type": "string"
+                },
+                "confirmTitle": {
+                  "type": "string"
+                },
+                "confirmDescription": {
+                  "type": "string"
+                },
+                "confirm": {
+                  "type": "string"
+                },
+                "cancel": {
+                  "type": "string"
+                },
+                "lastRun": {
+                  "type": "string"
+                },
+                "neverRun": {
+                  "type": "string"
+                },
+                "empty": {
+                  "type": "string"
+                },
+                "window": {
+                  "type": "string"
+                },
+                "stats": {
+                  "type": "object",
+                  "properties": {
+                    "bills": {
+                      "type": "string"
+                    },
+                    "billsHint": {
+                      "type": "string"
+                    },
+                    "validPhone": {
+                      "type": "string"
+                    },
+                    "validPhoneHint": {
+                      "type": "string"
+                    },
+                    "invalidPhone": {
+                      "type": "string"
+                    },
+                    "blankPhone": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "bills",
+                    "billsHint",
+                    "validPhone",
+                    "validPhoneHint",
+                    "invalidPhone",
+                    "blankPhone"
+                  ],
+                  "additionalProperties": false
+                },
+                "byLocation": {
+                  "type": "string"
+                },
+                "byLocationRow": {
+                  "type": "string"
+                },
+                "unknownLocation": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "hint",
+                "offPeakHint",
+                "loadHistory",
+                "loadHistoryHint",
+                "syncNow",
+                "syncNowHint",
+                "confirmTitle",
+                "confirmDescription",
+                "confirm",
+                "cancel",
+                "lastRun",
+                "neverRun",
+                "empty",
+                "window",
+                "stats",
+                "byLocation",
+                "byLocationRow",
+                "unknownLocation"
               ],
               "additionalProperties": false
             }
@@ -12555,7 +12691,9 @@
             "countsStock",
             "countsProducts",
             "catalog",
-            "toasts"
+            "toasts",
+            "countsSales",
+            "sales"
           ],
           "additionalProperties": false
         }

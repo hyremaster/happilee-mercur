@@ -216,6 +216,31 @@ export const useIntegrationCatalogSummary = (
   return { ...data, ...rest };
 };
 
+export const useIntegrationSalesSummary = (
+  providerId: string,
+  query: { days?: number } = {},
+  options?: Omit<
+    UseQueryOptions<
+      unknown,
+      ClientError,
+      InferClientOutput<typeof sdk.vendor.integrations.$providerId.sales.summary.query>
+    >,
+    "queryFn" | "queryKey"
+  >
+) => {
+  const { data, ...rest } = useQuery({
+    queryFn: () =>
+      sdk.vendor.integrations.$providerId.sales.summary.query({
+        $providerId: providerId,
+        ...query,
+      }),
+    queryKey: integrationsQueryKeys.detail(providerId, { scope: "sales", ...query }),
+    ...options,
+  });
+
+  return { ...data, ...rest };
+};
+
 const categoryRulesKey = (providerId: string, field?: string) =>
   integrationsQueryKeys.detail(providerId, { scope: "category-rules", field });
 

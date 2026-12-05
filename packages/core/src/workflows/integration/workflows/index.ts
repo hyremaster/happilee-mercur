@@ -20,6 +20,10 @@ import {
   SyncIntegrationCatalogStreamStepInput,
 } from "../steps/sync-integration-catalog-stream"
 import {
+  syncIntegrationSalesStep,
+  SyncIntegrationSalesStepInput,
+} from "../steps/sync-integration-sales"
+import {
   syncIntegrationLocationsStep,
   SyncIntegrationLocationsStepInput,
 } from "../steps/sync-integration-locations"
@@ -151,6 +155,20 @@ export const projectIntegrationProductsWorkflow = createWorkflow(
   projectIntegrationProductsWorkflowId,
   function (input: ProjectIntegrationProductsStepInput) {
     const result = projectIntegrationProductsStep(input)
+    return new WorkflowResponse(result)
+  }
+)
+
+export const syncIntegrationSalesWorkflowId = "sync-integration-sales"
+
+/**
+ * Pull POS bills into staging (delta, nightly resync or backfill). Never
+ * throws for provider/API failures: the returned run carries the error.
+ */
+export const syncIntegrationSalesWorkflow = createWorkflow(
+  syncIntegrationSalesWorkflowId,
+  function (input: SyncIntegrationSalesStepInput) {
+    const result = syncIntegrationSalesStep(input)
     return new WorkflowResponse(result)
   }
 )

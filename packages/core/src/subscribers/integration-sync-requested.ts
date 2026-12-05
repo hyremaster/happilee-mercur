@@ -15,6 +15,8 @@ type SyncRequestedPayload = {
   provider_id: string
   stream: string
   run_id: string
+  /** Stream options, e.g. a sales backfill's date range. */
+  options?: { from_date?: string; to_date?: string }
 }
 
 /**
@@ -27,7 +29,7 @@ export default async function integrationSyncRequestedHandler({
   event,
   container,
 }: SubscriberArgs<SyncRequestedPayload>) {
-  const { seller_id, provider_id, stream, run_id } = event.data
+  const { seller_id, provider_id, stream, run_id, options } = event.data
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const service = container.resolve<IntegrationModuleService>(MercurModules.INTEGRATION)
 
@@ -48,6 +50,7 @@ export default async function integrationSyncRequestedHandler({
         provider_id,
         trigger: IntegrationSyncTrigger.MANUAL,
         run_id: runId,
+        options: runId === run_id ? options : undefined,
       })
     } catch (e) {
       logger.error(

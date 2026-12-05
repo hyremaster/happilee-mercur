@@ -6,3 +6,5 @@ export { default as IntegrationExternalItemLocation } from "./integration-extern
 export { default as IntegrationExternalStock } from "./integration-external-stock"
 export { default as IntegrationSyncCursor } from "./integration-sync-cursor"
 export { default as IntegrationCategoryRule } from "./integration-category-rule"
+export { default as IntegrationExternalSale } from "./integration-external-sale"
+export { default as IntegrationExternalSaleLine } from "./integration-external-sale-line"

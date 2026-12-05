@@ -1,6 +1,7 @@
 import {
   IntegrationCatalogSummaryDTO,
   IntegrationLocationDTO,
+  IntegrationSalesSummaryDTO,
   IntegrationSyncRunDTO,
   IntegrationTestResult,
   IntegrationValues,
@@ -83,6 +84,10 @@ export type VendorIntegrationLocationSyncResponse = {
 export type VendorIntegrationSyncResponse = {
   run: IntegrationSyncRunDTO
   locations?: IntegrationLocationDTO[]
+}
+
+export type VendorIntegrationSalesSummaryResponse = {
+  summary: IntegrationSalesSummaryDTO
 }
 
 export type VendorIntegrationCatalogSummaryResponse = {

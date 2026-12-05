@@ -813,6 +813,9 @@ export type Routes = {
                         createBranch: typeof import("../../src/api/vendor/integrations/[provider_id]/locations/[location_id]/create-branch/route");
                     };
                 };
+                sales: {
+                    summary: typeof import("../../src/api/vendor/integrations/[provider_id]/sales/summary/route");
+                };
                 syncRuns: typeof import("../../src/api/vendor/integrations/[provider_id]/sync-runs/route");
                 sync: typeof import("../../src/api/vendor/integrations/[provider_id]/sync/route");
                 test: typeof import("../../src/api/vendor/integrations/[provider_id]/test/route");
