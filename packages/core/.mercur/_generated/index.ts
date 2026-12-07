@@ -431,6 +431,7 @@ export type Routes = {
             $id: typeof import("../../src/api/admin/sellers/[id]/route") & {
                 address: typeof import("../../src/api/admin/sellers/[id]/address/route");
                 approve: typeof import("../../src/api/admin/sellers/[id]/approve/route");
+                features: typeof import("../../src/api/admin/sellers/[id]/features/route");
                 members: typeof import("../../src/api/admin/sellers/[id]/members/route") & {
                     $memberId: typeof import("../../src/api/admin/sellers/[id]/members/[member_id]/route");
                     invite: typeof import("../../src/api/admin/sellers/[id]/members/invite/route");
@@ -558,7 +559,12 @@ export type Routes = {
         };
         sellers: typeof import("../../src/api/store/sellers/route") & {
             $id: typeof import("../../src/api/store/sellers/[id]/route") & {
+                attributes: typeof import("../../src/api/store/sellers/[id]/attributes/route");
+                brands: typeof import("../../src/api/store/sellers/[id]/brands/route") & {
+                    $handle: typeof import("../../src/api/store/sellers/[id]/brands/[handle]/route");
+                };
                 categories: typeof import("../../src/api/store/sellers/[id]/categories/route");
+                navigation: typeof import("../../src/api/store/sellers/[id]/navigation/route");
                 paymentProviders: typeof import("../../src/api/store/sellers/[id]/payment-providers/route");
                 products: typeof import("../../src/api/store/sellers/[id]/products/route");
                 serviceability: typeof import("../../src/api/store/sellers/[id]/serviceability/route") & {
@@ -780,6 +786,11 @@ export type Routes = {
         };
         uploads: typeof import("../../src/api/vendor/uploads/route");
         attributes: typeof import("../../src/api/vendor/attributes/route");
+        brands: typeof import("../../src/api/vendor/brands/route") & {
+            $id: typeof import("../../src/api/vendor/brands/[id]/route") & {
+                products: typeof import("../../src/api/vendor/brands/[id]/products/route");
+            };
+        };
         deliverySlots: {
             chargeRules: typeof import("../../src/api/vendor/delivery-slots/charge-rules/route");
             locations: {
@@ -827,6 +838,11 @@ export type Routes = {
             };
             me: typeof import("../../src/api/vendor/members/me/route");
         };
+        navigation: typeof import("../../src/api/vendor/navigation/route") & {
+            categories: {
+                $categoryId: typeof import("../../src/api/vendor/navigation/categories/[category_id]/route");
+            };
+        };
         productVariants: typeof import("../../src/api/vendor/product-variants/route");
         refillReminders: {
             config: typeof import("../../src/api/vendor/refill-reminders/config/route");
@@ -860,7 +876,9 @@ export type Routes = {
             };
         };
         storefrontTemplates: typeof import("../../src/api/vendor/storefront-templates/route");
-        stores: typeof import("../../src/api/vendor/stores/route");
+        stores: typeof import("../../src/api/vendor/stores/route") & {
+            features: typeof import("../../src/api/vendor/stores/features/route");
+        };
         subscription: typeof import("../../src/api/vendor/subscription/route");
     };
     hooks: {

@@ -14,4 +14,6 @@ export enum MercurModules {
     INTEGRATION = "integration",
     DELIVERY_SLOT = "delivery_slot",
     REFILL_REMINDER = "refill_reminder",
+    BRAND = "brand",
+    STOREFRONT_NAV = "storefront_nav",
 }

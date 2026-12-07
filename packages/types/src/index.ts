@@ -43,3 +43,9 @@ export * from "./dashboard"
 export * from "./feature-flags"
 // Refill reminders
 export * from "./refill-reminder"
+
+// Brand types
+export * from "./brand"
+
+// Storefront navigation / mega menu types
+export * from "./storefront-nav"
