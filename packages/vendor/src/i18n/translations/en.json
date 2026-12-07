@@ -4137,5 +4137,90 @@
         "description": "{{name}} will no longer get refill reminders."
       }
     }
+  },
+  "brands": {
+    "domain": "Brands",
+    "subtitle": "Manage store brands, logos, featured flags, and product assignments.",
+    "searchPlaceholder": "Search brands...",
+    "addBrand": "Add brand",
+    "createBrand": "Create brand",
+    "editBrand": "Edit brand",
+    "empty": "No brands created yet.",
+    "statusActive": "Active",
+    "statusHidden": "Hidden",
+    "assignProducts": "Products",
+    "assignHeading": "Assign products to {{name}}",
+    "assignedCount": "{{count}} product(s) currently linked to this brand.",
+    "searchProductsPlaceholder": "Search store products...",
+    "noProductsFound": "No products match your search.",
+    "assign": "Assign",
+    "saved": "Brand saved.",
+    "saveError": "Failed to save brand.",
+    "deleted": "Brand deleted.",
+    "deleteError": "Failed to delete brand.",
+    "productAssigned": "Product assigned to brand.",
+    "productRemoved": "Product removed from brand.",
+    "assignError": "Failed to update brand products.",
+    "fields": {
+      "name": "Name",
+      "handle": "Handle (slug)",
+      "rank": "Display order",
+      "logoUrl": "Logo URL",
+      "description": "Description",
+      "featured": "Featured",
+      "active": "Active"
+    }
+  },
+  "storefrontNav": {
+    "domain": "Navigation & Mega Menu",
+    "subtitle": "Configure top navigation categories, tiles, promo images, and flexible mega-menu columns.",
+    "noCategories": "Create at least one active product category to configure navigation.",
+    "hidden": "Hidden",
+    "reset": "Reset to defaults",
+    "displaySettings": "Category display settings",
+    "columnsHeading": "Mega-menu columns",
+    "columnsHint": "Add columns for subcategories, top brands, filterable attributes (such as concerns), or custom links.",
+    "addColumn": "Add column",
+    "noColumns": "No custom columns configured yet — storefront will fall back to an automatic subcategories column.",
+    "columnLabel": "Column {{index}}",
+    "pinnedItems": "Pinned items",
+    "addItem": "Add item",
+    "selectAttribute": "Select attribute",
+    "selectCategory": "Select subcategory",
+    "selectBrand": "Select brand",
+    "selectValue": "Select value",
+    "saved": "Navigation saved.",
+    "saveError": "Failed to save navigation.",
+    "resetSuccess": "Category navigation reset to defaults.",
+    "resetError": "Failed to reset navigation.",
+    "fields": {
+      "navLabel": "Navbar label",
+      "navRank": "Navbar order",
+      "accentTint": "Accent tint (hex)",
+      "showInNav": "Show in navbar",
+      "showInHomeTiles": "Show in home tiles",
+      "tileImageUrl": "Tile image URL",
+      "megaImageUrl": "Mega-menu image URL",
+      "megaCtaUrl": "Promo CTA URL",
+      "columnTitle": "Column title",
+      "sourceType": "Source",
+      "mode": "Mode",
+      "maxItems": "Max items",
+      "attributeHandle": "Attribute",
+      "showViewAll": "Show 'View all' link",
+      "active": "Active",
+      "labelOverride": "Label override (optional)",
+      "hrefOverride": "Link override (optional)"
+    },
+    "sources": {
+      "subcategories": "Subcategories",
+      "brands": "Brands",
+      "attributeValues": "Attribute values",
+      "customLinks": "Custom links"
+    },
+    "modes": {
+      "auto": "Auto (from catalog)",
+      "curated": "Curated (pinned)"
+    }
   }
 }

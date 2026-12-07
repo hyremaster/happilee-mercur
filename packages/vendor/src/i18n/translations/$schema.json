@@ -13808,6 +13808,14 @@
       },
       "required": ["domain", "items"],
       "additionalProperties": false
+    },
+    "brands": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "storefrontNav": {
+      "type": "object",
+      "additionalProperties": true
     }
   },
   "required": [
@@ -13868,7 +13876,9 @@
     "dateTime",
     "views",
     "auth",
-    "refillReminders"
+    "refillReminders",
+    "brands",
+    "storefrontNav"
   ],
   "additionalProperties": false
 }

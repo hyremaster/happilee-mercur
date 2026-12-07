@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 
+import { StoreFeatureKey } from "@mercurjs/types";
+import { useStoreFeatures } from "@hooks/api/store-features";
 import { INavItem, NavItem } from "../nav-item";
 import { Shell } from "../shell";
 import { UserMenu } from "../user-menu";
@@ -36,9 +38,10 @@ const extensionNavItems: INavItem[] = customSettingsItems
 
 const useSettingRoutes = (): INavItem[] => {
   const { t } = useTranslation();
+  const { isEnabled } = useStoreFeatures();
 
-  return useMemo(
-    () => [
+  return useMemo(() => {
+    const items: INavItem[] = [
       {
         label: t("profile.domain"),
         to: "/settings/profile",
@@ -63,18 +66,39 @@ const useSettingRoutes = (): INavItem[] => {
         label: t("stockLocations.domain"),
         to: "/settings/locations",
       },
-      {
+    ];
+
+    if (isEnabled(StoreFeatureKey.BRANDS)) {
+      items.push({
+        label: t("brands.domain"),
+        to: "/settings/brands",
+      });
+    }
+
+    if (isEnabled(StoreFeatureKey.MEGA_MENU)) {
+      items.push({
+        label: t("storefrontNav.domain"),
+        to: "/settings/navigation",
+      });
+    }
+
+    if (isEnabled(StoreFeatureKey.ERP_INTEGRATIONS)) {
+      items.push({
         label: t("integrations.domain"),
         to: "/settings/integrations",
-      },
+      });
+    }
+
+    items.push(
       {
         label: t("refillReminders.domain"),
         to: "/settings/refill-reminders",
       },
       ...extensionNavItems,
-    ],
-    [t],
-  );
+    );
+
+    return items;
+  }, [t, isEnabled]);
 };
 
 /**
