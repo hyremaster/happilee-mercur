@@ -1407,6 +1407,30 @@ export function getRouteMap({
                 ],
               },
 
+              // BRANDS (seller-scoped brands; see @mercurjs/core brand module)
+              {
+                path: "brands",
+                errorElement: <ErrorBoundary />,
+                handle: { breadcrumb: () => t("brands.domain") },
+                lazy: () => import("./pages/settings/brands"),
+              },
+
+              // STOREFRONT NAVIGATION / MEGA MENU (see @mercurjs/core storefront_nav module)
+              {
+                path: "navigation",
+                errorElement: <ErrorBoundary />,
+                handle: { breadcrumb: () => t("storefrontNav.domain") },
+                lazy: () => import("./pages/settings/navigation"),
+              },
+
+              // REFILL REMINDERS (chronic medicine list; see @mercurjs/core refill_reminder module)
+              {
+                path: "refill-reminders",
+                errorElement: <ErrorBoundary />,
+                handle: { breadcrumb: () => t("refillReminders.domain") },
+                lazy: () => import("./pages/settings/refill-reminders"),
+              },
+
               // INTEGRATIONS (provider-based, see @mercurjs/core integration module)
               {
                 path: "integrations",

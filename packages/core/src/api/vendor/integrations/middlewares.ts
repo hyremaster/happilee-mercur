@@ -8,6 +8,7 @@ import {
   VendorSetIntegrationCategoryRule,
   VendorTestIntegration,
   VendorRunIntegrationSync,
+  VendorIntegrationSalesSummary,
   VendorUpdateIntegrationLocation,
 } from "./validators"
 
@@ -94,6 +95,12 @@ export const vendorIntegrationsMiddlewares: MiddlewareRoute[] = [
     method: ["GET"],
     matcher: "/vendor/integrations/:provider_id/catalog/summary",
     middlewares: [],
+    policies: [{ resource, operation: PolicyOperation.read }],
+  },
+  {
+    method: ["GET"],
+    matcher: "/vendor/integrations/:provider_id/sales/summary",
+    middlewares: [validateAndTransformQuery(VendorIntegrationSalesSummary, {})],
     policies: [{ resource, operation: PolicyOperation.read }],
   },
   {

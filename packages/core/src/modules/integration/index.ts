@@ -19,6 +19,8 @@ import IntegrationModuleService from "./service"
 export const INTEGRATION_MODULE = MercurModules.INTEGRATION
 export { IntegrationModuleService }
 export type { StoreIntegrationRow, PreparedStoreIntegration } from "./service"
+export { normalizeMobile, PhoneStatus } from "./utils/phone"
+export type { NormalizedPhone } from "./utils/phone"
 
 export default Module(INTEGRATION_MODULE, {
   service: IntegrationModuleService,

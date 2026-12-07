@@ -4,6 +4,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { AttributeSource, MercurModules } from "@mercurjs/types"
 
 import { ATTRIBUTE_MODULE, AttributeModuleService } from "../../../modules/attribute"
+import { BrandModuleService, slugifyHandle } from "../../../modules/brand"
 import type IntegrationModuleService from "../../../modules/integration/service"
 import { toSyncRunLogMessage } from "../../../modules/integration/utils/integration-error"
 import {
@@ -12,16 +13,18 @@ import {
   TaxonomyItem,
 } from "../../../modules/integration/utils/taxonomy-staging"
 import { findOrCreateVendorAttribute } from "../../product-attribute/utils/find-or-create-vendor-attribute"
+import { invalidateSellerNavigationCache } from "../../storefront-nav/utils/nav-cache"
 
 type Scope = { seller_id: string; provider_id: string }
 
 export type TaxonomyCounts = { taxonomy_updated: number; taxonomy_failed: number }
 
-/** Shared by every page of a run, so each attribute and value is looked up once. */
+/** Shared by every page of a run, so each attribute, value, and brand is looked up once. */
 export type TaxonomyContext = {
   rules: Map<string, string[]>
   attributeIds: Map<string, string>
   valueIds: Map<string, string>
+  brandIds: Map<string, string>
 }
 
 const ruleKey = (field: string, value: string) => `${field}\u0000${value}`
@@ -51,7 +54,55 @@ export async function loadTaxonomyContext(
       ])
     }
   }
-  return { rules: byValue, attributeIds: new Map(), valueIds: new Map() }
+  const brandIds = new Map<string, string>()
+  try {
+    const brandService = container.resolve<BrandModuleService>(MercurModules.BRAND)
+    const existingBrands = await brandService.listBrands(
+      { seller_id: scope.seller_id },
+      { take: null }
+    )
+    for (const brand of existingBrands) {
+      brandIds.set(brand.handle.toLowerCase(), brand.id)
+    }
+  } catch {
+    // Brand module not registered in minimal test containers.
+  }
+
+  return { rules: byValue, attributeIds: new Map(), valueIds: new Map(), brandIds }
+}
+
+async function resolveBrandId(
+  container: MedusaContainer,
+  scope: Scope,
+  context: TaxonomyContext,
+  brandName: string,
+  handle: string
+): Promise<string | null> {
+  const cached = context.brandIds.get(handle)
+  if (cached) {
+    return cached
+  }
+  let brandService: BrandModuleService
+  try {
+    brandService = container.resolve<BrandModuleService>(MercurModules.BRAND)
+  } catch {
+    return null
+  }
+  const existing = await brandService.findBySellerAndHandle(scope.seller_id, handle)
+  if (existing) {
+    context.brandIds.set(handle, existing.id)
+    return existing.id
+  }
+  const created = await brandService.createBrands({
+    seller_id: scope.seller_id,
+    name: brandName,
+    handle,
+    is_active: true,
+    is_featured: false,
+    rank: 0,
+  })
+  context.brandIds.set(handle, created.id)
+  return created.id
 }
 
 function categoriesFor(context: TaxonomyContext, item: TaxonomyItem): string[] {
@@ -129,15 +180,24 @@ export async function projectTaxonomyPage(
 
   const { data: products } = await query.graph({
     entity: "product",
-    fields: ["id", "categories.id"],
+    fields: ["id", "categories.id", "brand.id"],
     filters: { id: items.map((item) => item.product_id) },
   })
-  const categoriesByProduct = new Map(
-    (products as unknown as { id: string; categories?: { id: string }[] }[]).map((product) => [
+  const categoriesByProduct = new Map<string, string[]>()
+  const brandByProduct = new Map<string, string | null>()
+  for (const product of products as unknown as {
+    id: string
+    categories?: { id: string }[]
+    brand?: { id?: string } | null
+  }[]) {
+    categoriesByProduct.set(
       product.id,
-      (product.categories ?? []).map((category) => category.id),
-    ])
-  )
+      (product.categories ?? []).map((category) => category.id)
+    )
+    brandByProduct.set(product.id, product.brand?.id ?? null)
+  }
+
+  let navCacheDirty = false
 
   for (const item of items) {
     const current = categoriesByProduct.get(item.product_id)
@@ -163,7 +223,16 @@ export async function projectTaxonomyPage(
       const desiredCategories = categoriesFor(context, item)
       const categoriesChanged = followsRules && !sameSet(desiredCategories, syncedCategories)
 
-      if (!toAdd.length && !toRemove.length && !categoriesChanged) {
+      const brandAttr = desired.find(
+        (attribute) => attribute.name.trim().toLowerCase() === "brand"
+      )
+      const brandName = brandAttr?.value?.trim() ?? ""
+      const brandHandle = brandName ? slugifyHandle(brandName) : ""
+      const brandNeedsLink = Boolean(
+        brandHandle && !brandByProduct.get(item.product_id)
+      )
+
+      if (!toAdd.length && !toRemove.length && !categoriesChanged && !brandNeedsLink) {
         continue
       }
 
@@ -192,17 +261,36 @@ export async function projectTaxonomyPage(
           input: { products: [{ id: item.product_id, category_ids: desiredCategories }] },
         })
       }
+      if (brandNeedsLink) {
+        const brandId = await resolveBrandId(
+          container,
+          scope,
+          context,
+          brandName,
+          brandHandle
+        )
+        if (brandId) {
+          await link.create({
+            [Modules.PRODUCT]: { product_id: item.product_id },
+            [MercurModules.BRAND]: { brand_id: brandId },
+          })
+          brandByProduct.set(item.product_id, brandId)
+          navCacheDirty = true
+        }
+      }
 
-      await service.recordTaxonomy(scope, [
-        {
-          external_id: item.external_id,
-          synced_attributes: [
-            ...synced.filter((attribute) => desiredKeys.has(attributeKey(attribute))),
-            ...added,
-          ],
-          synced_category_ids: followsRules ? desiredCategories : item.synced_category_ids,
-        },
-      ])
+      if (toAdd.length || toRemove.length || categoriesChanged) {
+        await service.recordTaxonomy(scope, [
+          {
+            external_id: item.external_id,
+            synced_attributes: [
+              ...synced.filter((attribute) => desiredKeys.has(attributeKey(attribute))),
+              ...added,
+            ],
+            synced_category_ids: followsRules ? desiredCategories : item.synced_category_ids,
+          },
+        ])
+      }
       counts.taxonomy_updated++
     } catch (e) {
       counts.taxonomy_failed++
@@ -210,6 +298,9 @@ export async function projectTaxonomyPage(
         `Attribute and category sync failed for item ${item.external_id} of store ${scope.seller_id} / ${scope.provider_id}: ${toSyncRunLogMessage(e)}`
       )
     }
+  }
+  if (navCacheDirty) {
+    invalidateSellerNavigationCache(scope.seller_id)
   }
   return counts
 }

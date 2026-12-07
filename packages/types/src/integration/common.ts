@@ -74,6 +74,8 @@ export enum IntegrationCapability {
   PRICES = "prices",
   /** `listStock`: stock levels per item × location × lot. */
   STOCK = "stock",
+  /** `listSales`: walk-in / POS bills with their lines. */
+  SALES = "sales",
 }
 
 export interface IntegrationProviderDTO extends IntegrationProviderDefinition {
@@ -174,6 +176,12 @@ export enum IntegrationSyncStream {
    * drift and reports it. Uses staged data only; never calls the provider.
    */
   RECONCILE = "reconcile",
+  /** POS bills changed since the last run (provider change cursor). */
+  SALES = "sales",
+  /** Nightly re-pull of the last few bill dates (late corrections). */
+  SALES_RESYNC = "sales_resync",
+  /** Manual, resumable pull of a bill date range (first load). */
+  SALES_BACKFILL = "sales_backfill",
 }
 
 export enum IntegrationSyncTrigger {
@@ -293,6 +301,88 @@ export interface IntegrationPage<T> {
   next_page: number | null
   /** Highest change cursor seen on this page (e.g. GoFrugal itemTimeStamp). */
   max_cursor?: string | null
+}
+
+/** What a POS document is. Providers map their own codes onto these. */
+export enum ExternalSaleKind {
+  SALE = "sale",
+  RETURN = "return",
+  CANCELLED = "cancelled",
+}
+
+/** One line of a POS bill. Quantities are in the units the POS billed. */
+export interface ExternalSaleLine {
+  /** Position on the bill (1-based), stable across re-pulls. */
+  line_no: number
+  item_external_id: string
+  item_name?: string | null
+  quantity: number
+  /** Price per billed unit. */
+  unit_price?: number | null
+  mrp?: number | null
+  /** Line total as billed. */
+  amount?: number | null
+  /** Provider codes worth keeping. Never cost prices or personal data. */
+  attributes?: ExternalAttributes | null
+}
+
+/**
+ * A POS bill as a provider reports it. Customer fields are raw; core
+ * normalises the phone and decides what to keep (D-051).
+ */
+export interface ExternalSale {
+  /** Stable across re-pulls and corrections, built by the provider. */
+  external_id: string
+  location_external_id: string
+  /** Printed invoice number; may change when the POS corrects a series. */
+  document_number?: string | null
+  kind: ExternalSaleKind
+  /** Bill date in the store's local time, `YYYY-MM-DD`. */
+  bill_date: string
+  /** When the bill was made, if known (ISO 8601). */
+  billed_at?: string | null
+  customer_code?: string | null
+  customer_name?: string | null
+  /** As typed at the counter; may be blank or free text. */
+  customer_phone?: string | null
+  total_amount?: number | null
+  discount_amount?: number | null
+  /** Provider change marker (e.g. last-modified time) for delta pulls. */
+  cursor?: string | null
+  attributes?: ExternalAttributes | null
+  lines: ExternalSaleLine[]
+}
+
+/** One page of bills for one bill date, or changed since a cursor. */
+export type IntegrationSalesRequest =
+  | { date: string; page: number }
+  | { cursor: string; page: number }
+
+/** Walk-in sales coverage per day or location. Counts only, no personal data. */
+export interface IntegrationSalesCoverageRow {
+  bills: number
+  /** Bills with a mobile number reminders could reach. */
+  valid_phone: number
+}
+
+/** Coverage over staged POS bills, for the integration page. */
+export interface IntegrationSalesSummaryDTO {
+  /** Window the counts cover, ending today (India time). */
+  days: number
+  from_date: string
+  bills: number
+  valid_phone: number
+  invalid_phone: number
+  blank_phone: number
+  first_bill_date: string | null
+  last_bill_date: string | null
+  by_location: (IntegrationSalesCoverageRow & {
+    location_external_id: string
+    /** The external location's name, when it is synced. */
+    location_name: string | null
+  })[]
+  by_day: (IntegrationSalesCoverageRow & { bill_date: string })[]
+  last_runs: Partial<Record<IntegrationSyncStream, IntegrationSyncRunDTO | null>>
 }
 
 export interface IntegrationCatalogCount {

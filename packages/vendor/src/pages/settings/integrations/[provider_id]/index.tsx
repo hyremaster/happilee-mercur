@@ -9,6 +9,7 @@ import { IntegrationCatalogSection } from "./_components/integration-catalog-sec
 import { IntegrationCategoryRulesSection } from "./_components/integration-category-rules-section"
 import { IntegrationConnectionSection } from "./_components/integration-connection-section"
 import { IntegrationLocationsSection } from "./_components/integration-locations-section"
+import { IntegrationSalesSection } from "./_components/integration-sales-section"
 
 /**
  * Settings → Integrations → provider: connection status (Manage opens the
@@ -30,6 +31,7 @@ const IntegrationDetailPage = () => {
   const { provider, connection } = integration
   const supportsLocations = provider.capabilities.includes(IntegrationCapability.LOCATIONS)
   const supportsCatalog = provider.capabilities.includes(IntegrationCapability.CATALOG)
+  const supportsSales = provider.capabilities.includes(IntegrationCapability.SALES)
 
   return (
     <SingleColumnPage showMetadata={false} showJSON={false} hasOutlet>
@@ -39,6 +41,7 @@ const IntegrationDetailPage = () => {
       )}
       {connection && supportsCatalog && <IntegrationCatalogSection provider={provider} />}
       {connection && supportsCatalog && <IntegrationCategoryRulesSection provider={provider} />}
+      {connection && supportsSales && <IntegrationSalesSection provider={provider} />}
       {connection && <IntegrationActivitySection providerId={provider.id} />}
     </SingleColumnPage>
   )

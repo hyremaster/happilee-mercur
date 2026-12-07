@@ -137,6 +137,15 @@ export const IntegrationActivitySection = ({
           unpublished: c("unpublished"),
           failed: c("failed"),
         })
+      case IntegrationSyncStream.SALES:
+      case IntegrationSyncStream.SALES_RESYNC:
+      case IntegrationSyncStream.SALES_BACKFILL:
+        return t("integrations.detail.countsSales", {
+          bills: c("bills"),
+          created: c("created"),
+          updated: c("updated"),
+          days: c("days"),
+        })
       default:
         return t("integrations.detail.counts", {
           found: c("found"),

@@ -245,6 +245,25 @@ export const VendorCreateStoreLocation = z.object({
   longitude: z.number().nullish(),
 })
 
+const openingIntervalSchema = z.object({
+  open: z.string().regex(/^\d{2}:\d{2}$/),
+  close: z.string().regex(/^\d{2}:\d{2}$/),
+})
+
+const openingHoursSchema = z
+  .object({
+    sun: z.array(openingIntervalSchema).optional(),
+    mon: z.array(openingIntervalSchema).optional(),
+    tue: z.array(openingIntervalSchema).optional(),
+    wed: z.array(openingIntervalSchema).optional(),
+    thu: z.array(openingIntervalSchema).optional(),
+    fri: z.array(openingIntervalSchema).optional(),
+    sat: z.array(openingIntervalSchema).optional(),
+  })
+  .strict()
+
+const locationKindSchema = z.enum(["store", "hub", "dark_store", "warehouse"])
+
 // POST /vendor/store-onboarding/:id/locations/:location_id
 export type VendorUpdateStoreLocationType = z.infer<
   typeof VendorUpdateStoreLocation
@@ -253,8 +272,14 @@ export const VendorUpdateStoreLocation = z.object({
   name: z.string().optional(),
   address: storeLocationAddressSchema.optional(),
   is_active: z.boolean().optional(),
+  is_online_enabled: z.boolean().optional(),
   latitude: z.number().nullish(),
   longitude: z.number().nullish(),
+  opening_hours: openingHoursSchema.nullable().optional(),
+  timezone: z.string().min(1).optional(),
+  prep_minutes: z.number().int().min(0).max(1440).optional(),
+  location_kind: locationKindSchema.optional(),
+  within12h_capacity: z.number().int().min(0).nullable().optional(),
 })
 
 // ---- Area Sense delivery areas (wizard step 2) ----------------------------

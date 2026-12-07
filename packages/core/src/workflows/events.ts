@@ -83,4 +83,19 @@ export const IntegrationWorkflowEvents = {
    * ```
    */
   SYNC_REQUESTED: "integration.sync_requested",
+  /**
+   * Emitted after a sales stream (`sales`, `sales_resync`, `sales_backfill`)
+   * finished successfully. Refill reminders recalculate on it.
+   *
+   * @eventPayload
+   * ```ts
+   * {
+   *   seller_id, // The store (seller) ID
+   *   provider_id, // The integration provider ID
+   *   stream, // "sales", "sales_resync" or "sales_backfill"
+   *   run_id, // The finished integration_sync_run
+   * }
+   * ```
+   */
+  SALES_SYNCED: "integration.sales_synced",
 }

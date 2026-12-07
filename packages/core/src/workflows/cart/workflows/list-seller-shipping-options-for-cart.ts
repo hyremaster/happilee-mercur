@@ -14,6 +14,7 @@ import {
 import { deduplicate, filterObjectByKeys, isDefined } from "@medusajs/framework/utils"
 import { cartFieldsForPricingContext, pricingContextResult, shippingOptionsContextResult } from "../utils"
 import { SellerDTO } from "@mercurjs/types"
+import { priceCalculatedSellerShippingOptionsStep } from "../../delivery-slot"
 import { keepNearestShippingOptionsStep } from "../steps/keep-nearest-shipping-options"
 
 export type ListSellerShippingOptionsForCartWorkflowInput = {
@@ -280,8 +281,14 @@ export const listSellerShippingOptionsForCartWorkflow = createWorkflow(
                 })
         )
 
+        const shippingOptionsWithCalculated =
+            priceCalculatedSellerShippingOptionsStep({
+                cart_id: input.cart_id,
+                shipping_options: shippingOptionsWithPrice,
+            })
+
         const translatedShippingOptions = getTranslatedShippingOptionsStep({
-            shippingOptions: shippingOptionsWithPrice,
+            shippingOptions: shippingOptionsWithCalculated,
             locale: cart.locale,
         })
 

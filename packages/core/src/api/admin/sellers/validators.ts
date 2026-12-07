@@ -169,3 +169,12 @@ export const UpsertSellerProfessionalDetails = z.object({
     ),
 })
 export const AdminUpsertSellerProfessionalDetails = WithAdditionalData(UpsertSellerProfessionalDetails)
+
+export const AdminUpdateSellerFeatures = z
+  .object({
+    overrides: z.record(z.string(), z.union([z.boolean(), z.null()])),
+  })
+  .strict()
+export type AdminUpdateSellerFeaturesType = z.infer<
+  typeof AdminUpdateSellerFeatures
+>

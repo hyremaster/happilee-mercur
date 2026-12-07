@@ -24,6 +24,11 @@ const OrderExtension = model
      * for orders placed before this column existed.
      */
     fulfilment_location_id: model.text().nullable(),
+    /** Booked delivery slot key, UTC window, and promise type (`slot` | `within_12h`). */
+    slot_key: model.text().nullable(),
+    slot_start: model.dateTime().nullable(),
+    slot_end: model.dateTime().nullable(),
+    promise_type: model.text().nullable(),
     metadata: model.json().nullable(),
   })
   .indexes([

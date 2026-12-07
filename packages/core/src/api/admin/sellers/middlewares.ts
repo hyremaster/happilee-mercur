@@ -23,6 +23,7 @@ import {
   AdminUpsertSellerAddress,
   AdminUpsertSellerPaymentDetails,
   AdminUpsertSellerProfessionalDetails,
+  AdminUpdateSellerFeatures,
 } from "./validators"
 
 export const adminSellersMiddlewares: MiddlewareRoute[] = [
@@ -230,5 +231,11 @@ export const adminSellersMiddlewares: MiddlewareRoute[] = [
     method: ["DELETE"],
     matcher: "/admin/sellers/:id/members/:member_id",
     middlewares: [],
+  },
+  // POST /admin/sellers/:id/features — update per-store UI feature overrides
+  {
+    method: ["POST"],
+    matcher: "/admin/sellers/:id/features",
+    middlewares: [validateAndTransformBody(AdminUpdateSellerFeatures)],
   },
 ]

@@ -427,6 +427,10 @@ export const createOrderExtensionsStep = createStep(
       order_id: string
       seller_id: string
       fulfilment_location_id: string | null
+      slot_key?: string | null
+      slot_start?: Date | string | null
+      slot_end?: Date | string | null
+      promise_type?: string | null
     }[],
     { container }
   ) => {
@@ -435,7 +439,13 @@ export const createOrderExtensionsStep = createStep(
     )
     const created = await service.createOrderExtensions(
       input.map((row) => ({
-        ...row,
+        order_id: row.order_id,
+        seller_id: row.seller_id,
+        fulfilment_location_id: row.fulfilment_location_id,
+        slot_key: row.slot_key ?? null,
+        slot_start: row.slot_start ? new Date(row.slot_start) : null,
+        slot_end: row.slot_end ? new Date(row.slot_end) : null,
+        promise_type: row.promise_type ?? null,
         current_status: StoreOrderStatusType.ORDER_PLACED,
       }))
     )

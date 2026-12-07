@@ -39,6 +39,7 @@ import {
 import { CreateOrderGroupDTO, MercurModules, SellerDTO } from "@mercurjs/types"
 import { createOrderGroupStep } from "../../order-group"
 import { createOrderExtensionsStep } from "../../marketplace-profile/steps"
+import { bookCartDeliverySlotStep } from "../../delivery-slot"
 import { OrderGroupWorkflowEvents } from "../../events"
 import {
     validateOrderFulfilmentStockStep,
@@ -345,6 +346,38 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
 
             validateOrderFulfilmentStockStep(fulfilmentStockCheck)
 
+            const plannedSlotBookingInput = transform(
+                {
+                    cart: cartData.data,
+                    shippingOptions: shippingOptionsData.data,
+                    ordersToCreate,
+                    sellerOrdersMap,
+                },
+                ({ cart, shippingOptions, ordersToCreate, sellerOrdersMap }) => {
+                    const plannedOrders = ordersToCreate.map((order) => ({
+                        id: order.id,
+                        items: (order.items ?? []).map((item, index) => ({
+                            id: `${order.id}:${index}`,
+                            variant_id: item.variant_id,
+                            quantity: item.quantity,
+                        })),
+                    }))
+                    const byOrder = resolveOrderFulfilmentLocations({
+                        shippingOptions,
+                        ordersToCreate,
+                        createdOrders: plannedOrders,
+                    }).by_order
+                    return {
+                        cart_id: cart.id,
+                        cart_metadata: (cart.metadata as Record<string, unknown> | null) ?? null,
+                        seller_orders_map: sellerOrdersMap as Record<string, string>,
+                        fulfilment_locations_by_order: byOrder,
+                    }
+                }
+            )
+
+            const bookedDeliverySlots = bookCartDeliverySlotStep(plannedSlotBookingInput)
+
             const [createdOrderGroup, createdOrders] = parallelize(
                 createOrderGroupStep(orderGroupData),
                 createOrdersStep(ordersToCreate)
@@ -385,14 +418,22 @@ export const completeCartWithSplitOrdersWorkflow = createWorkflow(
             )
 
             const orderExtensionsData = transform(
-                { sellerOrdersMap, fulfilmentLocations },
-                ({ sellerOrdersMap, fulfilmentLocations }) =>
+                { sellerOrdersMap, fulfilmentLocations, bookedDeliverySlots },
+                ({ sellerOrdersMap, fulfilmentLocations, bookedDeliverySlots }) =>
                     Object.entries(sellerOrdersMap as Record<string, string>).map(
-                        ([seller_id, order_id]) => ({
-                            order_id,
-                            seller_id,
-                            fulfilment_location_id: fulfilmentLocations.by_order[order_id] ?? null,
-                        })
+                        ([seller_id, order_id]) => {
+                            const booked = bookedDeliverySlots.by_order[order_id]
+                            return {
+                                order_id,
+                                seller_id,
+                                fulfilment_location_id:
+                                    fulfilmentLocations.by_order[order_id] ?? null,
+                                slot_key: booked?.slot_key ?? null,
+                                slot_start: booked?.slot_start ?? null,
+                                slot_end: booked?.slot_end ?? null,
+                                promise_type: booked?.promise_type ?? null,
+                            }
+                        }
                     )
             )
 

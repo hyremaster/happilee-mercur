@@ -1,5 +1,6 @@
 import {
   ExternalItem,
+  ExternalSale,
   ExternalItemPrice,
   ExternalLocation,
   ExternalStockLevel,
@@ -7,6 +8,7 @@ import {
   IntegrationPage,
   IntegrationPageRequest,
   IntegrationProviderDefinition,
+  IntegrationSalesRequest,
   IntegrationTestResult,
   IntegrationValues,
 } from "./common"
@@ -73,6 +75,16 @@ export interface IIntegrationProvider {
   ): Promise<IntegrationPage<ExternalStockLevel>>
 
   /**
+   * Optional (capability `sales`): one page of POS bills, either for one bill
+   * date or changed since a cursor. Read-only. `max_cursor` is the highest
+   * change marker on the page. Never return cost prices.
+   */
+  listSales?(
+    input: IntegrationConnectionInput,
+    request: IntegrationSalesRequest
+  ): Promise<IntegrationPage<ExternalSale>>
+
+  /**
    * Optional: attribute keys worth profiling in the catalogue summary
    * (e.g. ["Cat6", "Cat4", "itemTaxType"]); the first two are also crossed.
    */
@@ -95,6 +107,16 @@ export interface IIntegrationProvider {
    * staged item. Only the rules it knows; the store can override each one.
    */
   getSaleRules?(item: { attributes?: Record<string, unknown> | null }): ProductSaleRuleValues
+
+  /**
+   * Optional: whether a staged item is a controlled medicine (narcotic or
+   * psychiatric, or a scheduled drug that needs extra care), from the
+   * provider's own codes. Refill reminders keep such items off unless a
+   * pharmacist allows them.
+   */
+  getControlledClass?(item: {
+    attributes?: Record<string, unknown> | null
+  }): "narcotic_psychiatric" | "scheduled" | null
 
   /** Optional: the fields stores can write category rules on. */
   getCategoryRuleFields?(): { key: string; label: string }[]

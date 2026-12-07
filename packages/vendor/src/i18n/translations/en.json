@@ -1801,6 +1801,49 @@
       "lastDays_one": "Last {{count}} day",
       "lastDays_other": "Last {{count}} days"
     },
+    "deliveryCharges": {
+      "header": "Delivery charges",
+      "hint": "Set base delivery fees, distance tiers, free-delivery thresholds, and slot surcharges.",
+      "active": "Active",
+      "baseAmount": "Base fee",
+      "freeAbove": "Free delivery above subtotal",
+      "expressSurcharge": "Express slot surcharge",
+      "within12hSurcharge": "Within-12h surcharge",
+      "distanceTiers": "Distance tiers",
+      "addTier": "Add tier",
+      "upToKm": "Up to (km)",
+      "tierAmount": "Fee",
+      "saved": "Delivery charge rules saved"
+    },
+    "deliverySlots": {
+      "todayHeader": "Today's slot capacity",
+      "noTodaySlots": "No delivery slots scheduled for today.",
+      "within12hPool": "Within 12 hours pool",
+      "settingsHeader": "Promise & capacity settings",
+      "prepMinutes": "Preparation time (minutes)",
+      "within12hCapacity": "Within-12h daily capacity",
+      "settingsSaved": "Branch slot settings saved",
+      "templatesHeader": "Weekly slot templates",
+      "templatesHint": "Define recurring delivery windows, cut-off times, and order capacities.",
+      "templateSaved": "Slot template saved",
+      "overridesHeader": "Date overrides & holidays",
+      "overridesHint": "Mark holidays closed or override slot capacity for specific dates.",
+      "overrideSaved": "Date override saved",
+      "weekday": "Day",
+      "window": "Window",
+      "start": "Start",
+      "end": "End",
+      "cutoff": "Cut-off (min)",
+      "capacity": "Capacity",
+      "capacityOverride": "Capacity override",
+      "type": "Type",
+      "booked": "Booked",
+      "held": "Held",
+      "remaining": "Remaining",
+      "date": "Date",
+      "status": "Status",
+      "closed": "Closed"
+    },
     "list": {
       "description": "Manage your store's stock locations and shipping options.",
       "noRecordsMessage": "No records",
@@ -3689,7 +3732,10 @@
         "stock": "Stock",
         "products": "Products",
         "inventory": "Branch stock",
-        "reconcile": "Stock check"
+        "reconcile": "Stock check",
+        "sales": "Sales",
+        "sales_resync": "Sales re-check",
+        "sales_backfill": "Sales history"
       },
       "counts": "{{found}} found, {{created}} new, {{updated}} updated, {{deactivated}} deactivated",
       "countsInventory": "{{created}} new, {{updated}} updated, {{failed}} failed",
@@ -3765,7 +3811,38 @@
         "branchCreated": "Branch {{name}} created and mapped. Set its map pin under Locations.",
         "catalogSyncStarted": "Catalogue sync started. Items, prices and stock run in the background.",
         "productSyncStarted": "Product sync started. Sellable items become draft products in the background.",
-        "stockCheckStarted": "Stock check started. Differences are corrected and listed under sync activity."
+        "stockCheckStarted": "Stock check started. Differences are corrected and listed under sync activity.",
+        "salesHistoryStarted": "Sales history load started. It runs in the background; progress shows under sync activity.",
+        "salesSyncStarted": "Sales sync started."
+      },
+      "countsSales": "{{bills}} bills, {{created}} new, {{updated}} updated ({{days}} days by date)",
+      "sales": {
+        "title": "Walk-in sales",
+        "hint": "Bills from {{title}}, counted per branch. Customer names and phone numbers stay on the server and are never shown here.",
+        "offPeakHint": "Load the sales history once, outside trading hours (after 22:00). Regular sales syncs start after it succeeds.",
+        "loadHistory": "Load sales history",
+        "loadHistoryHint": "Pulls the last 180 days of bills, one day at a time.",
+        "syncNow": "Sync sales",
+        "syncNowHint": "Pulls bills changed since the last sync. Available after the sales history has loaded.",
+        "confirmTitle": "Load 180 days of sales history?",
+        "confirmDescription": "This reads about two pages of bills per day from {{title}}, roughly one request per second. Run it outside trading hours. If it stops, running it again continues where it stopped.",
+        "confirm": "Load history",
+        "cancel": "Cancel",
+        "lastRun": "{{stream}}: {{status}}, {{date}}",
+        "neverRun": "{{stream}}: never run",
+        "empty": "No bills yet. Load the sales history to see coverage.",
+        "window": "Last {{days}} days",
+        "stats": {
+          "bills": "Bills",
+          "billsHint": "{{from}} to {{to}}",
+          "validPhone": "With a mobile number",
+          "validPhoneHint": "{{percent}}% of bills",
+          "invalidPhone": "Unusable phone entry",
+          "blankPhone": "No phone"
+        },
+        "byLocation": "By branch",
+        "byLocationRow": "{{bills}} bills · {{percent}}% with mobile",
+        "unknownLocation": "Outlet {{id}}"
       }
     }
   },
@@ -4015,6 +4092,135 @@
     "login": {
       "authenticationFailed": "Authentication failed",
       "cloud": "Log in with Happilee"
+    }
+  },
+  "refillReminders": {
+    "domain": "Refill reminders",
+    "items": {
+      "header": "Chronic medicines",
+      "hint": "Only these items get refill reminders. Import the pharmacist's sheet: the \"Item code\" column, and only rows marked chronic when it has an \"Is Chronic\" column.",
+      "empty": "No chronic medicines yet. Import the pharmacist's sheet to start.",
+      "noMatches": "No items match.",
+      "noIntegration": "Connect a POS integration first: item codes are checked against its synced items.",
+      "search": "Search by name or code",
+      "flaggedOnly": "Controlled only",
+      "allowFlagged": "Allow reminders",
+      "fromPurchases": "From purchases",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "range": "{{from}}-{{to}} of {{count}}",
+      "columns": {
+        "item": "Item",
+        "code": "Code",
+        "interval": "Refill interval",
+        "reminders": "Reminders"
+      },
+      "flag": {
+        "narcotic_psychiatric": "Narcotic or psychiatric",
+        "scheduled": "Scheduled H1 or notifiable"
+      },
+      "import": {
+        "button": "Import sheet",
+        "replace": "Turn off items not in the sheet",
+        "confirmTitle": "Import chronic medicines?",
+        "confirmMerge": "{{count}} items from the sheet will be checked against {{provider}} and added or updated.",
+        "confirmReplace": "{{count}} items from the sheet will be checked against {{provider}}. Items on the list but not in the sheet will be turned off.",
+        "confirm": "Import",
+        "done": "Added {{imported}}, updated {{updated}}, turned off {{deactivated}}. {{flagged}} controlled items stay off until allowed.",
+        "unknown_one": "{{count}} code wasn't found among the synced items and was skipped.",
+        "unknown_other": "{{count}} codes weren't found among the synced items and were skipped.",
+        "noCodeColumn": "The sheet needs an \"Item code\" column.",
+        "none": "No chronic items found in the sheet."
+      },
+      "remove": {
+        "title": "Remove from the list?",
+        "description": "{{name}} will no longer get refill reminders."
+      }
+    }
+  },
+  "brands": {
+    "domain": "Brands",
+    "subtitle": "Manage store brands, logos, featured flags, and product assignments.",
+    "searchPlaceholder": "Search brands...",
+    "addBrand": "Add brand",
+    "createBrand": "Create brand",
+    "editBrand": "Edit brand",
+    "empty": "No brands created yet.",
+    "statusActive": "Active",
+    "statusHidden": "Hidden",
+    "assignProducts": "Products",
+    "assignHeading": "Assign products to {{name}}",
+    "assignedCount": "{{count}} product(s) currently linked to this brand.",
+    "searchProductsPlaceholder": "Search store products...",
+    "noProductsFound": "No products match your search.",
+    "assign": "Assign",
+    "saved": "Brand saved.",
+    "saveError": "Failed to save brand.",
+    "deleted": "Brand deleted.",
+    "deleteError": "Failed to delete brand.",
+    "productAssigned": "Product assigned to brand.",
+    "productRemoved": "Product removed from brand.",
+    "assignError": "Failed to update brand products.",
+    "fields": {
+      "name": "Name",
+      "handle": "Handle (slug)",
+      "rank": "Display order",
+      "logoUrl": "Logo URL",
+      "description": "Description",
+      "featured": "Featured",
+      "active": "Active"
+    }
+  },
+  "storefrontNav": {
+    "domain": "Navigation & Mega Menu",
+    "subtitle": "Configure top navigation categories, tiles, promo images, and flexible mega-menu columns.",
+    "noCategories": "Create at least one active product category to configure navigation.",
+    "hidden": "Hidden",
+    "reset": "Reset to defaults",
+    "displaySettings": "Category display settings",
+    "columnsHeading": "Mega-menu columns",
+    "columnsHint": "Add columns for subcategories, top brands, filterable attributes (such as concerns), or custom links.",
+    "addColumn": "Add column",
+    "noColumns": "No custom columns configured yet — storefront will fall back to an automatic subcategories column.",
+    "columnLabel": "Column {{index}}",
+    "pinnedItems": "Pinned items",
+    "addItem": "Add item",
+    "selectAttribute": "Select attribute",
+    "selectCategory": "Select subcategory",
+    "selectBrand": "Select brand",
+    "selectValue": "Select value",
+    "saved": "Navigation saved.",
+    "saveError": "Failed to save navigation.",
+    "resetSuccess": "Category navigation reset to defaults.",
+    "resetError": "Failed to reset navigation.",
+    "fields": {
+      "navLabel": "Navbar label",
+      "navRank": "Navbar order",
+      "accentTint": "Accent tint (hex)",
+      "showInNav": "Show in navbar",
+      "showInHomeTiles": "Show in home tiles",
+      "tileImageUrl": "Tile image URL",
+      "megaImageUrl": "Mega-menu image URL",
+      "megaCtaUrl": "Promo CTA URL",
+      "columnTitle": "Column title",
+      "sourceType": "Source",
+      "mode": "Mode",
+      "maxItems": "Max items",
+      "attributeHandle": "Attribute",
+      "showViewAll": "Show 'View all' link",
+      "active": "Active",
+      "labelOverride": "Label override (optional)",
+      "hrefOverride": "Link override (optional)"
+    },
+    "sources": {
+      "subcategories": "Subcategories",
+      "brands": "Brands",
+      "attributeValues": "Attribute values",
+      "customLinks": "Custom links"
+    },
+    "modes": {
+      "auto": "Auto (from catalog)",
+      "curated": "Curated (pinned)"
     }
   }
 }

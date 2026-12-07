@@ -93,6 +93,21 @@ module.exports = withMercur({
     ...fileModules,
     ...redisModules(redisUrl),
     {
+      resolve: "@medusajs/medusa/fulfillment",
+      options: {
+        providers: [
+          {
+            resolve: "@medusajs/medusa/fulfillment-manual",
+            id: "manual",
+          },
+          {
+            resolve: "@mercurjs/core/providers/local-delivery",
+            id: "local-delivery",
+          },
+        ],
+      },
+    },
+    {
       resolve: "@medusajs/medusa/payment",
       options: {
         providers: [

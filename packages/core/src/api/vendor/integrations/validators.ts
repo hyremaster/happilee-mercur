@@ -61,8 +61,24 @@ export const VendorListIntegrationCategoryRuleValues = z.object({
 })
 
 export type VendorRunIntegrationSyncType = z.infer<typeof VendorRunIntegrationSync>
+export type VendorIntegrationSalesSummaryType = z.infer<typeof VendorIntegrationSalesSummary>
+export const VendorIntegrationSalesSummary = z.object({
+  days: z.coerce.number().int().min(1).max(365).default(30),
+})
+
+const IsoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use the format YYYY-MM-DD.")
+
 export const VendorRunIntegrationSync = z
   .object({
     stream: z.nativeEnum(IntegrationSyncStream),
+    /** Sales backfill only: bill-date range, India time. */
+    from_date: IsoDate.optional(),
+    to_date: IsoDate.optional(),
   })
   .strict()
+  .refine(
+    (body) =>
+      body.stream === IntegrationSyncStream.SALES_BACKFILL ||
+      (body.from_date === undefined && body.to_date === undefined),
+    { message: "Dates can only be given for a sales backfill.", path: ["from_date"] }
+  )

@@ -10,6 +10,7 @@ import {
   ExternalItem,
   ExternalItemPrice,
   ExternalLocation,
+  ExternalSale,
   ExternalStockLevel,
   IntegrationCapability,
   IntegrationConnectionInput,
@@ -19,6 +20,7 @@ import {
   IntegrationPage,
   IntegrationPageRequest,
   IntegrationProviderDTO,
+  IntegrationSalesRequest,
   IntegrationSyncRunDTO,
   IntegrationSyncRunDetails,
   IntegrationSyncRunStatus,
@@ -70,6 +72,8 @@ import {
   IntegrationCategoryRule,
   IntegrationExternalItem,
   IntegrationExternalItemLocation,
+  IntegrationExternalSale,
+  IntegrationExternalSaleLine,
   IntegrationExternalStock,
   IntegrationLocation,
   IntegrationSyncCursor,
@@ -77,6 +81,12 @@ import {
   StoreIntegration,
 } from "./models"
 import IntegrationProviderService from "./services/integration-provider-service"
+import {
+  salesSummary,
+  SalesPageResult,
+  SalesSummaryCounts,
+  upsertSalesPage,
+} from "./utils/sales-staging"
 import {
   catalogSummary,
   CatalogSummaryCounts,
@@ -138,6 +148,8 @@ class IntegrationModuleService extends MedusaService({
   IntegrationExternalItemLocation,
   IntegrationExternalStock,
   IntegrationSyncCursor,
+  IntegrationExternalSale,
+  IntegrationExternalSaleLine,
 }) {
   protected readonly providerService_: IntegrationProviderService
 
@@ -470,6 +482,17 @@ class IntegrationModuleService extends MedusaService({
     return this.providerService_.retrieve(providerId).getSaleRules?.(item) ?? {}
   }
 
+  /** Whether a provider marks a staged item as a controlled medicine. */
+  getControlledClass(
+    providerId: string,
+    item: { attributes?: Record<string, unknown> | null }
+  ): "narcotic_psychiatric" | "scheduled" | null {
+    if (!this.providerService_.has(providerId)) {
+      return null
+    }
+    return this.providerService_.retrieve(providerId).getControlledClass?.(item) ?? null
+  }
+
   /** The fields a store can write category rules on. */
   getCategoryRuleFields(providerId: string): { key: string; label: string }[] {
     return this.providerService_.retrieve(providerId).getCategoryRuleFields?.() ?? []
@@ -693,6 +716,40 @@ class IntegrationModuleService extends MedusaService({
     @MedusaContext() sharedContext: Context = {}
   ): Promise<number> {
     return zeroUnseenStock(sqlOf(sharedContext.transactionManager), scope, before)
+  }
+
+  /** One page of the provider's POS bills (read-only external call). */
+  async fetchExternalSalesPage(
+    providerId: string,
+    input: IntegrationConnectionInput,
+    request: IntegrationSalesRequest
+  ): Promise<IntegrationPage<ExternalSale>> {
+    const provider = this.providerService_.retrieve(providerId)
+    if (typeof provider.listSales !== "function") {
+      throw this.unsupported(providerId, "sales")
+    }
+    return this.callProvider(() => provider.listSales!(input, request))
+  }
+
+  @InjectTransactionManager()
+  async stageExternalSalesPage(
+    scope: CatalogScope,
+    sales: ExternalSale[],
+    now: Date,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<SalesPageResult> {
+    return upsertSalesPage(sqlOf(sharedContext.transactionManager), scope, sales, now)
+  }
+
+  /** Coverage counts over staged bills since `fromDate` (`YYYY-MM-DD`). No personal data. */
+  @InjectManager()
+  async summarizeExternalSales(
+    scope: CatalogScope,
+    fromDate: string,
+    days: number,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<SalesSummaryCounts> {
+    return salesSummary(sqlOf(sharedContext.manager), scope, fromDate, days)
   }
 
   @InjectManager()

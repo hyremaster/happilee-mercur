@@ -11,6 +11,7 @@ import {
   reconcileIntegrationInventoryWorkflow,
   syncIntegrationCatalogStreamWorkflow,
   syncIntegrationLocationsWorkflow,
+  syncIntegrationSalesWorkflow,
 } from "../workflows"
 
 export type IntegrationSyncStreamRunInput = {
@@ -19,6 +20,8 @@ export type IntegrationSyncStreamRunInput = {
   trigger: IntegrationSyncTrigger
   /** A run already created by the API (manual background trigger). */
   run_id?: string
+  /** Stream options from a manual request (sales backfill date range). */
+  options?: { from_date?: string; to_date?: string }
 }
 
 /**
@@ -52,6 +55,8 @@ export type IntegrationSyncStreamDefinition = {
   manual_then?: IntegrationSyncStream[]
   /** Runs inline in the API request (small) instead of in the background. */
   inline: boolean
+  /** Never run by the scheduler, only by a person (e.g. a sales backfill). */
+  manual_only?: boolean
   run: (container: MedusaContainer, input: IntegrationSyncStreamRunInput) => Promise<void>
 }
 
@@ -60,6 +65,20 @@ const runCatalogStream =
   async (container: MedusaContainer, input: IntegrationSyncStreamRunInput) => {
     await syncIntegrationCatalogStreamWorkflow(container).run({
       input: { ...input, stream },
+    })
+  }
+
+const runSalesStream =
+  (
+    stream:
+      | IntegrationSyncStream.SALES
+      | IntegrationSyncStream.SALES_RESYNC
+      | IntegrationSyncStream.SALES_BACKFILL
+  ) =>
+  async (container: MedusaContainer, input: IntegrationSyncStreamRunInput) => {
+    const { options, ...rest } = input
+    await syncIntegrationSalesWorkflow(container).run({
+      input: { ...rest, stream, from_date: options?.from_date, to_date: options?.to_date },
     })
   }
 
@@ -149,6 +168,43 @@ export const INTEGRATION_SYNC_STREAMS: IntegrationSyncStreamDefinition[] = [
     run: async (container, input) => {
       await reconcileIntegrationInventoryWorkflow(container).run({ input })
     },
+  },
+  // POS bills (D-053). Scheduled sales runs wait for a manual backfill to
+  // succeed once (D-036: the first pull from a live ERP is started by a person).
+  {
+    // Bills changed since the last run, hourly in trading hours.
+    stream: IntegrationSyncStream.SALES,
+    capability: IntegrationCapability.SALES,
+    interval_minutes: 60,
+    retry_after_failure_minutes: 30,
+    stale_after_minutes: 60,
+    window_ist_hours: { from: 7, to: 23 },
+    scheduled_after_success_of: IntegrationSyncStream.SALES_BACKFILL,
+    inline: false,
+    run: runSalesStream(IntegrationSyncStream.SALES),
+  },
+  {
+    // Re-pull the last 3 bill dates at night, for corrections the delta missed.
+    stream: IntegrationSyncStream.SALES_RESYNC,
+    capability: IntegrationCapability.SALES,
+    interval_minutes: 20 * 60,
+    retry_after_failure_minutes: 60,
+    stale_after_minutes: 120,
+    window_ist_hours: { from: 1, to: 4 },
+    scheduled_after_success_of: IntegrationSyncStream.SALES_BACKFILL,
+    inline: false,
+    run: runSalesStream(IntegrationSyncStream.SALES_RESYNC),
+  },
+  {
+    // First load of sales history: manual, off-peak, resumable.
+    stream: IntegrationSyncStream.SALES_BACKFILL,
+    capability: IntegrationCapability.SALES,
+    interval_minutes: 0,
+    retry_after_failure_minutes: 0,
+    stale_after_minutes: 240,
+    manual_only: true,
+    inline: false,
+    run: runSalesStream(IntegrationSyncStream.SALES_BACKFILL),
   },
 ]
 

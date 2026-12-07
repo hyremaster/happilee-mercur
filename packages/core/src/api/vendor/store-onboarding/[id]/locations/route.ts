@@ -15,8 +15,14 @@ import { VendorCreateStoreLocationType } from "../../validators"
 type LocationDetail = {
   stock_location_id: string
   is_active: boolean
+  is_online_enabled?: boolean
   latitude: number | null
   longitude: number | null
+  opening_hours?: Record<string, unknown> | null
+  timezone?: string
+  prep_minutes?: number
+  location_kind?: string
+  within12h_capacity?: number | null
 }
 
 // GET /vendor/store-onboarding/:id/locations — list the store's fulfillment centres.
@@ -61,8 +67,14 @@ export const GET = async (
     return {
       ...l.stock_location,
       is_active: detail?.is_active ?? true,
+      is_online_enabled: detail?.is_online_enabled ?? true,
       latitude: detail?.latitude ?? null,
       longitude: detail?.longitude ?? null,
+      opening_hours: detail?.opening_hours ?? null,
+      timezone: detail?.timezone ?? "Asia/Kolkata",
+      prep_minutes: detail?.prep_minutes ?? 45,
+      location_kind: detail?.location_kind ?? "store",
+      within12h_capacity: detail?.within12h_capacity ?? null,
     }
   })
 
