@@ -845,6 +845,7 @@ export type Routes = {
         };
         productVariants: typeof import("../../src/api/vendor/product-variants/route");
         refillReminders: {
+            compute: typeof import("../../src/api/vendor/refill-reminders/compute/route");
             config: typeof import("../../src/api/vendor/refill-reminders/config/route");
             items: typeof import("../../src/api/vendor/refill-reminders/items/route") & {
                 $id: typeof import("../../src/api/vendor/refill-reminders/items/[id]/route");

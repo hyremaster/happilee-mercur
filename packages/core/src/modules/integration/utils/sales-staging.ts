@@ -408,3 +408,56 @@ export async function salesSummary(
     })),
   }
 }
+
+/** A sale line of a listed item on a bill with a valid mobile number (refill reminders). */
+export type ReachableSaleLine = {
+  sale_id: string
+  phone_e164: string
+  customer_code: string | null
+  customer_name: string | null
+  bill_date: string
+  location_external_id: string
+  kind: string
+  attributes: Record<string, unknown> | null
+  item_external_id: string
+  quantity: number
+}
+
+/**
+ * Lines of the given items on bills since `fromDate` (`YYYY-MM-DD`) that carry
+ * a valid mobile number, oldest first per phone. Feeds the refill cadence.
+ */
+export async function listReachableSaleLines(
+  db: SqlExecutor,
+  scope: Scope,
+  itemExternalIds: string[],
+  fromDate: string
+): Promise<ReachableSaleLine[]> {
+  if (!itemExternalIds.length) {
+    return []
+  }
+  const rows = (await db.execute(
+    `SELECT s.id AS sale_id, s.phone_e164, s.customer_code, s.customer_name, s.bill_date,
+        s.location_external_id, s.kind, s.attributes, l.item_external_id, l.quantity
+      FROM integration_external_sale_line l
+      JOIN integration_external_sale s ON s.id = l.sale_id AND s.deleted_at IS NULL
+      WHERE l.seller_id = ? AND l.provider_id = ? AND l.deleted_at IS NULL
+        AND s.phone_status = 'valid' AND s.phone_e164 IS NOT NULL
+        AND s.bill_date >= ?
+        AND l.item_external_id IN (SELECT jsonb_array_elements_text(?::jsonb))
+      ORDER BY s.phone_e164, s.bill_date, s.id, l.line_no`,
+    [scope.seller_id, scope.provider_id, fromDate, JSON.stringify(itemExternalIds)]
+  )) as Record<string, unknown>[]
+  return (Array.isArray(rows) ? rows : []).map((row) => ({
+    sale_id: String(row.sale_id),
+    phone_e164: String(row.phone_e164),
+    customer_code: (row.customer_code as string | null) ?? null,
+    customer_name: (row.customer_name as string | null) ?? null,
+    bill_date: String(row.bill_date),
+    location_external_id: String(row.location_external_id),
+    kind: String(row.kind),
+    attributes: (row.attributes as Record<string, unknown> | null) ?? null,
+    item_external_id: String(row.item_external_id),
+    quantity: Number(row.quantity),
+  }))
+}

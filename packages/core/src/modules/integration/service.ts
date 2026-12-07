@@ -82,6 +82,8 @@ import {
 } from "./models"
 import IntegrationProviderService from "./services/integration-provider-service"
 import {
+  listReachableSaleLines,
+  ReachableSaleLine,
   salesSummary,
   SalesPageResult,
   SalesSummaryCounts,
@@ -739,6 +741,20 @@ class IntegrationModuleService extends MedusaService({
     @MedusaContext() sharedContext: Context = {}
   ): Promise<SalesPageResult> {
     return upsertSalesPage(sqlOf(sharedContext.transactionManager), scope, sales, now)
+  }
+
+  /**
+   * Lines of the given items on bills since `fromDate` with a valid mobile
+   * number, for refill reminders. Contains phones and names: server-side only.
+   */
+  @InjectManager()
+  async listReachableSaleLines(
+    scope: CatalogScope,
+    itemExternalIds: string[],
+    fromDate: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<ReachableSaleLine[]> {
+    return listReachableSaleLines(sqlOf(sharedContext.manager), scope, itemExternalIds, fromDate)
   }
 
   /** Coverage counts over staged bills since `fromDate` (`YYYY-MM-DD`). No personal data. */

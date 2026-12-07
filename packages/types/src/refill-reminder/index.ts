@@ -58,3 +58,35 @@ export interface RefillItemDTO {
   created_at: Date | string
   updated_at: Date | string
 }
+
+export enum RefillScheduleStatus {
+  ACTIVE = "active",
+  /** Stopped by unanswered reminders; a new purchase makes it active again. */
+  PAUSED = "paused",
+  STOPPED = "stopped",
+}
+
+export enum RefillScheduleConfidence {
+  /** From two or more refills. */
+  REPEAT = "repeat",
+  /** One purchase and the item's default interval. */
+  DEFAULT = "default",
+}
+
+export enum RefillDispatchStatus {
+  /** Computed in dry run: never sent. */
+  DRY_RUN = "dry_run",
+  PENDING = "pending",
+  SENDING = "sending",
+  SENT = "sent",
+  DELIVERED = "delivered",
+  READ = "read",
+  FAILED = "failed",
+  CANCELLED = "cancelled",
+}
+
+export enum RefillPreferenceStatus {
+  UNKNOWN = "unknown",
+  OPTED_IN = "opted_in",
+  OPTED_OUT = "opted_out",
+}
