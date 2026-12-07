@@ -124,3 +124,5 @@ export interface StoreNavigationResponse {
   categories: ResolvedNavCategory[]
   featured_brands: ResolvedFeaturedBrand[]
 }
+
+export * from "./sections"

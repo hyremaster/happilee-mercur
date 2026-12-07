@@ -4,13 +4,24 @@ import {
   CategoryMerchandising,
   MegaMenuItem,
   MegaMenuSection,
+  StorefrontSection,
 } from "./models"
 
 export default class StorefrontNavModuleService extends MedusaService({
   CategoryMerchandising,
   MegaMenuSection,
   MegaMenuItem,
+  StorefrontSection,
 }) {
+  async listSellerPageSections(sellerId: string, pageSlug = "home") {
+    return await this.listStorefrontSections(
+      { seller_id: sellerId, page_slug: pageSlug.trim().toLowerCase() },
+      {
+        take: null,
+        order: { rank: "ASC", created_at: "ASC" },
+      }
+    )
+  }
   async listSellerMerchandisingWithSections(sellerId: string) {
     return await this.listCategoryMerchandisings(
       { seller_id: sellerId },

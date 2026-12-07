@@ -31,6 +31,11 @@ const FEATURE_META: { key: StoreFeatureKey; label: string; hint: string }[] = [
     hint: "Category display settings and multi-column mega menu",
   },
   {
+    key: StoreFeatureKey.HOME_BUILDER,
+    label: "Home & Page Sections",
+    hint: "Dynamic storefront homepage banners, tiles, and product rails",
+  },
+  {
     key: StoreFeatureKey.DELIVERY_SLOTS,
     label: "Delivery Slots",
     hint: "Scheduled time slots, overrides, and within-12h window",

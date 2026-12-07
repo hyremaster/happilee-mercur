@@ -1423,6 +1423,14 @@ export function getRouteMap({
                 lazy: () => import("./pages/settings/navigation"),
               },
 
+              // STOREFRONT HOME & PAGE SECTIONS (see @mercurjs/core storefront_nav module)
+              {
+                path: "pages",
+                errorElement: <ErrorBoundary />,
+                handle: { breadcrumb: () => t("storefrontPages.domain") },
+                lazy: () => import("./pages/settings/pages"),
+              },
+
               // REFILL REMINDERS (chronic medicine list; see @mercurjs/core refill_reminder module)
               {
                 path: "refill-reminders",

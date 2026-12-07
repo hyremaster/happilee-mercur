@@ -4310,5 +4310,77 @@
       "auto": "Auto (from catalog)",
       "curated": "Curated (pinned)"
     }
+  },
+  "storefrontPages": {
+    "domain": "Home & Page Sections",
+    "subtitle": "Arrange banners, category tiles, concern tiles, featured brands, and product shelves for your storefront pages.",
+    "loadPage": "Load page",
+    "addSection": "Add section",
+    "createSection": "Create section",
+    "editSection": "Edit section",
+    "empty": "No sections configured yet for '{{slug}}'.",
+    "saved": "Page section saved.",
+    "saveError": "Failed to save section.",
+    "deleted": "Section deleted.",
+    "deleteError": "Failed to delete section.",
+    "reorderError": "Failed to reorder sections.",
+    "selectAttribute": "Select attribute",
+    "selectCategory": "Select category",
+    "selectCollection": "Select collection",
+    "selectTag": "Select tag",
+    "selectBrand": "Select brand",
+    "types": {
+      "hero_banner": "Hero Banner",
+      "promo_banner": "Promo Banner",
+      "category_tiles": "Category Tiles",
+      "attribute_tiles": "Attribute Tiles (Concerns)",
+      "brand_strip": "Featured Brands",
+      "product_rail": "Product Shelf"
+    },
+    "sources": {
+      "category": "Category",
+      "collection": "Collection",
+      "tag": "Tag",
+      "brand": "Brand",
+      "attribute": "Attribute / Concern",
+      "manual": "Manual product IDs",
+      "buy_again": "Buy Again (personalized)"
+    },
+    "sorts": {
+      "default": "Default",
+      "newest": "Newest",
+      "price_asc": "Price: low to high",
+      "price_desc": "Price: high to low",
+      "discount": "Highest discount"
+    },
+    "fields": {
+      "type": "Section type",
+      "title": "Heading",
+      "subtitle": "Subtitle",
+      "seeAllUrl": "See all link",
+      "startsAt": "Schedule start (optional)",
+      "endsAt": "Schedule end (optional)",
+      "imageUrl": "Desktop image URL",
+      "mobileImageUrl": "Mobile image URL",
+      "ctaLabel": "CTA button label",
+      "ctaUrl": "CTA link",
+      "accentTint": "Accent tint (hex)",
+      "badgeText": "Badge text",
+      "limit": "Max items",
+      "onlyHomeTiles": "Only categories enabled for home tiles",
+      "featuredOnly": "Featured brands only",
+      "attributeHandle": "Attribute",
+      "attributeValue": "Value / slug",
+      "source": "Product source",
+      "sort": "Sort order",
+      "showCountdown": "Show countdown timer",
+      "category": "Category",
+      "optionalTag": "Optional tag filter",
+      "collection": "Collection",
+      "tag": "Tag",
+      "brand": "Brand",
+      "productIds": "Product IDs (comma-separated)",
+      "active": "Active"
+    }
   }
 }

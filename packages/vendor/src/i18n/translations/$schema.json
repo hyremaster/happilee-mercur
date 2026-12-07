@@ -14089,6 +14089,10 @@
     "storefrontNav": {
       "type": "object",
       "additionalProperties": true
+    },
+    "storefrontPages": {
+      "type": "object",
+      "additionalProperties": true
     }
   },
   "required": [
@@ -14151,7 +14155,8 @@
     "auth",
     "refillReminders",
     "brands",
-    "storefrontNav"
+    "storefrontNav",
+    "storefrontPages"
   ],
   "additionalProperties": false
 }
