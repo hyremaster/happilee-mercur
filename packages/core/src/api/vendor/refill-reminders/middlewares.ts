@@ -26,6 +26,24 @@ export const vendorRefillRemindersMiddlewares: MiddlewareRoute[] = [
     policies: [{ resource, operation: PolicyOperation.update }],
   },
   {
+    method: ["GET"],
+    matcher: "/vendor/refill-reminders/overview",
+    middlewares: [],
+    policies: [{ resource, operation: PolicyOperation.read }],
+  },
+  {
+    method: ["GET"],
+    matcher: "/vendor/refill-reminders/dispatches",
+    middlewares: [],
+    policies: [{ resource, operation: PolicyOperation.read }],
+  },
+  {
+    method: ["POST"],
+    matcher: "/vendor/refill-reminders/dispatches/:id/cancel",
+    middlewares: [],
+    policies: [{ resource, operation: PolicyOperation.update }],
+  },
+  {
     method: ["POST"],
     matcher: "/vendor/refill-reminders/compute",
     middlewares: [],

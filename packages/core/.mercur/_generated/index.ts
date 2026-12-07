@@ -858,10 +858,16 @@ export type Routes = {
                     $areaSenseId: typeof import("../../src/api/vendor/store-onboarding/[id]/delivery-areas/[area_sense_id]/route");
                 };
                 deliveryRequests: typeof import("../../src/api/vendor/store-onboarding/[id]/delivery-requests/route");
+            dispatches: typeof import("../../src/api/vendor/refill-reminders/dispatches/route") & {
+                $id: {
+                    cancel: typeof import("../../src/api/vendor/refill-reminders/dispatches/[id]/cancel/route");
+                };
+            };
                 locations: typeof import("../../src/api/vendor/store-onboarding/[id]/locations/route") & {
                     $locationId: typeof import("../../src/api/vendor/store-onboarding/[id]/locations/[location_id]/route");
                 };
                 paymentGateways: typeof import("../../src/api/vendor/store-onboarding/[id]/payment-gateways/route") & {
+            overview: typeof import("../../src/api/vendor/refill-reminders/overview/route");
                     $gatewayId: typeof import("../../src/api/vendor/store-onboarding/[id]/payment-gateways/[gateway_id]/route");
                 };
             };

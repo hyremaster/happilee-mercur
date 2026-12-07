@@ -4096,6 +4096,94 @@
   },
   "refillReminders": {
     "domain": "Refill reminders",
+    "overview": {
+      "header": "Refill reminders",
+      "hint": "Reminders for walk-in customers whose chronic medicine is due, worked out from their bills. Nothing is sent in dry run.",
+      "on": "On",
+      "off": "Off",
+      "dryRun": "Dry run: nothing is sent",
+      "calculate": "Calculate now",
+      "chronicItems": "Chronic medicines",
+      "activeOf": "{{active}} of {{total}} on",
+      "schedules": "Customers on a schedule",
+      "dueSoon": "Due in 7 days",
+      "toReview": "Reminders waiting",
+      "lastRun": "Last calculated {{when}}: {{created}} new, {{cancelled}} cancelled.",
+      "neverRun": "Not calculated yet.",
+      "skippedList": "Skipped: {{list}}.",
+      "computed": "Calculated: {{created}} new reminders, {{cancelled}} cancelled, {{due}} customers due.",
+      "skipped": {
+        "disabled": "Turn reminders on in the settings first.",
+        "no_provider": "Connect a POS integration first.",
+        "already_today": "Already calculated today."
+      },
+      "reasons": {
+        "opted_out": "opted out",
+        "unreachable": "unreachable",
+        "not_opted_in": "not opted in",
+        "snoozed": "snoozed",
+        "cooldown": "reminded recently",
+        "open_reminder": "reminder already waiting"
+      }
+    },
+    "review": {
+      "header": "Reminders",
+      "hint": "Soonest due first. Medicine names are for staff only: the message never names a medicine.",
+      "search": "Search by medicine or name",
+      "empty": "No reminders here.",
+      "filters": {
+        "open": "Waiting",
+        "sent": "Sent",
+        "cancelled": "Cancelled",
+        "all": "All"
+      },
+      "columns": {
+        "due": "Due",
+        "customer": "Customer",
+        "branch": "Branch",
+        "medicines": "Medicines",
+        "status": "Status"
+      },
+      "cycleRepeat_one": "Every {{count}} day, last bought {{last}}",
+      "cycleRepeat_other": "Every {{count}} days, last bought {{last}}",
+      "cycleDefault_one": "Default {{count}} day, bought once on {{last}}",
+      "cycleDefault_other": "Default {{count}} days, bought once on {{last}}",
+      "status": {
+        "dry_run": "Dry run",
+        "pending": "Waiting to send",
+        "sending": "Sending",
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "read": "Read",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "cancel": "Cancel reminder",
+      "cancelTitle": "Cancel this reminder?",
+      "cancelDescription": "{{name}} won't get this reminder.",
+      "cancelled": "Reminder cancelled"
+    },
+    "settings": {
+      "header": "Settings",
+      "hint": "When reminders are worked out. Sending also has to be switched on on the server.",
+      "enabled": "Calculate reminders",
+      "enabledHint": "Work out refill schedules after each walk-in sales sync.",
+      "dryRun": "Dry run",
+      "dryRunHint": "Keep reminders for review only; nothing is sent.",
+      "fields": {
+        "lead_days": "Remind days before due",
+        "consolidation_days": "Group refills due within (days)",
+        "cooldown_days": "Days between reminders to a customer",
+        "min_cycle_days": "Shortest refill interval (days)",
+        "max_cycle_days": "Longest refill interval (days)",
+        "lookback_days": "Bills to look back over (days)",
+        "daily_send_cap": "Most reminders per day",
+        "window_start": "Send from",
+        "window_end": "Send until"
+      },
+      "wholeNumbers": "Use whole numbers.",
+      "saved": "Settings saved"
+    },
     "items": {
       "header": "Chronic medicines",
       "hint": "Only these items get refill reminders. Import the pharmacist's sheet: the \"Item code\" column, and only rows marked chronic when it has an \"Is Chronic\" column.",
