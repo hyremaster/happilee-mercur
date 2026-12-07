@@ -73,3 +73,14 @@ export const VendorListRefillItemsQuery = z.object({
   limit: z.coerce.number().int().min(1).max(500).default(50),
   offset: z.coerce.number().int().min(0).default(0),
 })
+
+/** GET /vendor/refill-reminders/dispatches. `open`: not yet sent (dry run, pending, sending). */
+export const VendorListRefillDispatchesQuery = z.object({
+  status: z
+    .enum(["open", "all", "dry_run", "pending", "sending", "sent", "delivered", "read", "failed", "cancelled"])
+    .default("open"),
+  location: z.string().trim().min(1).max(100).optional(),
+  q: z.string().trim().max(100).optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+})

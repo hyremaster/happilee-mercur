@@ -3,6 +3,7 @@ import { StoreIndustry } from "./common"
 export enum StoreFeatureKey {
   BRANDS = "brands",
   MEGA_MENU = "mega_menu",
+  HOME_BUILDER = "home_builder",
   DELIVERY_SLOTS = "delivery_slots",
   DELIVERY_CHARGE_RULES = "delivery_charge_rules",
   PRODUCT_SALE_RULES = "product_sale_rules",
@@ -28,6 +29,7 @@ export interface ResolvedStoreFeaturesResponse {
 const ALL_OFF: StoreFeatureMap = {
   [StoreFeatureKey.BRANDS]: false,
   [StoreFeatureKey.MEGA_MENU]: false,
+  [StoreFeatureKey.HOME_BUILDER]: false,
   [StoreFeatureKey.DELIVERY_SLOTS]: false,
   [StoreFeatureKey.DELIVERY_CHARGE_RULES]: false,
   [StoreFeatureKey.PRODUCT_SALE_RULES]: false,
@@ -38,6 +40,7 @@ export const INDUSTRY_DEFAULT_FEATURES: Record<StoreIndustry, StoreFeatureMap> =
   [StoreIndustry.PHARMACY]: {
     [StoreFeatureKey.BRANDS]: true,
     [StoreFeatureKey.MEGA_MENU]: true,
+    [StoreFeatureKey.HOME_BUILDER]: true,
     [StoreFeatureKey.DELIVERY_SLOTS]: true,
     [StoreFeatureKey.DELIVERY_CHARGE_RULES]: true,
     [StoreFeatureKey.PRODUCT_SALE_RULES]: true,
@@ -47,6 +50,7 @@ export const INDUSTRY_DEFAULT_FEATURES: Record<StoreIndustry, StoreFeatureMap> =
     ...ALL_OFF,
     [StoreFeatureKey.BRANDS]: true,
     [StoreFeatureKey.MEGA_MENU]: true,
+    [StoreFeatureKey.HOME_BUILDER]: true,
   },
   [StoreIndustry.GROCERY]: { ...ALL_OFF },
   [StoreIndustry.FASHION]: { ...ALL_OFF },

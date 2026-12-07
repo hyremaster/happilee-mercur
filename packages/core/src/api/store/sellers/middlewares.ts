@@ -33,6 +33,15 @@ function applySellerOpenFilters(
 
 export const storeSellersMiddlewares: MiddlewareRoute[] = [
   {
+    method: ["GET"],
+    matcher: "/store/sellers/:id/pages/:slug",
+    middlewares: [
+      authenticate("customer", ["session", "bearer"], {
+        allowUnauthenticated: true,
+      }),
+    ],
+  },
+  {
     method: ["POST"],
     matcher: "/store/sellers/:id/serviceability/notify",
     middlewares: [

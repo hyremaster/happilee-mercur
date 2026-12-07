@@ -82,6 +82,13 @@ const useSettingRoutes = (): INavItem[] => {
       });
     }
 
+    if (isEnabled(StoreFeatureKey.HOME_BUILDER)) {
+      items.push({
+        label: t("storefrontPages.domain"),
+        to: "/settings/pages",
+      });
+    }
+
     if (isEnabled(StoreFeatureKey.ERP_INTEGRATIONS)) {
       items.push({
         label: t("integrations.domain"),
