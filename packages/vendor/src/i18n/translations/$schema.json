@@ -13758,9 +13758,12 @@
                 },
                 "open_reminder": {
                   "type": "string"
+                },
+                "cancelled_by_staff": {
+                  "type": "string"
                 }
               },
-              "required": ["opted_out", "unreachable", "not_opted_in", "snoozed", "cooldown", "open_reminder"],
+              "required": ["opted_out", "unreachable", "not_opted_in", "snoozed", "cooldown", "open_reminder", "cancelled_by_staff"],
               "additionalProperties": false
             }
           },

@@ -43,6 +43,8 @@ export type RefillDispatchResult = {
   sent: number
   retried: number
   failed: number
+  /** No answer from the provider: recorded as sent without a message id, never resent. */
+  unconfirmed: number
   cancelled: number
   recovered: number
   /** Pending reminders held back by REFILL_REMINDER_ALLOWED_PHONES. */
@@ -116,7 +118,7 @@ export async function dispatchRefillReminders(
 
 async function dispatch(container: MedusaContainer, input: { seller_id: string; now?: Date }): Promise<RefillDispatchResult> {
   const now = input.now ?? new Date()
-  const result: RefillDispatchResult = { sent: 0, retried: 0, failed: 0, cancelled: 0, recovered: 0, not_allowed: 0 }
+  const result: RefillDispatchResult = { sent: 0, retried: 0, failed: 0, unconfirmed: 0, cancelled: 0, recovered: 0, not_allowed: 0 }
   const skip = (skipped: RefillSendSkip) => ({ ...result, skipped })
 
   if (!isRefillSendEnabled()) {
@@ -213,6 +215,35 @@ async function dispatch(container: MedusaContainer, input: { seller_id: string; 
   const storeName = (sellers[0] as { name?: string } | undefined)?.name ?? ""
 
   const handled = new Set<string>()
+  const markSent = async (dispatchRow: DispatchRow, messageId: string | null, note: string | null) => {
+    await refill.updateRefillDispatches({
+      id: dispatchRow.id,
+      status: RefillDispatchStatus.SENT,
+      provider_id: config.messaging_provider_id,
+      provider_message_id: messageId,
+      sent_at: now,
+      next_attempt_at: null,
+      last_error: note,
+    })
+    const linked = (dispatchRow.schedule_ids ?? [])
+      .map((id) => schedules.get(id))
+      .filter((s): s is ScheduleRow => !!s)
+    if (linked.length) {
+      await refill.updateRefillSchedules(
+        linked.map((s) => {
+          const unanswered = s.unanswered + 1
+          return {
+            id: s.id,
+            unanswered,
+            ...(unanswered >= config.max_unanswered && s.status === RefillScheduleStatus.ACTIVE
+              ? { status: RefillScheduleStatus.PAUSED, paused_reason: "no_response" }
+              : {}),
+          }
+        })
+      )
+    }
+  }
+
   for (const dispatchRow of claimed) {
     handled.add(dispatchRow.id)
     const attempts = dispatchRow.attempts + 1
@@ -260,36 +291,18 @@ async function dispatch(container: MedusaContainer, input: { seller_id: string; 
           { id: "stop", payload: `STOP:${dispatchRow.id}` },
         ],
       })
-      await refill.updateRefillDispatches({
-        id: dispatchRow.id,
-        status: RefillDispatchStatus.SENT,
-        provider_id: config.messaging_provider_id,
-        provider_message_id: sent.message_id,
-        sent_at: now,
-        next_attempt_at: null,
-        last_error: null,
-      })
-      const linked = (dispatchRow.schedule_ids ?? [])
-        .map((id) => schedules.get(id))
-        .filter((s): s is ScheduleRow => !!s)
-      if (linked.length) {
-        await refill.updateRefillSchedules(
-          linked.map((s) => {
-            const unanswered = s.unanswered + 1
-            return {
-              id: s.id,
-              unanswered,
-              ...(unanswered >= config.max_unanswered && s.status === RefillScheduleStatus.ACTIVE
-                ? { status: RefillScheduleStatus.PAUSED, paused_reason: "no_response" }
-                : {}),
-            }
-          })
-        )
-      }
+      await markSent(dispatchRow, sent.message_id, null)
       result.sent++
     } catch (e) {
       const failure = e as MessagingSendFailure
       const message = (failure.message || "The message could not be sent.").slice(0, 500)
+      if (failure.unknown_outcome) {
+        // The provider may have sent it and can't drop a duplicate: count it as
+        // sent (cooldown, daily cap) without a message id, and never resend.
+        await markSent(dispatchRow, null, message)
+        result.unconfirmed++
+        continue
+      }
       if (failure.halt) {
         // The account can't send (template, credit, access): stop for this store
         // and leave this reminder for when someone has fixed it.

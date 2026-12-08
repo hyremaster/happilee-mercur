@@ -105,6 +105,12 @@ export interface MessagingSendResult {
 export interface MessagingSendFailure extends Error {
   retryable?: boolean
   unreachable?: boolean
+  /**
+   * The request reached the provider but no answer came back (e.g. a
+   * timeout): the message may well have been sent. Never resend
+   * automatically; the provider has no way to drop a duplicate.
+   */
+  unknown_outcome?: boolean
   /** An account problem (template, credit, access): stop sending until someone fixes it. */
   halt?: boolean
 }

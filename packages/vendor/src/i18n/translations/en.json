@@ -4123,7 +4123,8 @@
         "not_opted_in": "not opted in",
         "snoozed": "snoozed",
         "cooldown": "reminded recently",
-        "open_reminder": "reminder already waiting"
+        "open_reminder": "reminder already waiting",
+        "cancelled_by_staff": "cancelled by staff"
       }
     },
     "review": {
@@ -4189,7 +4190,7 @@
       "resumed": "Sending resumed",
       "noMessaging": "Not set",
       "connectMessaging": "Connect Happilee WhatsApp under Integrations to send reminders.",
-      "templateHint": "The approved template's ID from your messaging account. Its placeholders must be named customer_name, store_name, last_purchase_date and refill_due_date, and it must never name a medicine.",
+      "templateHint": "Placeholders: customer_name, store_name, last_purchase_date, refill_due_date.",
       "wholeNumbers": "Use whole numbers.",
       "saved": "Settings saved"
     },

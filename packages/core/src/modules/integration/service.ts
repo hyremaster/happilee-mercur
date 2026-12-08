@@ -408,6 +408,7 @@ class IntegrationModuleService extends MedusaService({
       failure.retryable = !!cause.retryable
       failure.unreachable = !!cause.unreachable
       failure.halt = !!cause.halt
+      failure.unknown_outcome = !!cause.unknown_outcome
       throw failure
     }
   }
