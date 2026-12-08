@@ -76,7 +76,65 @@ export enum IntegrationCapability {
   STOCK = "stock",
   /** `listSales`: walk-in / POS bills with their lines. */
   SALES = "sales",
+  /** `sendTemplate` (+ optional `parseCallback`): business messages, e.g. WhatsApp templates. */
+  MESSAGING = "messaging",
 }
+
+/** A pre-approved template message to one recipient. */
+export interface MessagingTemplateMessage {
+  /** E.164 phone number. */
+  to: string
+  template: string
+  language: string
+  /** Values for the template's named placeholders (also in placeholder order). */
+  params: { name: string; value: string }[]
+  /** The recipient's name, for providers that keep contacts. */
+  contact_name?: string
+  /** Quick-reply buttons; `payload` comes back in the reply event. */
+  buttons?: { id: string; payload: string }[]
+}
+
+export interface MessagingSendResult {
+  message_id: string
+}
+
+/**
+ * A provider's send failure. `retryable`: network, 5xx or rate limit, worth
+ * trying again later. `unreachable`: the number can't receive messages.
+ */
+export interface MessagingSendFailure extends Error {
+  retryable?: boolean
+  unreachable?: boolean
+  /** An account problem (template, credit, access): stop sending until someone fixes it. */
+  halt?: boolean
+}
+
+export type MessagingDeliveryStatus = "sent" | "delivered" | "read" | "failed"
+
+/** What a provider's callback reports. */
+export type MessagingEvent =
+  | {
+      type: "status"
+      message_id: string
+      status: MessagingDeliveryStatus
+      error_code?: string | null
+      /** The number can't receive messages (failed only). */
+      unreachable?: boolean
+    }
+  | {
+      type: "reply"
+      /** E.164 phone number of the sender. */
+      from: string
+      /** A quick-reply button's payload. */
+      payload?: string | null
+      text?: string | null
+    }
+  | {
+      type: "account"
+      /** Sending must stop (e.g. template paused or quality rating dropped). */
+      halted: boolean
+      reason?: string | null
+    }
 
 export interface IntegrationProviderDTO extends IntegrationProviderDefinition {
   /** The provider id from medusa-config (`providers: [{ resolve, id }]`). */

@@ -48,6 +48,15 @@ module.exports = defineConfig({
             id: 'test-integration',
           },
           {
+            resolve: path.join(__dirname, 'providers', 'test-messaging'),
+            id: 'test-messaging',
+          },
+          {
+            resolve: '@mercurjs/integration-happilee',
+            id: 'happilee',
+            options: { base_url: 'http://127.0.0.1:1', timeout_ms: 3000 },
+          },
+          {
             resolve: '@mercurjs/integration-gofrugal',
             id: 'gofrugal',
             options: { timeout_ms: 3000 },

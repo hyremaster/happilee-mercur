@@ -25,6 +25,8 @@ const RefillDispatch = model
     next_attempt_at: model.dateTime().nullable(),
     last_error: model.text().nullable(),
     sent_at: model.dateTime().nullable(),
+    /** When the delivery status was last read from the messaging provider. */
+    status_checked_at: model.dateTime().nullable(),
     reply: model.text().nullable(),
     replied_at: model.dateTime().nullable(),
     staff_status: model.text().nullable(),

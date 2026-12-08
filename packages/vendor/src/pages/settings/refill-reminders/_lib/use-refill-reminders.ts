@@ -19,6 +19,10 @@ export type RefillConfig = {
   send_window_start_min: number;
   send_window_end_min: number;
   daily_send_cap: number;
+  messaging_provider_id: string | null;
+  template_name: string | null;
+  template_language: string;
+  halted_reason: string | null;
 };
 
 export type RefillRun = {
@@ -54,6 +58,7 @@ export type RefillReminder = {
   due_on: string;
   status: string;
   cancel_reason: string | null;
+  sent_at: string | null;
   items: { item_names: string[]; last_purchased_on: string; cycle_days: number; confidence: string; next_due_on: string }[];
 };
 
@@ -79,7 +84,7 @@ export const useRefillConfig = () =>
 
 export const useUpdateRefillConfig = () =>
   useMutation({
-    mutationFn: async (body: Partial<Omit<RefillConfig, "id">>) =>
+    mutationFn: async (body: Partial<Omit<RefillConfig, "id" | "halted_reason">> & { halted_reason?: null }) =>
       ((await fetchQuery("/vendor/refill-reminders/config", { method: "POST", body })) as { config: RefillConfig })
         .config,
     onSuccess: refresh,

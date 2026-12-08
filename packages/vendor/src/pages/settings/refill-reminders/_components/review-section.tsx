@@ -162,9 +162,23 @@ export const ReviewSection = () => {
                   </div>
                 </Table.Cell>
                 <Table.Cell>
-                  <StatusBadge color={statusColor(reminder.status)}>
-                    {t(`refillReminders.review.status.${reminder.status}`, reminder.status)}
-                  </StatusBadge>
+                  <div className="flex flex-col items-start gap-y-1 py-1">
+                    <StatusBadge color={statusColor(reminder.status)}>
+                      {t(`refillReminders.review.status.${reminder.status}`, reminder.status)}
+                    </StatusBadge>
+                    {reminder.sent_at && (
+                      <Text size="xsmall" leading="compact" className="text-ui-fg-muted">
+                        {t("refillReminders.review.sentAt", {
+                          when: new Date(reminder.sent_at).toLocaleString("en-IN", {
+                            day: "numeric",
+                            month: "short",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          }),
+                        })}
+                      </Text>
+                    )}
+                  </div>
                 </Table.Cell>
                 <Table.Cell className="text-right">
                   {OPEN.includes(reminder.status) && (

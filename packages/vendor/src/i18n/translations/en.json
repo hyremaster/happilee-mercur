@@ -4161,7 +4161,8 @@
       "cancel": "Cancel reminder",
       "cancelTitle": "Cancel this reminder?",
       "cancelDescription": "{{name}} won't get this reminder.",
-      "cancelled": "Reminder cancelled"
+      "cancelled": "Reminder cancelled",
+      "sentAt": "Sent {{when}}"
     },
     "settings": {
       "header": "Settings",
@@ -4179,8 +4180,16 @@
         "lookback_days": "Bills to look back over (days)",
         "daily_send_cap": "Most reminders per day",
         "window_start": "Send from",
-        "window_end": "Send until"
+        "window_end": "Send until",
+        "messaging_provider": "Send reminders through",
+        "template": "Template ID"
       },
+      "halted": "Sending stopped: {{reason}}. Fix it in your messaging account, then resume.",
+      "resume": "Resume sending",
+      "resumed": "Sending resumed",
+      "noMessaging": "Not set",
+      "connectMessaging": "Connect Happilee WhatsApp under Integrations to send reminders.",
+      "templateHint": "The approved template's ID from your messaging account. Its placeholders must be named customer_name, store_name, last_purchase_date and refill_due_date, and it must never name a medicine.",
       "wholeNumbers": "Use whole numbers.",
       "saved": "Settings saved"
     },

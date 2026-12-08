@@ -24,6 +24,7 @@ export const REFILL_CONFIG_DEFAULTS: ConfigSettings = {
   daily_send_cap: 200,
   excluded_attributes: { prefix: ["CR", "RR"] },
   excluded_location_ids: [],
+  messaging_provider_id: null,
   template_name: null,
   template_language: "en",
   halted_reason: null,

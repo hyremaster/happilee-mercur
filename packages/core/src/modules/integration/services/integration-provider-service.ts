@@ -52,6 +52,9 @@ export default class IntegrationProviderService {
     if (typeof provider.listSales === "function") {
       capabilities.push(IntegrationCapability.SALES)
     }
+    if (typeof provider.sendTemplate === "function") {
+      capabilities.push(IntegrationCapability.MESSAGING)
+    }
     return capabilities
   }
 

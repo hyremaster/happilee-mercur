@@ -25,8 +25,11 @@ export const VendorUpdateRefillReminderConfig = z
     daily_send_cap: z.number().int().min(1).max(100000).optional(),
     excluded_attributes: z.record(z.array(z.string().max(100)).max(100)).optional(),
     excluded_location_ids: z.array(z.string().max(100)).max(500).optional(),
+    messaging_provider_id: z.string().trim().min(1).max(100).nullable().optional(),
     template_name: z.string().trim().max(200).nullable().optional(),
     template_language: z.string().trim().min(2).max(10).optional(),
+    /** Only null: resume sending after a halt, once the problem is fixed. */
+    halted_reason: z.null().optional(),
   })
   .strict()
 
