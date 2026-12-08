@@ -264,6 +264,18 @@ async function compute(
   result.cancelled = cancellations.length
   result.converted = conversions.length
 
+  // A reminder staff cancelled stays cancelled for that purchase: its items
+  // come back only once the customer has bought them again.
+  const staffCancelled = new Set(
+    (
+      (await refill.listRefillDispatches(
+        { seller_id: input.seller_id, status: RefillDispatchStatus.CANCELLED, cancel_reason: "staff" },
+        { take: null }
+      )) as unknown as DispatchRow[]
+    ).flatMap((d) => (d.items ?? []).map((item) => `${item.schedule_id}\u0000${item.last_purchased_on}`))
+  )
+  const cancelledByStaff = (s: ScheduleRow) => staffCancelled.has(`${s.id}\u0000${s.last_purchased_on}`)
+
   // 3-6. Reminders due now, one per phone.
   const preferences = new Map(
     (await refill.listCustomerReminderPreferences({ seller_id: input.seller_id }, { take: null })).map((p) => [
@@ -303,7 +315,9 @@ async function compute(
                 ? "cooldown"
                 : openPhones.has(phone)
                   ? "open_reminder"
-                  : null
+                  : due.every(cancelledByStaff)
+                    ? "cancelled_by_staff"
+                    : null
     if (reason) {
       result.skipped_by_reason[reason] = (result.skipped_by_reason[reason] ?? 0) + 1
       skipUpdates.push(...due.map((s) => ({ id: s.id, last_skip_reason: reason })))
@@ -311,7 +325,7 @@ async function compute(
     }
 
     const included = phoneSchedules
-      .filter((s) => s.next_due_on <= includeBy)
+      .filter((s) => s.next_due_on <= includeBy && !cancelledByStaff(s))
       .sort((a, b) => a.next_due_on.localeCompare(b.next_due_on))
     const latest = [...included].sort((a, b) => b.last_purchased_on.localeCompare(a.last_purchased_on))[0]
     const phoneNames = [...(names.get(phone)?.values() ?? [])]

@@ -14,7 +14,7 @@ import type {
 export type HappileeProviderOptions = {
   /** Happilee open API base URL, e.g. https://api.example.com. Default: HAPPILEE_API_URL. */
   base_url?: string
-  /** Request timeout in ms (default 15000). */
+  /** Request timeout in ms (default 30000). */
   timeout_ms?: number
   /** Country code of the numbers sent to, digits only (default "91"). */
   default_country_code?: string
@@ -45,6 +45,12 @@ const TRY_AGAIN = /retry|try again/i
 const failure = (message: string, flags: Partial<MessagingSendFailure>): MessagingSendFailure =>
   Object.assign(new Error(message), flags) as MessagingSendFailure
 
+/** Network errors raised before the request left this server: safe to retry. */
+const NOT_CONNECTED = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_CONNECT_TIMEOUT"])
+
+/** A request that got no HTTP answer. `reached`: Happilee may have acted on it. */
+type RequestFailure = Error & { reached: boolean }
+
 /**
  * Happilee's own WhatsApp platform (D-054), through the Happilee open API:
  * `sendTemplateMessage` with the store's project API key. Sends pre-approved
@@ -59,7 +65,7 @@ export class HappileeIntegrationProvider implements IIntegrationProvider {
   constructor(_container: Record<string, unknown>, options: HappileeProviderOptions = {}) {
     this.options_ = {
       base_url: (options.base_url ?? process.env.HAPPILEE_API_URL ?? "").replace(/\/+$/, ""),
-      timeout_ms: options.timeout_ms ?? 15000,
+      timeout_ms: options.timeout_ms ?? 30000,
       default_country_code: (options.default_country_code ?? "91").replace(/\D/g, ""),
     }
   }
@@ -118,7 +124,12 @@ export class HappileeIntegrationProvider implements IIntegrationProvider {
         template_params: params,
       }))
     } catch (e) {
-      throw failure((e as Error).message, { retryable: true })
+      const error = e as RequestFailure
+      // No answer after the request went out: Happilee may already have sent
+      // the message, and it can't spot a resend, so don't retry.
+      throw error.reached
+        ? failure(`${error.message} The message may have been sent.`, { unknown_outcome: true })
+        : failure(error.message, { retryable: true })
     }
 
     const response = (body ?? {}) as HappileeResponse
@@ -212,10 +223,13 @@ export class HappileeIntegrationProvider implements IIntegrationProvider {
       }
       return { status: response.status, body }
     } catch (e) {
-      if ((e as Error).name === "AbortError") {
-        throw new Error("Happilee didn't answer in time.")
+      const error = e as Error & { cause?: { code?: string; message?: string } }
+      if (error.name === "AbortError") {
+        throw Object.assign(new Error("Happilee didn't answer in time."), { reached: true }) as RequestFailure
       }
-      throw new Error("Couldn't reach Happilee.")
+      // fetch refuses some ports outright ("bad port"): nothing was sent.
+      const reached = !NOT_CONNECTED.has(error.cause?.code ?? "") && error.cause?.message !== "bad port"
+      throw Object.assign(new Error("Couldn't reach Happilee."), { reached }) as RequestFailure
     } finally {
       clearTimeout(timer)
     }
