@@ -3,6 +3,7 @@ import {
   ContainerRegistrationKeys,
   Modules,
   ProductStatus,
+  QueryContext,
 } from "@medusajs/framework/utils"
 import {
   MercurModules,
@@ -56,6 +57,10 @@ type HydratedProduct = {
   created_at?: Date | string
   variants?: {
     id: string
+    calculated_price?: {
+      calculated_amount?: number | string | null
+      original_amount?: number | string | null
+    } | null
     prices?: { amount?: number | string | null; currency_code?: string | null }[]
     [key: string]: unknown
   }[]
@@ -78,8 +83,19 @@ function toTimestampMs(value: Date | string | null | undefined): number | null {
 }
 
 function lowestVariantPrice(product: HydratedProduct): number {
+  let minCalc = Number.POSITIVE_INFINITY
   let min = Number.POSITIVE_INFINITY
   for (const variant of product.variants ?? []) {
+    const calcAmt = Number(variant.calculated_price?.calculated_amount)
+    if (
+      variant.calculated_price?.calculated_amount !== undefined &&
+      variant.calculated_price?.calculated_amount !== null &&
+      Number.isFinite(calcAmt) &&
+      calcAmt >= 0 &&
+      calcAmt < minCalc
+    ) {
+      minCalc = calcAmt
+    }
     for (const p of variant.prices ?? []) {
       const amt = Number(p.amount)
       if (Number.isFinite(amt) && amt >= 0 && amt < min) {
@@ -87,12 +103,26 @@ function lowestVariantPrice(product: HydratedProduct): number {
       }
     }
   }
-  return min
+  return Number.isFinite(minCalc) ? minCalc : min
 }
 
 function maxDiscountRatio(product: HydratedProduct): number {
   let best = 0
   for (const variant of product.variants ?? []) {
+    const calc = variant.calculated_price
+    if (calc) {
+      const orig = Number(calc.original_amount)
+      const selling = Number(calc.calculated_amount)
+      if (
+        Number.isFinite(orig) &&
+        Number.isFinite(selling) &&
+        orig > 0 &&
+        selling >= 0 &&
+        orig > selling
+      ) {
+        best = Math.max(best, (orig - selling) / orig)
+      }
+    }
     const amounts = (variant.prices ?? [])
       .map((p) => Number(p.amount))
       .filter((n) => Number.isFinite(n) && n > 0)
@@ -191,6 +221,7 @@ async function hydrateProductBatch(
       "options.values.*",
       "variants.*",
       "variants.prices.*",
+      "variants.calculated_price.*",
       "variants.options.*",
       "variants.variant_availability.is_available",
       "variants.variant_availability.unavailable_until",
@@ -208,6 +239,11 @@ async function hydrateProductBatch(
     filters: {
       id: productIds,
       status: ProductStatus.PUBLISHED,
+    },
+    context: {
+      variants: {
+        calculated_price: QueryContext({ currency_code: "inr" }),
+      },
     },
   })
 
