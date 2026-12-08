@@ -23,9 +23,9 @@ const IST_OFFSET_MS = 330 * 60 * 1000
 
 /**
  * Placeholder names the store's reminder template must use (D-057: name,
- * store or branch, last purchase date; never a medicine).
+ * store or branch, last purchase date, refill due date; never a medicine).
  */
-export const REFILL_TEMPLATE_PARAMS = ["customer_name", "store_name", "last_purchase_date"] as const
+export const REFILL_TEMPLATE_PARAMS = ["customer_name", "store_name", "last_purchase_date", "refill_due_date"] as const
 
 export type RefillSendSkip =
   | "send_disabled"
@@ -91,6 +91,7 @@ type DispatchRow = {
   phone_e164: string
   greeting_name: string
   location_external_id: string | null
+  due_on: string
   schedule_ids: string[]
   items: { schedule_id: string; last_purchased_on: string }[]
   attempts: number
@@ -250,6 +251,7 @@ async function dispatch(container: MedusaContainer, input: { seller_id: string; 
             value: (dispatchRow.location_external_id && branchNames.get(dispatchRow.location_external_id)) || storeName,
           },
           { name: "last_purchase_date", value: lastPurchase ? displayDate(lastPurchase) : "" },
+          { name: "refill_due_date", value: displayDate(dispatchRow.due_on) },
         ],
         contact_name: dispatchRow.greeting_name,
         buttons: [

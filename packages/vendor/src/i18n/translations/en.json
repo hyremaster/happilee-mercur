@@ -4188,7 +4188,7 @@
       "resumed": "Sending resumed",
       "noMessaging": "Not set",
       "connectMessaging": "Connect Happilee WhatsApp under Integrations to send reminders.",
-      "templateHint": "The approved template's ID from your messaging account. Its placeholders must be named customer_name, store_name and last_purchase_date, and it must never name a medicine.",
+      "templateHint": "The approved template's ID from your messaging account. Its placeholders must be named customer_name, store_name, last_purchase_date and refill_due_date, and it must never name a medicine.",
       "wholeNumbers": "Use whole numbers.",
       "saved": "Settings saved"
     },
