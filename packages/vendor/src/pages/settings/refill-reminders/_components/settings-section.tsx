@@ -1,4 +1,4 @@
-import { Button, Container, Heading, Input, Label, Switch, Text, toast } from "@medusajs/ui";
+import { Alert, Button, Container, Heading, Input, Label, Select, Switch, Text, toast } from "@medusajs/ui";
 import { IntegrationCapability } from "@mercurjs/types";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,9 +26,13 @@ const NUMBER_FIELDS: NumberField[] = [
   "daily_send_cap",
 ];
 
+const NO_PROVIDER = "__none__";
+
 type FormState = {
   is_enabled: boolean;
   dry_run: boolean;
+  messaging_provider_id: string;
+  template_name: string;
   numbers: Record<NumberField, string>;
   window_start: string;
   window_end: string;
@@ -37,6 +41,8 @@ type FormState = {
 const toForm = (config: RefillConfig): FormState => ({
   is_enabled: config.is_enabled,
   dry_run: config.dry_run,
+  messaging_provider_id: config.messaging_provider_id ?? NO_PROVIDER,
+  template_name: config.template_name ?? "",
   numbers: Object.fromEntries(NUMBER_FIELDS.map((f) => [f, String(config[f])])) as Record<NumberField, string>,
   window_start: toTime(config.send_window_start_min),
   window_end: toTime(config.send_window_end_min),
@@ -51,6 +57,9 @@ export const SettingsSection = () => {
   const provider = integrations.find(
     (entry) => entry.connection && entry.provider.capabilities.includes(IntegrationCapability.CATALOG)
   )?.provider;
+  const messagingProviders = integrations
+    .filter((entry) => entry.connection && entry.provider.capabilities.includes(IntegrationCapability.MESSAGING))
+    .map((entry) => entry.provider);
   const [form, setForm] = useState<FormState | null>(null);
 
   useEffect(() => {
@@ -79,6 +88,8 @@ export const SettingsSection = () => {
         dry_run: form.dry_run,
         send_window_start_min: fromTime(form.window_start),
         send_window_end_min: fromTime(form.window_end),
+        messaging_provider_id: form.messaging_provider_id === NO_PROVIDER ? null : form.messaging_provider_id,
+        template_name: form.template_name.trim() || null,
         ...(config.provider_id || !provider ? {} : { provider_id: provider.id }),
       },
       {
@@ -114,11 +125,77 @@ export const SettingsSection = () => {
           {t("refillReminders.settings.hint")}
         </Text>
       </div>
+      {config.halted_reason && (
+        <div className="px-6 py-4">
+          <Alert variant="error" className="flex flex-col gap-y-2">
+            <Text size="small" weight="plus">
+              {t("refillReminders.settings.halted", { reason: config.halted_reason })}
+            </Text>
+            <div>
+              <Button
+                size="small"
+                variant="secondary"
+                isLoading={update.isPending}
+                onClick={() =>
+                  update.mutate(
+                    { halted_reason: null },
+                    {
+                      onSuccess: () => toast.success(t("refillReminders.settings.resumed")),
+                      onError: (e: Error) => toast.error(e.message),
+                    }
+                  )
+                }
+              >
+                {t("refillReminders.settings.resume")}
+              </Button>
+            </div>
+          </Alert>
+        </div>
+      )}
       <div className="flex flex-col gap-y-4 px-6 py-4">
         {toggle("is_enabled", t("refillReminders.settings.enabled"), t("refillReminders.settings.enabledHint"))}
         {toggle("dry_run", t("refillReminders.settings.dryRun"), t("refillReminders.settings.dryRunHint"))}
       </div>
       <div className="grid grid-cols-1 gap-4 px-6 py-4 md:grid-cols-2">
+        <div className="flex flex-col gap-y-1">
+          <Label size="small">{t("refillReminders.settings.fields.messaging_provider")}</Label>
+          <Select
+            size="small"
+            value={form.messaging_provider_id}
+            onValueChange={(v) => setForm({ ...form, messaging_provider_id: v })}
+          >
+            <Select.Trigger data-testid="refill-messaging-provider">
+              <Select.Value />
+            </Select.Trigger>
+            <Select.Content>
+              <Select.Item value={NO_PROVIDER}>{t("refillReminders.settings.noMessaging")}</Select.Item>
+              {messagingProviders.map((p) => (
+                <Select.Item key={p.id} value={p.id}>
+                  {p.title}
+                </Select.Item>
+              ))}
+            </Select.Content>
+          </Select>
+          {!messagingProviders.length && (
+            <Text size="xsmall" className="text-ui-fg-subtle">
+              {t("refillReminders.settings.connectMessaging")}
+            </Text>
+          )}
+        </div>
+        <div className="flex flex-col gap-y-1">
+          <Label htmlFor="refill-template" size="small">
+            {t("refillReminders.settings.fields.template")}
+          </Label>
+          <Input
+            id="refill-template"
+            size="small"
+            value={form.template_name}
+            onChange={(e) => setForm({ ...form, template_name: e.target.value })}
+          />
+          <Text size="xsmall" className="text-ui-fg-subtle">
+            {t("refillReminders.settings.templateHint")}
+          </Text>
+        </div>
         {NUMBER_FIELDS.map((field) => (
           <div key={field} className="flex flex-col gap-y-1">
             <Label htmlFor={`refill-${field}`} size="small">

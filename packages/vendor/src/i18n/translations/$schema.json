@@ -13932,10 +13932,34 @@
                 },
                 "window_end": {
                   "type": "string"
+                },
+                "messaging_provider": {
+                  "type": "string"
+                },
+                "template": {
+                  "type": "string"
                 }
               },
-              "required": ["lead_days", "consolidation_days", "cooldown_days", "min_cycle_days", "max_cycle_days", "lookback_days", "daily_send_cap", "window_start", "window_end"],
+              "required": ["lead_days", "consolidation_days", "cooldown_days", "min_cycle_days", "max_cycle_days", "lookback_days", "daily_send_cap", "window_start", "window_end", "messaging_provider", "template"],
               "additionalProperties": false
+            },
+            "halted": {
+              "type": "string"
+            },
+            "resume": {
+              "type": "string"
+            },
+            "resumed": {
+              "type": "string"
+            },
+            "noMessaging": {
+              "type": "string"
+            },
+            "connectMessaging": {
+              "type": "string"
+            },
+            "templateHint": {
+              "type": "string"
             },
             "wholeNumbers": {
               "type": "string"
@@ -13944,7 +13968,7 @@
               "type": "string"
             }
           },
-          "required": ["header", "hint", "enabled", "enabledHint", "dryRun", "dryRunHint", "fields", "wholeNumbers", "saved"],
+          "required": ["header", "hint", "enabled", "enabledHint", "dryRun", "dryRunHint", "fields", "halted", "resume", "resumed", "noMessaging", "connectMessaging", "templateHint", "wholeNumbers", "saved"],
           "additionalProperties": false
         },
         "domain": {

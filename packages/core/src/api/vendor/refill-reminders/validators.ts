@@ -28,6 +28,8 @@ export const VendorUpdateRefillReminderConfig = z
     messaging_provider_id: z.string().trim().min(1).max(100).nullable().optional(),
     template_name: z.string().trim().max(200).nullable().optional(),
     template_language: z.string().trim().min(2).max(10).optional(),
+    /** Only null: resume sending after a halt, once the problem is fixed. */
+    halted_reason: z.null().optional(),
   })
   .strict()
 

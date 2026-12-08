@@ -21,6 +21,12 @@ const MAX_ATTEMPTS = 3
 const STUCK_MS = 30 * 60 * 1000
 const IST_OFFSET_MS = 330 * 60 * 1000
 
+/**
+ * Placeholder names the store's reminder template must use (D-057: name,
+ * store or branch, last purchase date; never a medicine).
+ */
+export const REFILL_TEMPLATE_PARAMS = ["customer_name", "store_name", "last_purchase_date"] as const
+
 export type RefillSendSkip =
   | "send_disabled"
   | "disabled"
@@ -41,6 +47,8 @@ export type RefillDispatchResult = {
   recovered: number
   /** Pending reminders held back by REFILL_REMINDER_ALLOWED_PHONES. */
   not_allowed: number
+  /** Sending stopped for the store on an account problem (see config.halted_reason). */
+  halted?: boolean
 }
 
 /** Sending is off in every environment unless switched on (D-056). */
@@ -203,7 +211,9 @@ async function dispatch(container: MedusaContainer, input: { seller_id: string; 
   })
   const storeName = (sellers[0] as { name?: string } | undefined)?.name ?? ""
 
+  const handled = new Set<string>()
   for (const dispatchRow of claimed) {
+    handled.add(dispatchRow.id)
     const attempts = dispatchRow.attempts + 1
     const preference = preferences.get(dispatchRow.phone_e164)
     if (preference?.status === RefillPreferenceStatus.OPTED_OUT || preference?.is_unreachable) {
@@ -233,11 +243,15 @@ async function dispatch(container: MedusaContainer, input: { seller_id: string; 
         template: config.template_name,
         language: config.template_language,
         // D-057: name, store/branch and last purchase date only; never a medicine.
-        body_params: [
-          dispatchRow.greeting_name,
-          (dispatchRow.location_external_id && branchNames.get(dispatchRow.location_external_id)) || storeName,
-          lastPurchase ? displayDate(lastPurchase) : "",
+        params: [
+          { name: "customer_name", value: dispatchRow.greeting_name },
+          {
+            name: "store_name",
+            value: (dispatchRow.location_external_id && branchNames.get(dispatchRow.location_external_id)) || storeName,
+          },
+          { name: "last_purchase_date", value: lastPurchase ? displayDate(lastPurchase) : "" },
         ],
+        contact_name: dispatchRow.greeting_name,
         buttons: [
           { id: "refill", payload: `REFILL:${dispatchRow.id}` },
           { id: "later", payload: `LATER:${dispatchRow.id}` },
@@ -274,6 +288,19 @@ async function dispatch(container: MedusaContainer, input: { seller_id: string; 
     } catch (e) {
       const failure = e as MessagingSendFailure
       const message = (failure.message || "The message could not be sent.").slice(0, 500)
+      if (failure.halt) {
+        // The account can't send (template, credit, access): stop for this store
+        // and leave this reminder for when someone has fixed it.
+        await refill.updateRefillDispatches({
+          id: dispatchRow.id,
+          status: RefillDispatchStatus.PENDING,
+          attempts: dispatchRow.attempts,
+          last_error: message,
+        })
+        await refill.updateRefillReminderConfigs({ id: config.id as string, halted_reason: message })
+        result.halted = true
+        break
+      }
       if (failure.retryable && attempts < MAX_ATTEMPTS) {
         await refill.updateRefillDispatches({
           id: dispatchRow.id,
@@ -303,6 +330,12 @@ async function dispatch(container: MedusaContainer, input: { seller_id: string; 
       }
       result.failed++
     }
+  }
+  const untouched = claimed.filter((d) => !handled.has(d.id))
+  if (untouched.length) {
+    await refill.updateRefillDispatches(
+      untouched.map((d) => ({ id: d.id, status: RefillDispatchStatus.PENDING, attempts: d.attempts }))
+    )
   }
   return result
 }

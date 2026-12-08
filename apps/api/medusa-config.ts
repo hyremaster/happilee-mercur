@@ -129,6 +129,11 @@ module.exports = withMercur({
             resolve: '@mercurjs/integration-gofrugal',
             id: 'gofrugal',
           },
+          {
+            // WhatsApp messaging through the Happilee open API (base URL: HAPPILEE_API_URL).
+            resolve: '@mercurjs/integration-happilee',
+            id: 'happilee',
+          },
         ],
       },
     },

@@ -10,6 +10,7 @@
     "@medusajs/medusa": "^2.13.4",
     "@mercurjs/core": "*",
     "@mercurjs/integration-gofrugal": "*",
+    "@mercurjs/integration-happilee": "*",
     "jsonwebtoken": "^9.0.2",
     "scrypt-kdf": "^2.0.1",
     "@medusajs/draft-order": "^2.13.4",
