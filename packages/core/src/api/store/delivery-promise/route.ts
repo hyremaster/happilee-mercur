@@ -1,6 +1,8 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
+import { MercurModules } from "@mercurjs/types"
 
+import { DeliverySlotModuleService } from "../../../modules/delivery-slot"
 import {
   CustomerLocation,
   findServingBranches,
@@ -37,6 +39,36 @@ function parseVariantIds(query: Record<string, unknown>): string[] {
         .filter((v) => v.length > 0)
     ),
   ]
+}
+
+type PublicDeliveryCharge = {
+  base_amount: number
+  free_above_subtotal: number | null
+  slot_type_surcharge: Record<string, number> | null
+  currency_code: string
+}
+
+async function resolvePublicDeliveryCharge(
+  scope: MedusaRequest["scope"],
+  sellerId: string
+): Promise<PublicDeliveryCharge | null> {
+  const slotService = scope.resolve<DeliverySlotModuleService>(
+    MercurModules.DELIVERY_SLOT
+  )
+  const rule = await slotService.getDeliveryChargeRuleBySellerId(sellerId)
+  if (!rule || !rule.is_active) {
+    return null
+  }
+  return {
+    base_amount: Number(rule.base_amount ?? 0),
+    free_above_subtotal:
+      rule.free_above_subtotal === null || rule.free_above_subtotal === undefined
+        ? null
+        : Number(rule.free_above_subtotal),
+    slot_type_surcharge:
+      (rule.slot_type_surcharge as Record<string, number> | null) ?? null,
+    currency_code: "inr",
+  }
 }
 
 /**
@@ -101,10 +133,12 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     return
   }
 
-  const candidateBranches =
+  const [candidateBranches, deliveryCharge] = await Promise.all([
     serving.branches.length > 0
-      ? serving.branches
-      : await listSellerBranchIds(req.scope, sellerId)
+      ? Promise.resolve(serving.branches)
+      : listSellerBranchIds(req.scope, sellerId),
+    resolvePublicDeliveryCharge(req.scope, sellerId),
+  ])
 
   if (!variantIds.length) {
     const primary = candidateBranches[0]
@@ -115,6 +149,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
       deliverable: true,
       location_id: primary ?? null,
       promise: computed.promise,
+      delivery_charge: deliveryCharge,
       cache_hit: computed.cache_hit,
       promises: {},
     })
@@ -188,6 +223,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
 
   res.json({
     deliverable: true,
+    delivery_charge: deliveryCharge,
     cache_hit: allCacheHit,
     promises,
   })

@@ -570,7 +570,9 @@ export type Routes = {
                     $slug: typeof import("../../src/api/store/sellers/[id]/pages/[slug]/route");
                 };
                 paymentProviders: typeof import("../../src/api/store/sellers/[id]/payment-providers/route");
-                products: typeof import("../../src/api/store/sellers/[id]/products/route");
+                products: typeof import("../../src/api/store/sellers/[id]/products/route") & {
+                    $handle: typeof import("../../src/api/store/sellers/[id]/products/[handle]/route");
+                };
                 serviceability: typeof import("../../src/api/store/sellers/[id]/serviceability/route") & {
                     notify: typeof import("../../src/api/store/sellers/[id]/serviceability/notify/route");
                 };

@@ -20,6 +20,11 @@ import {
   listAttributesForSeller,
 } from "../../../../../workflows/storefront-nav"
 import {
+  normalizeProductAttributes,
+  RawAttributeValueRow,
+  resolvePdpContent,
+} from "./pdp-content"
+import {
   filterAndSortProductCandidates,
   parsePriceBound,
   parseStoreProductSort,
@@ -319,12 +324,15 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     ...(rawRegionId ? { region_id: rawRegionId } : {}),
   })
 
+  const isHandleLookup = typeof handle === "string" && handle.trim().length > 0
   const productFields = [
     "id",
     "title",
+    "subtitle",
     "description",
     "handle",
     "status",
+    "origin_country",
     "thumbnail",
     "images.*",
     "options.*",
@@ -340,6 +348,25 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     "brand.handle",
     "brand.logo_url",
     "brand.is_active",
+    "categories.id",
+    "categories.name",
+    "categories.handle",
+    "categories.parent_category_id",
+    "categories.parent_category.id",
+    "categories.parent_category.name",
+    "categories.parent_category.handle",
+    "tags.id",
+    "tags.value",
+    ...(isHandleLookup
+      ? [
+          "attribute_values.id",
+          "attribute_values.value",
+          "attribute_values.attribute.id",
+          "attribute_values.attribute.name",
+          "attribute_values.attribute.handle",
+          "attribute_values.attribute.is_filterable",
+        ]
+      : []),
     "metadata",
     "collection_id",
     "type_id",
@@ -432,8 +459,12 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
   // Only the rules that apply: metadata also holds sync and store internals.
   // Hide inactive brands from storefront product payloads.
   for (const product of products as {
+    subtitle?: string | null
     metadata?: Record<string, unknown> | null
+    attribute_values?: RawAttributeValueRow[] | null
     sale_rules?: unknown
+    attributes?: unknown
+    pdp_content?: unknown
     brand?: {
       id: string
       name: string
@@ -442,6 +473,15 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
       is_active?: boolean
     } | null
   }[]) {
+    if (isHandleLookup) {
+      const attrs = normalizeProductAttributes(product.attribute_values)
+      product.attributes = attrs
+      product.pdp_content = resolvePdpContent(product.metadata, {
+        subtitle: product.subtitle,
+        attributes: attrs,
+      })
+      delete product.attribute_values
+    }
     product.sale_rules = resolveSaleRules(product.metadata).effective
     delete product.metadata
     if (product.brand && product.brand.is_active === false) {
