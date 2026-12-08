@@ -28,6 +28,7 @@ import {
   IntegrationSyncTrigger,
   IntegrationTestResult,
   IntegrationValues,
+  MessagingDeliveryStatus,
   MessagingEvent,
   MessagingSendFailure,
   MessagingSendResult,
@@ -409,6 +410,19 @@ class IntegrationModuleService extends MedusaService({
       failure.halt = !!cause.halt
       throw failure
     }
+  }
+
+  /** A sent message's delivery status, or null when the provider can't say. */
+  async getMessagingStatus(
+    providerId: string,
+    input: IntegrationConnectionInput,
+    messageId: string
+  ): Promise<MessagingDeliveryStatus | null> {
+    const provider = this.providerService_.retrieve(providerId)
+    if (typeof provider.getMessageStatus !== "function") {
+      return null
+    }
+    return this.callProvider(() => provider.getMessageStatus!(input, messageId))
   }
 
   /** Read a messaging provider's callback; throws when it isn't genuine. */

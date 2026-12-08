@@ -1,6 +1,6 @@
 import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
-import { MercurModules } from "@mercurjs/types"
+import { MercurModules, RefillDispatchStatus } from "@mercurjs/types"
 
 import type RefillReminderModuleService from "../../../../modules/refill-reminder/service"
 import {
@@ -25,6 +25,14 @@ export const GET = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) 
   const filters: Record<string, unknown> = { seller_id: sellerId }
   if (status === "open") {
     filters.status = OPEN_DISPATCH_STATUSES
+  } else if (status === "sent") {
+    // Sent history: everything that went out, whatever happened next.
+    filters.status = [
+      RefillDispatchStatus.SENT,
+      RefillDispatchStatus.DELIVERED,
+      RefillDispatchStatus.READ,
+      RefillDispatchStatus.FAILED,
+    ]
   } else if (status !== "all") {
     filters.status = status
   }
@@ -34,7 +42,10 @@ export const GET = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) 
 
   const rows = await req.scope
     .resolve<RefillReminderModuleService>(MercurModules.REFILL_REMINDER)
-    .listRefillDispatches(filters, { order: { due_on: "ASC", created_at: "ASC" }, take: null })
+    .listRefillDispatches(filters, {
+      order: status === "sent" ? { sent_at: "DESC" } : { due_on: "ASC", created_at: "ASC" },
+      take: null,
+    })
   const config = await retrieveRefillConfig(req.scope, sellerId)
   const names = await locationNamesOf(req.scope, sellerId, config.provider_id)
 

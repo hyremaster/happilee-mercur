@@ -11,6 +11,7 @@ import {
   IntegrationSalesRequest,
   IntegrationTestResult,
   IntegrationValues,
+  MessagingDeliveryStatus,
   MessagingEvent,
   MessagingSendResult,
   MessagingTemplateMessage,
@@ -129,6 +130,15 @@ export interface IIntegrationProvider {
     input: IntegrationConnectionInput,
     message: MessagingTemplateMessage
   ): Promise<MessagingSendResult>
+
+  /**
+   * Optional: a sent message's delivery status by the provider's message id.
+   * `null` when the provider doesn't know it (yet).
+   */
+  getMessageStatus?(
+    input: IntegrationConnectionInput,
+    messageId: string
+  ): Promise<MessagingDeliveryStatus | null>
 
   /**
    * Optional: read a callback the provider sent us (delivery statuses,

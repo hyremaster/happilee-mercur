@@ -5,6 +5,7 @@ import type {
   IntegrationConnectionInput,
   IntegrationProviderDefinition,
   IntegrationTestResult,
+  MessagingDeliveryStatus,
   MessagingSendFailure,
   MessagingSendResult,
   MessagingTemplateMessage,
@@ -24,6 +25,14 @@ type HappileeResponse = {
   message?: string
   message_uid?: string
   status?: string
+  data?: { messageId?: string; status?: string | null }
+}
+
+const STATUSES: Record<string, MessagingDeliveryStatus> = {
+  sent: "sent",
+  delivered: "delivered",
+  read: "read",
+  failed: "failed",
 }
 
 /** Refusals that are about the account, not the recipient: stop sending until fixed. */
@@ -130,6 +139,22 @@ export class HappileeIntegrationProvider implements IIntegrationProvider {
       throw failure(text === "failed" ? "Happilee couldn't send the message." : text, { retryable: true })
     }
     throw failure(text, {})
+  }
+
+  /**
+   * `checkMessageStatus` by WhatsApp message id. Not found or no status yet:
+   * null. Any other refusal throws, so the caller checks again later.
+   */
+  async getMessageStatus(input: IntegrationConnectionInput, messageId: string): Promise<MessagingDeliveryStatus | null> {
+    const { status, body } = await this.request("POST", "/api/v1/checkMessageStatus", input, { messageId })
+    if (status === 404) {
+      return null
+    }
+    const response = (body ?? {}) as HappileeResponse
+    if (status !== 200 || response.error !== false) {
+      throw new Error(this.messageOf(body) ?? `Happilee returned ${status}.`)
+    }
+    return STATUSES[String(response.data?.status ?? "").trim().toLowerCase()] ?? null
   }
 
   /** `+919000000000` -> `{ country_code: "91", phone_number: "9000000000" }`. */
