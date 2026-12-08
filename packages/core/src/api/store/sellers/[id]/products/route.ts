@@ -4,6 +4,7 @@ import {
   MedusaError,
   Modules,
   ProductStatus,
+  QueryContext,
 } from "@medusajs/framework/utils"
 import { MercurModules, SellerStatus } from "@mercurjs/types"
 
@@ -18,6 +19,12 @@ import {
   expandSellerCategoryIds,
   listAttributesForSeller,
 } from "../../../../../workflows/storefront-nav"
+import {
+  filterAndSortProductCandidates,
+  parsePriceBound,
+  parseStoreProductSort,
+  PricedProductCandidate,
+} from "./sort-and-price"
 import { resolveVariantAvailability } from "./variant-availability"
 
 /** `?x=a` or `?x[]=a&x[]=b` as a list of non-empty ids. */
@@ -58,6 +65,17 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
   const locationId = typeof rawLocation === "string" && rawLocation ? rawLocation : null
   if (locationId && !(await listSellerBranchIds(req.scope, seller_id)).includes(locationId)) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "This branch isn't part of this store.")
+  }
+
+  const rawQuery = req.query as Record<string, unknown>
+  const sort = parseStoreProductSort(rawQuery.sort ?? rawQuery.order)
+  const minPrice = parsePriceBound(rawQuery.min_price, "min_price")
+  const maxPrice = parsePriceBound(rawQuery.max_price, "max_price")
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "min_price cannot be greater than max_price."
+    )
   }
 
   // Resolve product IDs linked to this seller via the product_seller join.
@@ -283,40 +301,124 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
   if (collection_id) filters.collection_id = collection_id
   if (type_id) filters.type_id = type_id
 
-  const { data: products, metadata } = await query.graph({
-    entity: "product",
-    fields: [
-      "id",
-      "title",
-      "description",
-      "handle",
-      "status",
-      "thumbnail",
-      "images.*",
-      "options.*",
-      "options.values.*",
-      "variants.*",
-      "variants.prices.*",
-      "variants.options.*",
-      "variants.variant_availability.is_available",
-      "variants.variant_availability.unavailable_until",
-      "brand.id",
-      "brand.name",
-      "brand.handle",
-      "brand.logo_url",
-      "brand.is_active",
-      "metadata",
-      "collection_id",
-      "type_id",
-      "created_at",
-      "updated_at",
-    ],
-    filters,
-    pagination: {
-      skip: Number(offset),
-      take: Number(limit),
-    },
+  const skip = Math.max(0, Number(offset) || 0)
+  const take = Math.max(1, Math.min(200, Number(limit) || 50))
+  const needsInMemorySortOrPrice =
+    sort !== "default" || minPrice !== undefined || maxPrice !== undefined
+
+  const rawCurrency =
+    typeof rawQuery.currency_code === "string" && rawQuery.currency_code.trim()
+      ? rawQuery.currency_code.trim().toLowerCase()
+      : "inr"
+  const rawRegionId =
+    typeof rawQuery.region_id === "string" && rawQuery.region_id.trim()
+      ? rawQuery.region_id.trim()
+      : undefined
+  const pricingContext = QueryContext({
+    currency_code: rawCurrency,
+    ...(rawRegionId ? { region_id: rawRegionId } : {}),
   })
+
+  const productFields = [
+    "id",
+    "title",
+    "description",
+    "handle",
+    "status",
+    "thumbnail",
+    "images.*",
+    "options.*",
+    "options.values.*",
+    "variants.*",
+    "variants.prices.*",
+    "variants.calculated_price.*",
+    "variants.options.*",
+    "variants.variant_availability.is_available",
+    "variants.variant_availability.unavailable_until",
+    "brand.id",
+    "brand.name",
+    "brand.handle",
+    "brand.logo_url",
+    "brand.is_active",
+    "metadata",
+    "collection_id",
+    "type_id",
+    "created_at",
+    "updated_at",
+  ]
+
+  let products: Record<string, unknown>[]
+  let totalCount: number
+
+  if (needsInMemorySortOrPrice) {
+    const { data: candidates } = await query.graph({
+      entity: "product",
+      fields: [
+        "id",
+        "created_at",
+        "variants.prices.amount",
+        "variants.prices.currency_code",
+        "variants.calculated_price.*",
+      ],
+      filters,
+      context: {
+        variants: {
+          calculated_price: pricingContext,
+        },
+      },
+    })
+
+    const orderedIds = filterAndSortProductCandidates(
+      candidates as PricedProductCandidate[],
+      { sort, minPrice, maxPrice }
+    )
+    totalCount = orderedIds.length
+    const pageIds = orderedIds.slice(skip, skip + take)
+
+    if (!pageIds.length) {
+      return res.json({
+        products: [],
+        count: totalCount,
+        offset: skip,
+        limit: take,
+      })
+    }
+
+    const { data: hydrated } = await query.graph({
+      entity: "product",
+      fields: productFields,
+      filters: { id: pageIds, status: ProductStatus.PUBLISHED },
+      context: {
+        variants: {
+          calculated_price: pricingContext,
+        },
+      },
+    })
+
+    const byId = new Map(
+      (hydrated as Record<string, unknown>[]).map((p) => [String(p.id), p])
+    )
+    products = pageIds
+      .map((id) => byId.get(id))
+      .filter((p): p is Record<string, unknown> => Boolean(p))
+  } else {
+    const { data: pageProducts, metadata } = await query.graph({
+      entity: "product",
+      fields: productFields,
+      filters,
+      context: {
+        variants: {
+          calculated_price: pricingContext,
+        },
+      },
+      pagination: {
+        skip,
+        take,
+      },
+    })
+    products = pageProducts as Record<string, unknown>[]
+    totalCount = metadata?.count ?? products.length
+  }
 
   await applyStoreHandles(req.scope, products)
 
@@ -356,8 +458,8 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
 
   res.json({
     products,
-    count: metadata?.count ?? products.length,
-    offset: Number(offset),
-    limit: Number(limit),
+    count: totalCount,
+    offset: skip,
+    limit: take,
   })
 }

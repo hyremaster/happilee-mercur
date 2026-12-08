@@ -560,6 +560,7 @@ export type Routes = {
         sellers: typeof import("../../src/api/store/sellers/route") & {
             $id: typeof import("../../src/api/store/sellers/[id]/route") & {
                 attributes: typeof import("../../src/api/store/sellers/[id]/attributes/route");
+                branches: typeof import("../../src/api/store/sellers/[id]/branches/route");
                 brands: typeof import("../../src/api/store/sellers/[id]/brands/route") & {
                     $handle: typeof import("../../src/api/store/sellers/[id]/brands/[handle]/route");
                 };
