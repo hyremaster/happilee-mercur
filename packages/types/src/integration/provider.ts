@@ -11,6 +11,9 @@ import {
   IntegrationSalesRequest,
   IntegrationTestResult,
   IntegrationValues,
+  MessagingEvent,
+  MessagingSendResult,
+  MessagingTemplateMessage,
 } from "./common"
 import type { ProductSaleRuleValues } from "../marketplace/sale-rules"
 
@@ -117,6 +120,24 @@ export interface IIntegrationProvider {
   getControlledClass?(item: {
     attributes?: Record<string, unknown> | null
   }): "narcotic_psychiatric" | "scheduled" | null
+
+  /**
+   * Optional (capability `messaging`): send a pre-approved template message.
+   * Throw a `MessagingSendFailure` to say whether a retry may work.
+   */
+  sendTemplate?(
+    input: IntegrationConnectionInput,
+    message: MessagingTemplateMessage
+  ): Promise<MessagingSendResult>
+
+  /**
+   * Optional: read a callback the provider sent us (delivery statuses,
+   * replies, account events). Throw when the request isn't genuine.
+   */
+  parseCallback?(
+    input: IntegrationConnectionInput,
+    request: { headers: Record<string, string | string[] | undefined>; raw_body: string }
+  ): MessagingEvent[]
 
   /** Optional: the fields stores can write category rules on. */
   getCategoryRuleFields?(): { key: string; label: string }[]

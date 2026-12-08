@@ -48,6 +48,10 @@ module.exports = defineConfig({
             id: 'test-integration',
           },
           {
+            resolve: path.join(__dirname, 'providers', 'test-messaging'),
+            id: 'test-messaging',
+          },
+          {
             resolve: '@mercurjs/integration-gofrugal',
             id: 'gofrugal',
             options: { timeout_ms: 3000 },

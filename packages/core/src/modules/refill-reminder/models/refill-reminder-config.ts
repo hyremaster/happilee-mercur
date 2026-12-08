@@ -30,6 +30,8 @@ const RefillReminderConfig = model
     /** Bills to leave out by provider attribute, e.g. `{ prefix: ["CR", "RR"] }`. */
     excluded_attributes: model.json().nullable(),
     excluded_location_ids: model.json().nullable(),
+    /** The messaging integration reminders are sent through (e.g. WhatsApp). */
+    messaging_provider_id: model.text().nullable(),
     template_name: model.text().nullable(),
     template_language: model.text().default("en"),
     /** Set when sending stops itself (e.g. the provider refuses the template). */

@@ -28,6 +28,10 @@ import {
   IntegrationSyncTrigger,
   IntegrationTestResult,
   IntegrationValues,
+  MessagingEvent,
+  MessagingSendFailure,
+  MessagingSendResult,
+  MessagingTemplateMessage,
   ProductSaleRuleValues,
   StoreIntegrationDTO,
   StoreIntegrationListItem,
@@ -375,6 +379,48 @@ class IntegrationModuleService extends MedusaService({
         e instanceof Error ? e.message : "The provider request failed."
       )
     }
+  }
+
+  /**
+   * Send a template message through a messaging provider. A failure keeps the
+   * provider's `retryable` / `unreachable` flags and a message without the
+   * recipient, so callers can retry and log it safely.
+   */
+  async sendMessagingTemplate(
+    providerId: string,
+    input: IntegrationConnectionInput,
+    message: MessagingTemplateMessage
+  ): Promise<MessagingSendResult> {
+    const provider = this.providerService_.retrieve(providerId)
+    if (typeof provider.sendTemplate !== "function") {
+      throw this.unsupported(providerId, "messaging")
+    }
+    try {
+      return await provider.sendTemplate(input, message)
+    } catch (e) {
+      const cause = e as Partial<MessagingSendFailure>
+      const failure = new Error(
+        (typeof cause.message === "string" ? cause.message : "The provider request failed.")
+          .split(message.to)
+          .join("[recipient]")
+      ) as MessagingSendFailure
+      failure.retryable = !!cause.retryable
+      failure.unreachable = !!cause.unreachable
+      throw failure
+    }
+  }
+
+  /** Read a messaging provider's callback; throws when it isn't genuine. */
+  parseMessagingCallback(
+    providerId: string,
+    input: IntegrationConnectionInput,
+    request: { headers: Record<string, string | string[] | undefined>; raw_body: string }
+  ): MessagingEvent[] {
+    const provider = this.providerService_.retrieve(providerId)
+    if (typeof provider.parseCallback !== "function") {
+      throw this.unsupported(providerId, "messaging callbacks")
+    }
+    return provider.parseCallback(input, request)
   }
 
   /** Ask the provider for its locations (read-only external call). */

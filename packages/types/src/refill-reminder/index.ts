@@ -36,6 +36,7 @@ export interface RefillReminderConfigDTO {
   daily_send_cap: number
   excluded_attributes: Record<string, string[]>
   excluded_location_ids: string[]
+  messaging_provider_id: string | null
   template_name: string | null
   template_language: string
   halted_reason: string | null
