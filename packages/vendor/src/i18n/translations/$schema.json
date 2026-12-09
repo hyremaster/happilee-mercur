@@ -13883,9 +13883,15 @@
             },
             "sentAt": {
               "type": "string"
+            },
+            "restore": {
+              "type": "string"
+            },
+            "restored": {
+              "type": "string"
             }
           },
-          "required": ["header", "hint", "search", "empty", "filters", "columns", "cycleRepeat_one", "cycleRepeat_other", "cycleDefault_one", "cycleDefault_other", "status", "cancel", "cancelTitle", "cancelDescription", "cancelled", "sentAt"],
+          "required": ["header", "hint", "search", "empty", "filters", "columns", "cycleRepeat_one", "cycleRepeat_other", "cycleDefault_one", "cycleDefault_other", "status", "cancel", "cancelTitle", "cancelDescription", "cancelled", "sentAt", "restore", "restored"],
           "additionalProperties": false
         },
         "settings": {

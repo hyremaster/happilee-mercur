@@ -108,6 +108,13 @@ export const useCancelRefillReminder = () =>
     onSuccess: refresh,
   });
 
+export const useRestoreRefillReminder = () =>
+  useMutation({
+    mutationFn: async (id: string) =>
+      fetchQuery(`/vendor/refill-reminders/dispatches/${id}/restore`, { method: "POST" }),
+    onSuccess: refresh,
+  });
+
 export const useComputeRefillReminders = () =>
   useMutation({
     mutationFn: async () =>
