@@ -864,6 +864,7 @@ export type Routes = {
             dispatches: typeof import("../../src/api/vendor/refill-reminders/dispatches/route") & {
                 $id: {
                     cancel: typeof import("../../src/api/vendor/refill-reminders/dispatches/[id]/cancel/route");
+                    restore: typeof import("../../src/api/vendor/refill-reminders/dispatches/[id]/restore/route");
                 };
             };
             items: typeof import("../../src/api/vendor/refill-reminders/items/route") & {

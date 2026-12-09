@@ -1,6 +1,6 @@
 import { EntityManager } from "@medusajs/framework/mikro-orm/knex"
 import { Context } from "@medusajs/framework/types"
-import { InjectManager, MedusaContext, MedusaService } from "@medusajs/framework/utils"
+import { InjectManager, InjectTransactionManager, MedusaContext, MedusaService } from "@medusajs/framework/utils"
 import { RefillDispatchStatus } from "@mercurjs/types"
 
 import {
@@ -10,6 +10,11 @@ import {
   RefillReminderConfig,
   RefillSchedule,
 } from "./models"
+
+/** RefillReminderConfig's JSON columns. */
+const CONFIG_JSON_FIELDS = ["excluded_attributes", "excluded_location_ids", "last_run"] as const
+
+type ConfigUpdate = { id: string } & Record<string, unknown>
 
 class RefillReminderModuleService extends MedusaService({
   RefillReminderConfig,
@@ -44,6 +49,24 @@ class RefillReminderModuleService extends MedusaService({
       })
       .returning("id")
     return rows.map((row) => row.id)
+  }
+
+  /**
+   * Updates a store's config, replacing its JSON columns instead of merging
+   * them. Medusa merges JSON on update, so a key missing from the new value
+   * (a removed exclusion, a skip reason that no longer applies) would stay.
+   */
+  @InjectTransactionManager()
+  async replaceRefillReminderConfig(
+    data: ConfigUpdate,
+    @MedusaContext() sharedContext: Context<EntityManager> = {}
+  ): Promise<void> {
+    type UpdateInput = Parameters<RefillReminderModuleService["updateRefillReminderConfigs"]>[0]
+    const cleared = Object.fromEntries(CONFIG_JSON_FIELDS.filter((field) => field in data).map((field) => [field, null]))
+    if (Object.keys(cleared).length) {
+      await this.updateRefillReminderConfigs({ id: data.id, ...cleared } as unknown as UpdateInput, sharedContext)
+    }
+    await this.updateRefillReminderConfigs(data as unknown as UpdateInput, sharedContext)
   }
 }
 

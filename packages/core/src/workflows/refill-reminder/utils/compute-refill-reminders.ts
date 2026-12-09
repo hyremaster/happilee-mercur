@@ -360,6 +360,6 @@ async function compute(
   }
   result.created = newDispatches.length
 
-  await refill.updateRefillReminderConfigs({ id: config.id, last_run: { ...result } })
+  await refill.replaceRefillReminderConfig({ id: config.id, last_run: { ...result } })
   return result
 }

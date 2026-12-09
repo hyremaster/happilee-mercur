@@ -2,7 +2,12 @@ import { Button, Container, Heading, Input, Select, StatusBadge, Table, Text, to
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { RefillReminder, useCancelRefillReminder, useRefillReminders } from "../_lib/use-refill-reminders";
+import {
+  RefillReminder,
+  useCancelRefillReminder,
+  useRefillReminders,
+  useRestoreRefillReminder,
+} from "../_lib/use-refill-reminders";
 
 const PAGE_SIZE = 50;
 const STATUSES = ["open", "sent", "cancelled", "all"] as const;
@@ -37,6 +42,7 @@ export const ReviewSection = () => {
     limit: PAGE_SIZE,
   });
   const cancel = useCancelRefillReminder();
+  const restore = useRestoreRefillReminder();
 
   if (isError) {
     throw error;
@@ -59,6 +65,12 @@ export const ReviewSection = () => {
       });
     }
   };
+
+  const onRestore = (reminder: RefillReminder) =>
+    restore.mutate(reminder.id, {
+      onSuccess: () => toast.success(t("refillReminders.review.restored")),
+      onError: (e: Error) => toast.error(e.message),
+    });
 
   return (
     <Container className="divide-y p-0" data-testid="refill-review-section">
@@ -184,6 +196,16 @@ export const ReviewSection = () => {
                   {OPEN.includes(reminder.status) && (
                     <Button size="small" variant="transparent" onClick={() => onCancel(reminder)}>
                       {t("refillReminders.review.cancel")}
+                    </Button>
+                  )}
+                  {reminder.status === "cancelled" && reminder.cancel_reason === "staff" && (
+                    <Button
+                      size="small"
+                      variant="transparent"
+                      isLoading={restore.isPending && restore.variables === reminder.id}
+                      onClick={() => onRestore(reminder)}
+                    >
+                      {t("refillReminders.review.restore")}
                     </Button>
                   )}
                 </Table.Cell>

@@ -4163,7 +4163,9 @@
       "cancelTitle": "Cancel this reminder?",
       "cancelDescription": "{{name}} won't get this reminder.",
       "cancelled": "Reminder cancelled",
-      "sentAt": "Sent {{when}}"
+      "sentAt": "Sent {{when}}",
+      "restore": "Restore",
+      "restored": "Reminder restored"
     },
     "settings": {
       "header": "Settings",
