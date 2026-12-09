@@ -78,7 +78,7 @@ export async function saveRefillConfig(
   // JSON columns are typed as objects by the data model; arrays are stored as JSON too.
   const data = settings as unknown as Parameters<RefillReminderModuleService["createRefillReminderConfigs"]>[0]
   if (current.id) {
-    await service.updateRefillReminderConfigs({ ...data, id: current.id })
+    await service.replaceRefillReminderConfig({ ...data, id: current.id })
   } else {
     await service.createRefillReminderConfigs({ ...data, seller_id: sellerId })
   }
