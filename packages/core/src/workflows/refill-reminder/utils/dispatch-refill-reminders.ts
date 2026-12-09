@@ -182,13 +182,17 @@ async function dispatch(container: MedusaContainer, input: { seller_id: string; 
   )) as unknown as DispatchRow[]
   const eligible = allowed ? pending.filter((d) => allowed.has(d.phone_e164)) : pending
   result.not_allowed = pending.length - eligible.length
-  const claimed = eligible.slice(0, Math.min(BATCH, room))
+  const candidates = eligible.slice(0, Math.min(BATCH, room))
+  if (!candidates.length) {
+    return result
+  }
+  // The lock only holds within one process without Redis: claim in the
+  // database, and send only what this run got.
+  const got = new Set(await refill.claimPendingRefillDispatches(candidates.map((d) => d.id)))
+  const claimed = candidates.filter((d) => got.has(d.id))
   if (!claimed.length) {
     return result
   }
-  await refill.updateRefillDispatches(
-    claimed.map((d) => ({ id: d.id, status: RefillDispatchStatus.SENDING, attempts: d.attempts + 1 }))
-  )
 
   const preferences = new Map(
     (
