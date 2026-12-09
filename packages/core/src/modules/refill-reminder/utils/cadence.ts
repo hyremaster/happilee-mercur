@@ -19,18 +19,34 @@ export type CadenceItem = {
   /** Items with the same key count as one medicine. */
   group_key: string
   default_cycle_days: number | null
-  /** Sold as loose tablets or capsules: a billed quantity counts doses. */
-  tablet_form?: boolean
+  /** How the item is dosed. Needed for an estimate from a single purchase. */
+  dose_form?: DoseForm
+}
+
+/**
+ * Turns a billed quantity into days of supply: doses bought divided by a
+ * typical day's dose.
+ */
+export type DoseForm = {
+  /** Doses in one billed unit: 1 loose tablet, 30 capsules in a pack, 300 units in a 3 mL insulin pen. */
+  doses_per_unit: number
+  /** A typical day's dose (1 tablet, 15 insulin units): "one a day" in the estimate. */
+  daily_dose: number
+  /** A billed quantity this large or larger counts loose doses, not packs. */
+  loose_from?: number
+  /** Most days one billed unit may be used once opened (insulin pens: 28). */
+  max_days_per_unit?: number
 }
 
 /**
  * Reminders for a medicine bought once, when it has no default interval: the
- * tablets are assumed to last `days_per_unit[0]` days each for the first
- * reminder and `days_per_unit[1]` for the second.
+ * supply is assumed to last `days_per_unit[0]` days per daily dose for the
+ * first reminder and `days_per_unit[1]` for the second (0.5 and 1: as if a
+ * double dose, then a single dose a day).
  */
 export type SinglePurchaseEstimate = {
   days_per_unit: [number, number]
-  /** Fewer tablets than this (a top-up, or a bottle billed as one): no reminder. */
+  /** Less than this many days of supply at a typical dose (a top-up, a bottle billed as one): no reminder. */
   min_quantity: number
   /** Reminders closer than this many days: one reminder only, as if one a day. */
   min_gap_days: number
@@ -144,13 +160,43 @@ export function repeatCycleDays(run: { day: number; quantity: number }[], settin
   return clamp(cycle, settings.min_cycle_days, settings.max_cycle_days)
 }
 
-/** Cycles for the reminders of a single purchase of `quantity` tablets. */
-export function estimateStageCycles(quantity: number, settings: CadenceSettings & { single_purchase: SinglePurchaseEstimate }): number[] {
+/** Days a billed quantity lasts at a typical daily dose, and the most days it may be used. */
+export function supplyOf(quantity: number, form: DoseForm): { days: number; max_days: number } {
+  const loose = form.loose_from !== undefined && quantity >= form.loose_from
+  const doses = loose ? quantity : quantity * form.doses_per_unit
+  const units = loose ? quantity / form.doses_per_unit : quantity
+  return {
+    days: doses / form.daily_dose,
+    max_days: form.max_days_per_unit ? units * form.max_days_per_unit : Number.POSITIVE_INFINITY,
+  }
+}
+
+/** Cycles for the reminders of a single purchase of `quantity` billed units (tablets when no form is given). */
+export function estimateStageCycles(
+  quantity: number,
+  settings: CadenceSettings & { single_purchase: SinglePurchaseEstimate },
+  form: DoseForm = { doses_per_unit: 1, daily_dose: 1 }
+): number[] {
   const { days_per_unit, min_gap_days } = settings.single_purchase
+  const supply = supplyOf(quantity, form)
   const cycleAt = (daysPerUnit: number) =>
-    clamp(Math.round(quantity * daysPerUnit), settings.min_cycle_days, settings.max_cycle_days)
+    clamp(
+      Math.round(Math.min(supply.days * daysPerUnit, supply.max_days)),
+      settings.min_cycle_days,
+      settings.max_cycle_days
+    )
   const [first, second] = days_per_unit.map(cycleAt)
   return second - first >= min_gap_days ? [first, second] : [cycleAt(1)]
+}
+
+/** The dose form shared by every item of a refill, or null when one has none or they differ. */
+const doseFormOf = (ids: Iterable<string>, itemInfo: Map<string, CadenceItem>): DoseForm | null => {
+  const forms = [...ids].map((id) => itemInfo.get(id)?.dose_form)
+  const [first] = forms
+  if (!first || forms.some((f) => !f || JSON.stringify(f) !== JSON.stringify(first))) {
+    return null
+  }
+  return first
 }
 
 /**
@@ -175,7 +221,7 @@ export function estimatedStageCycle(
  * Schedules for every phone and medicine in the purchases. Purchases of items
  * not in `items` are ignored. A medicine bought once gets a schedule only when
  * one of its items has a default interval, or, with `single_purchase`, when
- * it was enough loose tablets.
+ * its items have a dose form and it was enough for `min_quantity` days.
  */
 export function computeCadence(
   purchases: CadencePurchase[],
@@ -211,6 +257,7 @@ export function computeCadence(
         let cycle: number
         let confidence: CadenceSchedule["confidence"]
         let stages: number[] | undefined
+        const form = run.length < 2 && settings.single_purchase ? doseFormOf(last.items, itemInfo) : null
         if (run.length >= 2) {
           cycle = repeatCycleDays(run, settings)
           confidence = "repeat"
@@ -219,10 +266,10 @@ export function computeCadence(
           confidence = "default"
         } else if (
           settings.single_purchase &&
-          last.quantity >= settings.single_purchase.min_quantity &&
-          [...last.items].every((id) => itemInfo.get(id)?.tablet_form)
+          form &&
+          supplyOf(last.quantity, form).days >= settings.single_purchase.min_quantity
         ) {
-          stages = estimateStageCycles(last.quantity, { ...settings, single_purchase: settings.single_purchase })
+          stages = estimateStageCycles(last.quantity, { ...settings, single_purchase: settings.single_purchase }, form)
           cycle = stages[0]
           confidence = "estimated"
         } else {

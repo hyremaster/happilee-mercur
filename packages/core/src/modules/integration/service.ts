@@ -17,6 +17,7 @@ import {
   IntegrationEligibilityRule,
   IntegrationLocationDTO,
   IntegrationLocationStatus,
+  IntegrationItemDoseForm,
   IntegrationPage,
   IntegrationPageRequest,
   IntegrationProviderDTO,
@@ -557,12 +558,15 @@ class IntegrationModuleService extends MedusaService({
     return this.providerService_.retrieve(providerId).getControlledClass?.(item) ?? null
   }
 
-  /** Whether a provider says a staged item is sold as loose tablets or capsules. */
-  isTabletForm(providerId: string, item: { attributes?: Record<string, unknown> | null }): boolean {
+  /** How a provider says a staged item is dosed, or null when it can't tell. */
+  getDoseForm(
+    providerId: string,
+    item: { name?: string | null; attributes?: Record<string, unknown> | null }
+  ): IntegrationItemDoseForm | null {
     if (!this.providerService_.has(providerId)) {
-      return false
+      return null
     }
-    return this.providerService_.retrieve(providerId).isTabletForm?.(item) ?? false
+    return this.providerService_.retrieve(providerId).getDoseForm?.(item) ?? null
   }
 
   /** The fields a store can write category rules on. */

@@ -1,6 +1,7 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
 import {
+  IntegrationItemDoseForm,
   MercurModules,
   RefillConsentMode,
   RefillDispatchStatus,
@@ -15,6 +16,7 @@ import {
   CadenceSchedule,
   computeCadence,
   daysBetween,
+  DoseForm,
   estimatedStageCycle,
   SinglePurchaseEstimate,
 } from "../../../modules/refill-reminder/utils/cadence"
@@ -53,6 +55,23 @@ const DAYS_PER_UNIT: Record<Exclude<RefillSinglePurchaseMode, RefillSinglePurcha
   [RefillSinglePurchaseMode.ONCE_DAILY_THEN_LATER]: [1, 1.5],
 }
 const CHUNK = 1000
+
+/**
+ * A provider's dose form as days of supply: a typical day is 1 tablet or
+ * capsule, or 15 insulin units (the median of repeat insulin buyers). An
+ * opened insulin pen lasts at most 28 days. Capsule packs bought as 10 or
+ * more count single capsules.
+ */
+const toDoseForm = (form: IntegrationItemDoseForm): DoseForm => {
+  switch (form.kind) {
+    case "insulin":
+      return { doses_per_unit: form.units_per_pack, daily_dose: 15, max_days_per_unit: 28 }
+    case "inhaler_capsule":
+      return { doses_per_unit: form.doses_per_pack, daily_dose: 1, loose_from: 10 }
+    default:
+      return { doses_per_unit: 1, daily_dose: 1 }
+  }
+}
 const SENT_STATUSES = [RefillDispatchStatus.SENT, RefillDispatchStatus.DELIVERED, RefillDispatchStatus.READ]
 
 type ScheduleRow = CadenceSchedule & {
@@ -163,10 +182,10 @@ async function compute(
     )
   })
 
-  // Single-purchase estimates count tablets, so they need the item's form.
+  // Single-purchase estimates turn quantities into days, so they need each item's dose form.
   const mode = config.single_purchase_mode
   let singlePurchase: SinglePurchaseEstimate | undefined
-  const tabletItems = new Set<string>()
+  const doseForms = new Map<string, DoseForm>()
   if (mode && mode !== RefillSinglePurchaseMode.OFF) {
     singlePurchase = {
       days_per_unit: DAYS_PER_UNIT[mode],
@@ -177,11 +196,12 @@ async function compute(
     for (let i = 0; i < ids.length; i += CHUNK) {
       const staged = (await integration.listIntegrationExternalItems(
         { ...scope, external_id: ids.slice(i, i + CHUNK) },
-        { select: ["external_id", "attributes"], take: null }
-      )) as { external_id: string; attributes: Record<string, unknown> | null }[]
+        { select: ["external_id", "name", "attributes"], take: null }
+      )) as { external_id: string; name: string; attributes: Record<string, unknown> | null }[]
       for (const item of staged) {
-        if (integration.isTabletForm(config.provider_id, item)) {
-          tabletItems.add(item.external_id)
+        const form = integration.getDoseForm(config.provider_id, item)
+        if (form) {
+          doseForms.set(item.external_id, toDoseForm(form))
         }
       }
     }
@@ -193,7 +213,7 @@ async function compute(
       item_external_id: item.item_external_id,
       group_key: item.group_key ?? item.item_external_id,
       default_cycle_days: item.default_cycle_days,
-      tablet_form: tabletItems.has(item.item_external_id),
+      dose_form: doseForms.get(item.item_external_id),
     })),
     {
       min_cycle_days: config.min_cycle_days,

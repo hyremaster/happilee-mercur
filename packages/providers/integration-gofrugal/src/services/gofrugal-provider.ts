@@ -12,6 +12,7 @@ import type {
   IntegrationCategory,
   IntegrationConnectionInput,
   IntegrationEligibilityRule,
+  IntegrationItemDoseForm,
   IntegrationPage,
   IntegrationPageRequest,
   IntegrationProviderDefinition,
@@ -225,6 +226,34 @@ const asString = (value: unknown): string =>
  * merchant's production ERP; write calls (sales orders, customers) belong to
  * the order-sync work and must be explicitly opted into there.
  */
+/**
+ * Insulin units in one pen, cartridge or vial, from an item name such as
+ * "LANTUS 100IU/ML (3ML) CARTRIDGE", "HUMAN MIXTARD 40IU INJ" (a 10 mL vial)
+ * or "FIASP PENFILL 3ML" (100 units/mL). Null when unclear.
+ */
+function insulinUnits(title: string): number | null {
+  if (/\d+\s*MG\b|\d\s*X\s*\d/.test(title)) {
+    return null
+  }
+  if (/TOUJEO/.test(title)) {
+    return /SOLOSTAR/.test(title) ? 450 : /CART|CATRIDGE/.test(title) ? 900 : null
+  }
+  const strength = Number(title.match(/(\d+)\s*IU/)?.[1] ?? 0) || null
+  const volume = Number(title.match(/(\d+(?:\.\d+)?)\s*ML\b/)?.[1] ?? 0) || null
+  const pen = /PEN|CART|CATRIDGE|SOLOSTAR|FLEX\s*TOUCH|REFILL?\b/.test(title)
+  if (pen) {
+    return (strength ?? 100) * (volume ?? 3)
+  }
+  if (strength && volume) {
+    return strength * volume
+  }
+  if (strength || /VIAL/.test(title)) {
+    // A vial is 10 mL; without a strength it is too unclear.
+    return strength ? strength * (volume ?? 10) : null
+  }
+  return null
+}
+
 export class GoFrugalIntegrationProvider implements IIntegrationProvider {
   static identifier = "gofrugal"
 
@@ -364,13 +393,38 @@ export class GoFrugalIntegrationProvider implements IIntegrationProvider {
   }
 
   /**
-   * Loose tablets or capsules from GoFrugal's form category (Cat5, e.g.
-   * "Capsule/Tablets", "TABS", "CAPS"), or Cat1 when Cat5 is empty.
+   * How an item is dosed, for refill estimates:
+   * - dry-powder inhaler capsules ("ROTACAPS", "REVOCAPS"): a pack of 30
+   *   unless the name gives another count ("30S");
+   * - insulin (Cat5 Injections or AMPS, Cat1 injection): units per pen,
+   *   cartridge or vial from the name. GLP-1 pens (dosed in mg, weekly) and
+   *   multi-packs ("5X3ML") are left out, as is anything without a clear size;
+   * - loose tablets or capsules: Cat5 "Capsule/Tablets", "TABS", "CAPS"
+   *   (Cat1 when Cat5 is empty).
    */
-  isTabletForm({ attributes }: { attributes?: Record<string, unknown> | null }) {
+  getDoseForm({
+    name,
+    attributes,
+  }: {
+    name?: string | null
+    attributes?: Record<string, unknown> | null
+  }): IntegrationItemDoseForm | null {
     const text = (value: unknown) => (typeof value === "string" ? value.trim().toUpperCase() : "")
+    const title = text(name)
     const form = text(attributes?.Cat5) || text(attributes?.Cat1)
-    return /^(CAPSULE\/TABLETS?|TABS?|TABLETS?|CAPS?|CAPSULES?)$/.test(form)
+
+    if (/ROTA\s*CAPS?\b|REVOCAPS?\b|TRANSCAPS?\b/.test(title)) {
+      const count = title.match(/\b(\d+)\s*[`']?S\b/)
+      return { kind: "inhaler_capsule", doses_per_pack: count ? Number(count[1]) : 30 }
+    }
+
+    const injection = /^(INJECTIONS?|AMPS)$/.test(text(attributes?.Cat5)) || /^INJECTION/.test(text(attributes?.Cat1))
+    if (injection && /INSULIN|\bIU\b|\d\s*IU|PENFILL|CART|CATRIDGE|SOLOSTAR|FLEX\s*(PEN|TOUCH)|KWIK\s*PEN|MIXTARD|ACTRAPID|HUMINSULIN|INSUGEN|LANTUS|RYZODEG|FIASP|NOVOMIX|NOVORAPID|HUMALOG|TRESIBA|BASALOG|GLARITUS|TOUJEO|LEVEMIR|APIDRA/.test(title)) {
+      const units = insulinUnits(title)
+      return units ? { kind: "insulin", units_per_pack: units } : null
+    }
+
+    return /^(CAPSULE\/TABLETS?|TABS?|TABLETS?|CAPS?|CAPSULES?)$/.test(form) ? { kind: "tablet" } : null
   }
 
   getCategoryRuleFields() {
