@@ -1,11 +1,13 @@
 import {
   createWorkflow,
   transform,
+  when,
   WorkflowResponse,
 } from "@medusajs/framework/workflows-sdk"
 import { emitEventStep } from "@medusajs/medusa/core-flows"
 import { StoreOrderStatusType } from "@mercurjs/types"
 
+import { releaseDeliverySlotBookingStep } from "../../delivery-slot"
 import { MarketplaceOrderStatusWorkflowEvents } from "../../events"
 import {
   validateOrderStatusTransitionStep,
@@ -65,6 +67,17 @@ export const updateOrderStoreStatusWorkflow: ReturnType<typeof createWorkflow> =
           status: i.status,
         }))
       )
+
+      // 5. Release any delivery-slot booking when an order is cancelled (P06 §3).
+      when(
+        "release-slot-on-order-cancel",
+        { input },
+        ({ input: data }) => data.status === StoreOrderStatusType.CANCELLED
+      ).then(() => {
+        releaseDeliverySlotBookingStep(
+          transform(input, (i) => ({ order_id: i.order_id }))
+        )
+      })
 
       emitEventStep({
         eventName: MarketplaceOrderStatusWorkflowEvents.UPDATED,

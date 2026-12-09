@@ -1,5 +1,6 @@
 import jwt, { JwtHeader } from "jsonwebtoken"
 import { MedusaError } from "@medusajs/framework/utils"
+import { upstreamError } from "../../../../utils/errors/safe-error"
 
 /**
  * Verify a Firebase phone-auth ID token WITHOUT the Admin SDK / service account.
@@ -30,11 +31,9 @@ async function getGoogleCerts(forceRefresh = false): Promise<CertMap> {
   try {
     res = await fetch(CERTS_URL)
   } catch (e) {
-    throw new MedusaError(
-      MedusaError.Types.UNEXPECTED_STATE,
-      `Failed to reach Google to fetch Firebase signing certs: ${
-        (e as Error).message
-      }`
+    throw upstreamError(
+      "Phone sign-in is not available right now. Please try again later.",
+      `Failed to reach Google to fetch Firebase signing certs: ${(e as Error).message}`
     )
   }
   if (!res.ok) {

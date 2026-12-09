@@ -29,6 +29,8 @@ const StoreProfile = model
     // used as the `x-api-key` when proxying Area Sense; falls back to the
     // AREASENSE_API_KEY env var during onboarding drafts (no seller yet).
     happilee_api_key: model.text().nullable(),
+    // Per-store UI feature visibility overrides ({ [StoreFeatureKey]: boolean }).
+    feature_overrides: model.json().nullable(),
     metadata: model.json().nullable(),
     order_statuses: model.hasMany(() => StoreOrderStatus, {
       mappedBy: "store_profile",

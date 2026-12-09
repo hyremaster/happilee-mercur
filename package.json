@@ -2,6 +2,7 @@
   "name": "mercur",
   "private": true,
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
     "build": "turbo run build",
     "dev": "turbo run dev --filter=!@mercurjs/core",
     "lint": "oxlint --quiet",
@@ -10,6 +11,8 @@
   "dependencies": {
     "@happilee-app/ui": "0.4.0",
     "@mercurjs/core": "workspace:*",
+    "@mercurjs/integration-gofrugal": "workspace:*",
+    "@mercurjs/integration-happilee": "workspace:*",
     "@mercurjs/payment-razorpay": "workspace:*"
   },
   "devDependencies": {

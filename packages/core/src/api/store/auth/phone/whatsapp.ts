@@ -1,4 +1,4 @@
-import { MedusaError } from "@medusajs/framework/utils"
+import { upstreamError } from "../../../../utils/errors/safe-error"
 
 /**
  * Thin client for WhatsApp Cloud API (Meta Graph) used to deliver login OTPs.
@@ -17,6 +17,10 @@ import { MedusaError } from "@medusajs/framework/utils"
  * button parameter).
  */
 
+/** Shown to customers; the cause is logged on the server. */
+export const WHATSAPP_UNAVAILABLE =
+  "We couldn't send the code by WhatsApp right now. Please try again later."
+
 /** Digits only — WhatsApp `to` must be the full international number, no "+". */
 const normalizeMsisdn = (phone: string): string => phone.replace(/[^\d]/g, "")
 
@@ -34,8 +38,8 @@ export async function sendWhatsappOtp(
   const token = process.env.WHATSAPP_ACCESS_TOKEN
 
   if (!phoneNumberId || !token) {
-    throw new MedusaError(
-      MedusaError.Types.INVALID_DATA,
+    throw upstreamError(
+      WHATSAPP_UNAVAILABLE,
       "WhatsApp is not configured. Set WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN."
     )
   }
@@ -85,10 +89,7 @@ export async function sendWhatsappOtp(
       }),
     })
   } catch (e) {
-    throw new MedusaError(
-      MedusaError.Types.UNEXPECTED_STATE,
-      `Failed to reach WhatsApp: ${(e as Error).message}`
-    )
+    throw upstreamError(WHATSAPP_UNAVAILABLE, `Failed to reach WhatsApp: ${(e as Error).message}`)
   }
 
   if (!response.ok) {
@@ -99,9 +100,6 @@ export async function sendWhatsappOtp(
     } catch {
       // ignore non-JSON error bodies
     }
-    throw new MedusaError(
-      MedusaError.Types.UNEXPECTED_STATE,
-      `WhatsApp returned ${response.status}.${detail}`
-    )
+    throw upstreamError(WHATSAPP_UNAVAILABLE, `WhatsApp returned ${response.status}.${detail}`)
   }
 }

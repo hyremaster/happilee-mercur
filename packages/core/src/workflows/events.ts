@@ -53,3 +53,49 @@ export const MemberInviteWorkflowEvents = {
   CREATED: "member_invite.created",
   ACCEPTED: "member_invite.accepted",
 }
+export const IntegrationWorkflowEvents = {
+  /**
+   * Emitted when a store saves new credentials for an integration provider and
+   * the connection test succeeds.
+   *
+   * @eventPayload
+   * ```ts
+   * {
+   *   seller_id, // The store (seller) ID
+   *   provider_id, // The integration provider ID, e.g. "gofrugal"
+   * }
+   * ```
+   */
+  CONNECTED: "integration.connected",
+  /**
+   * Emitted when a sync stream that runs in the background (catalogue streams)
+   * is requested from the API. The run row already exists with status
+   * `running`; the subscriber executes it.
+   *
+   * @eventPayload
+   * ```ts
+   * {
+   *   seller_id, // The store (seller) ID
+   *   provider_id, // The integration provider ID
+   *   stream, // e.g. "items"
+   *   run_id, // The integration_sync_run to execute
+   * }
+   * ```
+   */
+  SYNC_REQUESTED: "integration.sync_requested",
+  /**
+   * Emitted after a sales stream (`sales`, `sales_resync`, `sales_backfill`)
+   * finished successfully. Refill reminders recalculate on it.
+   *
+   * @eventPayload
+   * ```ts
+   * {
+   *   seller_id, // The store (seller) ID
+   *   provider_id, // The integration provider ID
+   *   stream, // "sales", "sales_resync" or "sales_backfill"
+   *   run_id, // The finished integration_sync_run
+   * }
+   * ```
+   */
+  SALES_SYNCED: "integration.sales_synced",
+}

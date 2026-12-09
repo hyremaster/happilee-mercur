@@ -1,5 +1,12 @@
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import { MercurModules } from "@mercurjs/types"
+
+import {
+  cartCustomerLocation,
+  findServingBranches,
+  ServingBranches,
+} from "../../marketplace-profile/utils/branch-serviceability"
 
 import type MarketplaceProfileModuleService from "../../../modules/marketplace-profile/service"
 
@@ -20,7 +27,10 @@ type ListedShippingOption = {
 
 export type KeepNearestShippingOptionsInput = {
   shipping_options: Record<string, ListedShippingOption[]>
-  shipping_address?: { metadata?: Record<string, unknown> | null } | null
+  shipping_address?: {
+    postal_code?: string | null
+    metadata?: Record<string, unknown> | null
+  } | null
 }
 
 const asNumber = (value: unknown): number | undefined => {
@@ -111,12 +121,41 @@ export const keepNearestShippingOptionsStep = createStep(
       return customer && coords ? distanceKm(customer, coords) : Infinity
     }
 
-    // Lower is better: in stock first, then nearest.
+    // D-048: when the store's delivery areas name branches, delivery comes
+    // from a branch whose area covers the customer's address.
+    const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+    const customerLocation = cartCustomerLocation(input.shipping_address)
+    const routingBySeller = new Map<string, ServingBranches>()
+    if (customerLocation) {
+      for (const sellerId of Object.keys(input.shipping_options)) {
+        try {
+          routingBySeller.set(
+            sellerId,
+            // Stores whose areas name no branch keep the listing they had.
+            await findServingBranches(container, sellerId, customerLocation, { branchesOnly: true })
+          )
+        } catch (e) {
+          // Area Sense down: list options as before; checkout still checks delivery.
+          logger.warn(
+            `Branch routing skipped for seller ${sellerId}: ${e instanceof Error ? e.message : String(e)}`
+          )
+        }
+      }
+    }
+
+    let branchRank: (option: ListedShippingOption) => number = () => 0
+
+    // Lower is better: in stock first, then the preferred serving branch, then nearest.
     const isBetter = (a: ListedShippingOption, b: ListedShippingOption) => {
       const aShort = !!a.insufficient_inventory
       const bShort = !!b.insufficient_inventory
       if (aShort !== bShort) {
         return !aShort
+      }
+      const aRank = branchRank(a)
+      const bRank = branchRank(b)
+      if (aRank !== bRank) {
+        return aRank < bRank
       }
       return distanceTo(a) < distanceTo(b)
     }
@@ -143,7 +182,34 @@ export const keepNearestShippingOptionsStep = createStep(
 
     const result: Record<string, ListedShippingOption[]> = {}
 
-    for (const [sellerId, options] of Object.entries(input.shipping_options)) {
+    for (const [sellerId, listed] of Object.entries(input.shipping_options)) {
+      const routing = routingBySeller.get(sellerId)
+      let options = listed
+      branchRank = () => 0
+      if (routing && !routing.deliverable) {
+        // No delivery area covers the address: pickup only.
+        options = listed.filter(isPickup)
+      } else if (routing?.branches.length) {
+        const served = listed.filter((o) => {
+          const id = locationId(o)
+          return isPickup(o) || (!!id && routing.branches.includes(id))
+        })
+        // A serving branch with no delivery option set up: keep the old list
+        // rather than offering no delivery at all.
+        if (served.some((o) => !isPickup(o))) {
+          options = served
+          const order = routing.branches
+          branchRank = (o) => {
+            const index = order.indexOf(locationId(o) ?? "")
+            return index === -1 ? Infinity : index
+          }
+        } else {
+          logger.warn(
+            `Seller ${sellerId}: no delivery option at the branches serving this address; showing all.`
+          )
+        }
+      }
+
       // One delivery option per type; pickups stay per location, named after it.
       const perType = distinctBy(options, (o) =>
         isPickup(o) ? `pickup:${o.id}` : `delivery:${o.type?.code ?? o.name ?? o.id}`

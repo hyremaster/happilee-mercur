@@ -4,10 +4,16 @@ import { Children, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLoaderData } from "react-router-dom";
 
+import { StoreFeatureKey } from "@mercurjs/types";
+
 import { SidebarLink } from "@components/common/sidebar-link/sidebar-link";
 import { TwoColumnPage } from "@components/layout/pages";
 import { useStockLocations } from "@hooks/api/stock-locations";
+import { useStoreFeatures } from "@hooks/api/store-features";
 
+import { DeliveryAreasSection } from "./_components/delivery-areas-section";
+import { DeliveryChargesSection } from "./_components/delivery-charges-section";
+import { DeliveryRequestsSection } from "./_components/delivery-requests-section";
 import LocationListItem from "./_components/location-list-item";
 import { LocationListHeader } from "./_components/location-list-header";
 import { LOCATION_LIST_FIELDS } from "./constants";
@@ -35,6 +41,7 @@ const LinksSection = () => {
 };
 
 const Root = ({ children }: { children?: ReactNode }) => {
+  const { isEnabled } = useStoreFeatures();
   const initialData = useLoaderData() as Awaited<
     ReturnType<typeof shippingListLoader>
   >;
@@ -68,6 +75,16 @@ const Root = ({ children }: { children?: ReactNode }) => {
                 <LocationListItem key={location.id} location={location} />
               ))}
             </div>
+            <DeliveryAreasSection
+              branches={stockLocations.map((location) => ({
+                id: location.id,
+                name: location.name,
+              }))}
+            />
+            <DeliveryRequestsSection />
+            {isEnabled(StoreFeatureKey.DELIVERY_CHARGE_RULES) && (
+              <DeliveryChargesSection />
+            )}
           </TwoColumnPage.Main>
           <TwoColumnPage.Sidebar>
             <LinksSection />

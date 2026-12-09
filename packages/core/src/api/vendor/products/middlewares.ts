@@ -27,6 +27,7 @@ import {
   VendorUpdateProduct,
   VendorUpdateProductAttribute,
   VendorUpdateProductOption,
+  VendorSetProductSaleRules,
   VendorSetVariantAvailability,
   VendorUpdateProductVariant,
 } from "./validators"
@@ -238,6 +239,11 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
     method: ["POST"],
     matcher: "/vendor/products/:id/variants/:variant_id/availability",
     middlewares: [validateAndTransformBody(VendorSetVariantAvailability)],
+  },
+  {
+    method: ["POST"],
+    matcher: "/vendor/products/:id/sale-rules",
+    middlewares: [validateAndTransformBody(VendorSetProductSaleRules)],
   },
   // Variant media route
   {

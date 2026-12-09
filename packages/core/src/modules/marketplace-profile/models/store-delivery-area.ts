@@ -15,6 +15,8 @@ const StoreDeliveryArea = model
     seller_id: model.text(),
     area_sense_id: model.text(),
     area_name: model.text(),
+    /** The branch that delivers to this area; null until the vendor picks one. */
+    stock_location_id: model.text().nullable(),
     metadata: model.json().nullable(),
   })
   .indexes([
