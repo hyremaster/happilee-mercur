@@ -3,6 +3,9 @@ import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { fetchQuery } from "@lib/client";
 import { queryClient } from "@lib/query-client";
 
+export const SINGLE_PURCHASE_MODES = ["off", "twice_then_once_daily", "once_daily_then_later"] as const;
+export type SinglePurchaseMode = (typeof SINGLE_PURCHASE_MODES)[number];
+
 export type RefillConfig = {
   id: string | null;
   provider_id: string | null;
@@ -12,7 +15,11 @@ export type RefillConfig = {
   lead_days: number;
   consolidation_days: number;
   cooldown_days: number;
+  lapse_after_days: number;
   max_unanswered: number;
+  single_purchase_mode: SinglePurchaseMode;
+  single_purchase_min_quantity: number;
+  review_estimated: boolean;
   min_cycle_days: number;
   max_cycle_days: number;
   lookback_days: number;
@@ -21,6 +28,7 @@ export type RefillConfig = {
   daily_send_cap: number;
   messaging_provider_id: string | null;
   template_name: string | null;
+  estimated_template_name: string | null;
   template_language: string;
   halted_reason: string | null;
 };
@@ -105,6 +113,13 @@ export const useCancelRefillReminder = () =>
   useMutation({
     mutationFn: async (id: string) =>
       fetchQuery(`/vendor/refill-reminders/dispatches/${id}/cancel`, { method: "POST" }),
+    onSuccess: refresh,
+  });
+
+export const useApproveRefillReminder = () =>
+  useMutation({
+    mutationFn: async (id: string) =>
+      fetchQuery(`/vendor/refill-reminders/dispatches/${id}/approve`, { method: "POST" }),
     onSuccess: refresh,
   });
 

@@ -557,6 +557,14 @@ class IntegrationModuleService extends MedusaService({
     return this.providerService_.retrieve(providerId).getControlledClass?.(item) ?? null
   }
 
+  /** Whether a provider says a staged item is sold as loose tablets or capsules. */
+  isTabletForm(providerId: string, item: { attributes?: Record<string, unknown> | null }): boolean {
+    if (!this.providerService_.has(providerId)) {
+      return false
+    }
+    return this.providerService_.retrieve(providerId).isTabletForm?.(item) ?? false
+  }
+
   /** The fields a store can write category rules on. */
   getCategoryRuleFields(providerId: string): { key: string; label: string }[] {
     return this.providerService_.retrieve(providerId).getCategoryRuleFields?.() ?? []

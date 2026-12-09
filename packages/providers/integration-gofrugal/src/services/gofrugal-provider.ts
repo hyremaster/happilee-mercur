@@ -363,6 +363,16 @@ export class GoFrugalIntegrationProvider implements IIntegrationProvider {
     return null
   }
 
+  /**
+   * Loose tablets or capsules from GoFrugal's form category (Cat5, e.g.
+   * "Capsule/Tablets", "TABS", "CAPS"), or Cat1 when Cat5 is empty.
+   */
+  isTabletForm({ attributes }: { attributes?: Record<string, unknown> | null }) {
+    const text = (value: unknown) => (typeof value === "string" ? value.trim().toUpperCase() : "")
+    const form = text(attributes?.Cat5) || text(attributes?.Cat1)
+    return /^(CAPSULE\/TABLETS?|TABS?|TABLETS?|CAPS?|CAPSULES?)$/.test(form)
+  }
+
   getCategoryRuleFields() {
     return [
       { key: "Cat6", label: "Generic category (Cat6)" },

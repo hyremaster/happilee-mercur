@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { RefillConsentMode } from "@mercurjs/types"
+import { RefillConsentMode, RefillSinglePurchaseMode } from "@mercurjs/types"
 
 const days = (max: number) => z.number().int().min(0).max(max)
 const minuteOfDay = z.number().int().min(0).max(24 * 60)
@@ -16,7 +16,11 @@ export const VendorUpdateRefillReminderConfig = z
     lead_days: days(30).optional(),
     consolidation_days: days(30).optional(),
     cooldown_days: days(180).optional(),
+    lapse_after_days: days(365).optional(),
     max_unanswered: z.number().int().min(1).max(10).optional(),
+    single_purchase_mode: z.nativeEnum(RefillSinglePurchaseMode).optional(),
+    single_purchase_min_quantity: z.number().int().min(1).max(1000).optional(),
+    review_estimated: z.boolean().optional(),
     min_cycle_days: z.number().int().min(1).max(365).optional(),
     max_cycle_days: z.number().int().min(1).max(365).optional(),
     lookback_days: z.number().int().min(30).max(730).optional(),
@@ -27,6 +31,7 @@ export const VendorUpdateRefillReminderConfig = z
     excluded_location_ids: z.array(z.string().max(100)).max(500).optional(),
     messaging_provider_id: z.string().trim().min(1).max(100).nullable().optional(),
     template_name: z.string().trim().max(200).nullable().optional(),
+    estimated_template_name: z.string().trim().max(200).nullable().optional(),
     template_language: z.string().trim().min(2).max(10).optional(),
     /** Only null: resume sending after a halt, once the problem is fixed. */
     halted_reason: z.null().optional(),
@@ -77,10 +82,10 @@ export const VendorListRefillItemsQuery = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 })
 
-/** GET /vendor/refill-reminders/dispatches. `open`: not yet sent (dry run, pending, sending). */
+/** GET /vendor/refill-reminders/dispatches. `open`: not yet sent (dry run, review, pending, sending). */
 export const VendorListRefillDispatchesQuery = z.object({
   status: z
-    .enum(["open", "all", "dry_run", "pending", "sending", "sent", "delivered", "read", "failed", "cancelled"])
+    .enum(["open", "all", "dry_run", "review", "pending", "sending", "sent", "delivered", "read", "failed", "cancelled"])
     .default("open"),
   location: z.string().trim().min(1).max(100).optional(),
   q: z.string().trim().max(100).optional(),

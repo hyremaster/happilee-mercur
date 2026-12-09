@@ -1,6 +1,6 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
-import { MercurModules, RefillConsentMode, RefillReminderConfigDTO } from "@mercurjs/types"
+import { MercurModules, RefillConsentMode, RefillReminderConfigDTO, RefillSinglePurchaseMode } from "@mercurjs/types"
 
 import type RefillReminderModuleService from "../../../modules/refill-reminder/service"
 
@@ -15,7 +15,11 @@ export const REFILL_CONFIG_DEFAULTS: ConfigSettings = {
   lead_days: 3,
   consolidation_days: 4,
   cooldown_days: 14,
+  lapse_after_days: 30,
   max_unanswered: 2,
+  single_purchase_mode: RefillSinglePurchaseMode.OFF,
+  single_purchase_min_quantity: 10,
+  review_estimated: true,
   min_cycle_days: 7,
   max_cycle_days: 100,
   lookback_days: 180,
@@ -26,6 +30,7 @@ export const REFILL_CONFIG_DEFAULTS: ConfigSettings = {
   excluded_location_ids: [],
   messaging_provider_id: null,
   template_name: null,
+  estimated_template_name: null,
   template_language: "en",
   halted_reason: null,
   last_run: null,

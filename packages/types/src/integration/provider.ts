@@ -123,6 +123,13 @@ export interface IIntegrationProvider {
   }): "narcotic_psychiatric" | "scheduled" | null
 
   /**
+   * Optional: whether an item is sold as loose tablets or capsules, so a
+   * billed quantity counts doses. Refill reminders estimate a refill date from
+   * a single purchase only for such items.
+   */
+  isTabletForm?(item: { attributes?: Record<string, unknown> | null }): boolean
+
+  /**
    * Optional (capability `messaging`): send a pre-approved template message.
    * Throw a `MessagingSendFailure` to say whether a retry may work.
    */

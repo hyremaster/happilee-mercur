@@ -13761,9 +13761,12 @@
                 },
                 "cancelled_by_staff": {
                   "type": "string"
+                },
+                "lapsed": {
+                  "type": "string"
                 }
               },
-              "required": ["opted_out", "unreachable", "not_opted_in", "snoozed", "cooldown", "open_reminder", "cancelled_by_staff"],
+              "required": ["opted_out", "unreachable", "not_opted_in", "snoozed", "cooldown", "open_reminder", "cancelled_by_staff", "lapsed"],
               "additionalProperties": false
             }
           },
@@ -13864,9 +13867,12 @@
                 },
                 "cancelled": {
                   "type": "string"
+                },
+                "review": {
+                  "type": "string"
                 }
               },
-              "required": ["dry_run", "pending", "sending", "sent", "delivered", "read", "failed", "cancelled"],
+              "required": ["dry_run", "pending", "sending", "sent", "delivered", "read", "failed", "cancelled", "review"],
               "additionalProperties": false
             },
             "cancel": {
@@ -13889,9 +13895,21 @@
             },
             "restored": {
               "type": "string"
+            },
+            "cycleEstimated_one": {
+              "type": "string"
+            },
+            "cycleEstimated_other": {
+              "type": "string"
+            },
+            "approve": {
+              "type": "string"
+            },
+            "approved": {
+              "type": "string"
             }
           },
-          "required": ["header", "hint", "search", "empty", "filters", "columns", "cycleRepeat_one", "cycleRepeat_other", "cycleDefault_one", "cycleDefault_other", "status", "cancel", "cancelTitle", "cancelDescription", "cancelled", "sentAt", "restore", "restored"],
+          "required": ["header", "hint", "search", "empty", "filters", "columns", "cycleRepeat_one", "cycleRepeat_other", "cycleDefault_one", "cycleDefault_other", "status", "cancel", "cancelTitle", "cancelDescription", "cancelled", "sentAt", "restore", "restored", "cycleEstimated_one", "cycleEstimated_other", "approve", "approved"],
           "additionalProperties": false
         },
         "settings": {
@@ -13927,6 +13945,9 @@
                 "cooldown_days": {
                   "type": "string"
                 },
+                "lapse_after_days": {
+                  "type": "string"
+                },
                 "min_cycle_days": {
                   "type": "string"
                 },
@@ -13950,9 +13971,18 @@
                 },
                 "template": {
                   "type": "string"
+                },
+                "single_purchase_mode": {
+                  "type": "string"
+                },
+                "single_purchase_min_quantity": {
+                  "type": "string"
+                },
+                "estimated_template": {
+                  "type": "string"
                 }
               },
-              "required": ["lead_days", "consolidation_days", "cooldown_days", "min_cycle_days", "max_cycle_days", "lookback_days", "daily_send_cap", "window_start", "window_end", "messaging_provider", "template"],
+              "required": ["lead_days", "consolidation_days", "cooldown_days", "lapse_after_days", "min_cycle_days", "max_cycle_days", "lookback_days", "daily_send_cap", "window_start", "window_end", "messaging_provider", "template", "single_purchase_mode", "single_purchase_min_quantity", "estimated_template"],
               "additionalProperties": false
             },
             "halted": {
@@ -13978,9 +14008,40 @@
             },
             "saved": {
               "type": "string"
+            },
+            "singlePurchase": {
+              "type": "string"
+            },
+            "singlePurchaseHint": {
+              "type": "string"
+            },
+            "singlePurchaseModes": {
+              "type": "object",
+              "properties": {
+                "off": {
+                  "type": "string"
+                },
+                "twice_then_once_daily": {
+                  "type": "string"
+                },
+                "once_daily_then_later": {
+                  "type": "string"
+                }
+              },
+              "required": ["off", "twice_then_once_daily", "once_daily_then_later"],
+              "additionalProperties": false
+            },
+            "reviewEstimated": {
+              "type": "string"
+            },
+            "reviewEstimatedHint": {
+              "type": "string"
+            },
+            "estimatedTemplateHint": {
+              "type": "string"
             }
           },
-          "required": ["header", "hint", "enabled", "enabledHint", "dryRun", "dryRunHint", "fields", "halted", "resume", "resumed", "noMessaging", "connectMessaging", "templateHint", "wholeNumbers", "saved"],
+          "required": ["header", "hint", "enabled", "enabledHint", "dryRun", "dryRunHint", "fields", "halted", "resume", "resumed", "noMessaging", "connectMessaging", "templateHint", "wholeNumbers", "saved", "singlePurchase", "singlePurchaseHint", "singlePurchaseModes", "reviewEstimated", "reviewEstimatedHint", "estimatedTemplateHint"],
           "additionalProperties": false
         },
         "domain": {

@@ -6,10 +6,18 @@ import {
   RefillDispatchStatus,
   RefillPreferenceStatus,
   RefillScheduleStatus,
+  RefillSinglePurchaseMode,
 } from "@mercurjs/types"
 
 import type IntegrationModuleService from "../../../modules/integration/service"
-import { addDaysTo, CadenceSchedule, computeCadence, daysBetween } from "../../../modules/refill-reminder/utils/cadence"
+import {
+  addDaysTo,
+  CadenceSchedule,
+  computeCadence,
+  daysBetween,
+  estimatedStageCycle,
+  SinglePurchaseEstimate,
+} from "../../../modules/refill-reminder/utils/cadence"
 import type RefillReminderModuleService from "../../../modules/refill-reminder/service"
 import { istDate } from "../../integration/utils/sales-dates"
 import { retrieveRefillConfig } from "./config"
@@ -33,7 +41,18 @@ export type RefillComputeResult = {
 
 /** Days after a sent reminder in which a purchase counts as a conversion. */
 const CONVERSION_DAYS = 7
-const OPEN_STATUSES = [RefillDispatchStatus.DRY_RUN, RefillDispatchStatus.PENDING, RefillDispatchStatus.SENDING]
+const OPEN_STATUSES = [
+  RefillDispatchStatus.DRY_RUN,
+  RefillDispatchStatus.REVIEW,
+  RefillDispatchStatus.PENDING,
+  RefillDispatchStatus.SENDING,
+]
+/** Days each tablet lasts for the first and second single-purchase reminder. */
+const DAYS_PER_UNIT: Record<Exclude<RefillSinglePurchaseMode, RefillSinglePurchaseMode.OFF>, [number, number]> = {
+  [RefillSinglePurchaseMode.TWICE_THEN_ONCE_DAILY]: [0.5, 1],
+  [RefillSinglePurchaseMode.ONCE_DAILY_THEN_LATER]: [1, 1.5],
+}
+const CHUNK = 1000
 const SENT_STATUSES = [RefillDispatchStatus.SENT, RefillDispatchStatus.DELIVERED, RefillDispatchStatus.READ]
 
 type ScheduleRow = CadenceSchedule & {
@@ -144,14 +163,43 @@ async function compute(
     )
   })
 
+  // Single-purchase estimates count tablets, so they need the item's form.
+  const mode = config.single_purchase_mode
+  let singlePurchase: SinglePurchaseEstimate | undefined
+  const tabletItems = new Set<string>()
+  if (mode && mode !== RefillSinglePurchaseMode.OFF) {
+    singlePurchase = {
+      days_per_unit: DAYS_PER_UNIT[mode],
+      min_quantity: config.single_purchase_min_quantity,
+      min_gap_days: config.cooldown_days,
+    }
+    const ids = items.filter((item) => !item.default_cycle_days).map((item) => item.item_external_id)
+    for (let i = 0; i < ids.length; i += CHUNK) {
+      const staged = (await integration.listIntegrationExternalItems(
+        { ...scope, external_id: ids.slice(i, i + CHUNK) },
+        { select: ["external_id", "attributes"], take: null }
+      )) as { external_id: string; attributes: Record<string, unknown> | null }[]
+      for (const item of staged) {
+        if (integration.isTabletForm(config.provider_id, item)) {
+          tabletItems.add(item.external_id)
+        }
+      }
+    }
+  }
+
   const derived = computeCadence(
     lines,
     items.map((item) => ({
       item_external_id: item.item_external_id,
       group_key: item.group_key ?? item.item_external_id,
       default_cycle_days: item.default_cycle_days,
+      tablet_form: tabletItems.has(item.item_external_id),
     })),
-    { min_cycle_days: config.min_cycle_days, max_cycle_days: config.max_cycle_days }
+    {
+      min_cycle_days: config.min_cycle_days,
+      max_cycle_days: config.max_cycle_days,
+      ...(singlePurchase ? { single_purchase: singlePurchase } : {}),
+    }
   )
 
   const names = new Map<string, Map<string, string>>()
@@ -175,6 +223,13 @@ async function compute(
   for (const s of derived) {
     const key = keyOf(s)
     derivedKeys.add(key)
+    const current = existing.get(key)
+    if (s.stage_cycle_days) {
+      // One stage per reminder sent since this purchase (`unanswered` restarts on a purchase).
+      const sent = current && current.last_purchased_on === s.last_purchased_on ? current.unanswered : 0
+      s.cycle_days = estimatedStageCycle(s.stage_cycle_days, s.last_purchased_on, sent, today)
+      s.next_due_on = addDaysTo(s.last_purchased_on, s.cycle_days)
+    }
     const fields = {
       item_external_ids: s.item_external_ids,
       last_location_external_id: s.last_location_external_id,
@@ -185,7 +240,6 @@ async function compute(
       confidence: s.confidence,
       next_due_on: s.next_due_on,
     }
-    const current = existing.get(key)
     if (!current) {
       toCreate.push({ seller_id: input.seller_id, phone_e164: s.phone_e164, patient_key: s.patient_key, group_key: s.group_key, ...fields })
       continue
@@ -285,6 +339,10 @@ async function compute(
   )
   const dueBy = addDaysTo(today, config.lead_days)
   const includeBy = addDaysTo(dueBy, config.consolidation_days)
+  // Long overdue: the customer has likely stopped, switched or buys elsewhere.
+  // Not reminded until they buy again. 0 turns this off.
+  const lapsedBefore = config.lapse_after_days > 0 ? addDaysTo(today, -config.lapse_after_days) : null
+  const lapsed = (s: ScheduleRow) => lapsedBefore !== null && s.next_due_on < lapsedBefore
   const byPhone = new Map<string, ScheduleRow[]>()
   for (const s of schedules) {
     if (s.status !== RefillScheduleStatus.ACTIVE || (s.snoozed_until && s.snoozed_until > today)) {
@@ -296,10 +354,11 @@ async function compute(
   const skipUpdates: Record<string, unknown>[] = []
   const newDispatches: Record<string, unknown>[] = []
   for (const [phone, phoneSchedules] of byPhone) {
-    const due = phoneSchedules.filter((s) => s.next_due_on <= dueBy)
-    if (!due.length) {
+    const dueAll = phoneSchedules.filter((s) => s.next_due_on <= dueBy)
+    if (!dueAll.length) {
       continue
     }
+    const due = dueAll.filter((s) => !lapsed(s))
     result.due++
     const preference = preferences.get(phone)
     const reason =
@@ -315,17 +374,20 @@ async function compute(
                 ? "cooldown"
                 : openPhones.has(phone)
                   ? "open_reminder"
-                  : due.every(cancelledByStaff)
+                  : !due.length
+                    ? "lapsed"
+                    : due.every(cancelledByStaff)
                     ? "cancelled_by_staff"
                     : null
     if (reason) {
       result.skipped_by_reason[reason] = (result.skipped_by_reason[reason] ?? 0) + 1
-      skipUpdates.push(...due.map((s) => ({ id: s.id, last_skip_reason: reason })))
+      skipUpdates.push(...dueAll.map((s) => ({ id: s.id, last_skip_reason: reason })))
       continue
     }
+    skipUpdates.push(...dueAll.filter(lapsed).map((s) => ({ id: s.id, last_skip_reason: "lapsed" })))
 
     const included = phoneSchedules
-      .filter((s) => s.next_due_on <= includeBy && !cancelledByStaff(s))
+      .filter((s) => s.next_due_on <= includeBy && !cancelledByStaff(s) && !lapsed(s))
       .sort((a, b) => a.next_due_on.localeCompare(b.next_due_on))
     const latest = [...included].sort((a, b) => b.last_purchased_on.localeCompare(a.last_purchased_on))[0]
     const phoneNames = [...(names.get(phone)?.values() ?? [])]
@@ -348,7 +410,11 @@ async function compute(
         })
       ),
       due_on: included[0].next_due_on,
-      status: config.dry_run ? RefillDispatchStatus.DRY_RUN : RefillDispatchStatus.PENDING,
+      status: config.dry_run
+        ? RefillDispatchStatus.DRY_RUN
+        : config.review_estimated && included.some((s) => s.confidence === "estimated")
+          ? RefillDispatchStatus.REVIEW
+          : RefillDispatchStatus.PENDING,
     })
     skipUpdates.push(...included.filter((s) => s.last_skip_reason).map((s) => ({ id: s.id, last_skip_reason: null })))
   }

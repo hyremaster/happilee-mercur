@@ -95,7 +95,7 @@ type DispatchRow = {
   location_external_id: string | null
   due_on: string
   schedule_ids: string[]
-  items: { schedule_id: string; last_purchased_on: string }[]
+  items: { schedule_id: string; last_purchased_on: string; confidence?: string }[]
   attempts: number
 }
 
@@ -276,7 +276,10 @@ async function dispatch(container: MedusaContainer, input: { seller_id: string; 
     try {
       const sent = await integration.sendMessagingTemplate(config.messaging_provider_id, connection, {
         to: dispatchRow.phone_e164,
-        template: config.template_name,
+        // Estimated from a single purchase: the store's softer template, if it has one.
+        template:
+          (items.some((item) => item.confidence === "estimated") && config.estimated_template_name) ||
+          config.template_name,
         language: config.template_language,
         // D-057: name, store/branch and last purchase date only; never a medicine.
         params: [

@@ -5,12 +5,21 @@ import { useTranslation } from "react-i18next";
 
 import { useIntegrations } from "@hooks/api/integrations";
 
-import { fromTime, RefillConfig, toTime, useRefillConfig, useUpdateRefillConfig } from "../_lib/use-refill-reminders";
+import {
+  fromTime,
+  RefillConfig,
+  SINGLE_PURCHASE_MODES,
+  SinglePurchaseMode,
+  toTime,
+  useRefillConfig,
+  useUpdateRefillConfig,
+} from "../_lib/use-refill-reminders";
 
 type NumberField =
   | "lead_days"
   | "consolidation_days"
   | "cooldown_days"
+  | "lapse_after_days"
   | "min_cycle_days"
   | "max_cycle_days"
   | "lookback_days"
@@ -20,6 +29,7 @@ const NUMBER_FIELDS: NumberField[] = [
   "lead_days",
   "consolidation_days",
   "cooldown_days",
+  "lapse_after_days",
   "min_cycle_days",
   "max_cycle_days",
   "lookback_days",
@@ -31,8 +41,12 @@ const NO_PROVIDER = "__none__";
 type FormState = {
   is_enabled: boolean;
   dry_run: boolean;
+  review_estimated: boolean;
   messaging_provider_id: string;
   template_name: string;
+  estimated_template_name: string;
+  single_purchase_mode: SinglePurchaseMode;
+  single_purchase_min_quantity: string;
   numbers: Record<NumberField, string>;
   window_start: string;
   window_end: string;
@@ -41,8 +55,12 @@ type FormState = {
 const toForm = (config: RefillConfig): FormState => ({
   is_enabled: config.is_enabled,
   dry_run: config.dry_run,
+  review_estimated: config.review_estimated,
   messaging_provider_id: config.messaging_provider_id ?? NO_PROVIDER,
   template_name: config.template_name ?? "",
+  estimated_template_name: config.estimated_template_name ?? "",
+  single_purchase_mode: config.single_purchase_mode,
+  single_purchase_min_quantity: String(config.single_purchase_min_quantity),
   numbers: Object.fromEntries(NUMBER_FIELDS.map((f) => [f, String(config[f])])) as Record<NumberField, string>,
   window_start: toTime(config.send_window_start_min),
   window_end: toTime(config.send_window_end_min),
@@ -77,7 +95,8 @@ export const SettingsSection = () => {
 
   const save = () => {
     const numbers = Object.fromEntries(NUMBER_FIELDS.map((f) => [f, Number(form.numbers[f])]));
-    if (Object.values(numbers).some((n) => !Number.isInteger(n))) {
+    const minQuantity = Number(form.single_purchase_min_quantity);
+    if ([...Object.values(numbers), minQuantity].some((n) => !Number.isInteger(n))) {
       toast.error(t("refillReminders.settings.wholeNumbers"));
       return;
     }
@@ -86,6 +105,10 @@ export const SettingsSection = () => {
         ...numbers,
         is_enabled: form.is_enabled,
         dry_run: form.dry_run,
+        review_estimated: form.review_estimated,
+        single_purchase_mode: form.single_purchase_mode,
+        single_purchase_min_quantity: minQuantity,
+        estimated_template_name: form.estimated_template_name.trim() || null,
         send_window_start_min: fromTime(form.window_start),
         send_window_end_min: fromTime(form.window_end),
         messaging_provider_id: form.messaging_provider_id === NO_PROVIDER ? null : form.messaging_provider_id,
@@ -99,7 +122,7 @@ export const SettingsSection = () => {
     );
   };
 
-  const toggle = (key: "is_enabled" | "dry_run", label: string, hint: string) => (
+  const toggle = (key: "is_enabled" | "dry_run" | "review_estimated", label: string, hint: string) => (
     <div className="flex items-start justify-between gap-4">
       <div className="flex flex-col">
         <Label htmlFor={`refill-${key}`} size="small" weight="plus">
@@ -234,6 +257,68 @@ export const SettingsSection = () => {
             onChange={(e) => setForm({ ...form, window_end: e.target.value })}
           />
         </div>
+      </div>
+      <div className="flex flex-col gap-y-4 px-6 py-4" data-testid="refill-single-purchase">
+        <div className="flex flex-col">
+          <Text size="small" weight="plus">
+            {t("refillReminders.settings.singlePurchase")}
+          </Text>
+          <Text size="small" className="text-ui-fg-subtle">
+            {t("refillReminders.settings.singlePurchaseHint")}
+          </Text>
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="flex flex-col gap-y-1">
+            <Label size="small">{t("refillReminders.settings.fields.single_purchase_mode")}</Label>
+            <Select
+              size="small"
+              value={form.single_purchase_mode}
+              onValueChange={(v) => setForm({ ...form, single_purchase_mode: v as SinglePurchaseMode })}
+            >
+              <Select.Trigger data-testid="refill-single-purchase-mode">
+                <Select.Value />
+              </Select.Trigger>
+              <Select.Content>
+                {SINGLE_PURCHASE_MODES.map((mode) => (
+                  <Select.Item key={mode} value={mode}>
+                    {t(`refillReminders.settings.singlePurchaseModes.${mode}`)}
+                  </Select.Item>
+                ))}
+              </Select.Content>
+            </Select>
+          </div>
+          <div className="flex flex-col gap-y-1">
+            <Label htmlFor="refill-single_purchase_min_quantity" size="small">
+              {t("refillReminders.settings.fields.single_purchase_min_quantity")}
+            </Label>
+            <Input
+              id="refill-single_purchase_min_quantity"
+              size="small"
+              inputMode="numeric"
+              value={form.single_purchase_min_quantity}
+              onChange={(e) => setForm({ ...form, single_purchase_min_quantity: e.target.value })}
+            />
+          </div>
+          <div className="flex flex-col gap-y-1 md:col-span-2">
+            <Label htmlFor="refill-estimated-template" size="small">
+              {t("refillReminders.settings.fields.estimated_template")}
+            </Label>
+            <Input
+              id="refill-estimated-template"
+              size="small"
+              value={form.estimated_template_name}
+              onChange={(e) => setForm({ ...form, estimated_template_name: e.target.value })}
+            />
+            <Text size="xsmall" className="text-ui-fg-subtle">
+              {t("refillReminders.settings.estimatedTemplateHint")}
+            </Text>
+          </div>
+        </div>
+        {toggle(
+          "review_estimated",
+          t("refillReminders.settings.reviewEstimated"),
+          t("refillReminders.settings.reviewEstimatedHint")
+        )}
       </div>
       <div className="flex justify-end gap-x-2 px-6 py-4">
         <Button size="small" variant="secondary" onClick={() => setForm(toForm(config))}>
