@@ -24,6 +24,12 @@ export * from "./payout"
 // Attribute types
 export * from "./attribute"
 
+// Store integration types (provider-based, per-store connections)
+export * from "./integration"
+
+// Delivery slot types (templates, overrides, holds, bookings)
+export * from "./delivery-slot"
+
 // Modules
 export * from "./modules"
 
@@ -35,3 +41,11 @@ export * from "./dashboard"
 
 // Feature flags
 export * from "./feature-flags"
+// Refill reminders
+export * from "./refill-reminder"
+
+// Brand types
+export * from "./brand"
+
+// Storefront navigation / mega menu types
+export * from "./storefront-nav"

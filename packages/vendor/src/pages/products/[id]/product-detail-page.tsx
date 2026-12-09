@@ -1,9 +1,12 @@
 import { Children, ReactNode } from "react";
 import { useParams } from "react-router-dom";
 
+import { StoreFeatureKey } from "@mercurjs/types";
+
 import { TwoColumnPageSkeleton } from "@components/common/skeleton";
 import { TwoColumnPage } from "@components/layout/pages";
 import { useProduct } from "@hooks/api";
+import { useStoreFeatures } from "@hooks/api/store-features";
 
 import { ProductDetailProvider, useProductDetailContext } from "./context";
 
@@ -16,9 +19,11 @@ import { ProductAttributeSection } from "./_components/product-attribute-section
 import { ProductAdditionalAttributesSection } from "./_components/product-additional-attribute-section";
 import { ProductShippingProfileSection } from "./_components/product-shipping-profile-section";
 import { ProductSalesChannelSection } from "./_components/product-sales-channel-section";
+import { ProductSaleRulesSection } from "./_components/product-sale-rules-section";
 
 const Root = ({ children }: { children?: ReactNode }) => {
   const { id } = useParams();
+  const { isEnabled } = useStoreFeatures();
   const { product, isLoading, isError, error } = useProduct(id!);
 
   if (isLoading || !product) {
@@ -43,6 +48,9 @@ const Root = ({ children }: { children?: ReactNode }) => {
           <TwoColumnPage.Sidebar>
             <ProductShippingProfileSection />
             <ProductOrganizationSection />
+            {isEnabled(StoreFeatureKey.PRODUCT_SALE_RULES) && (
+              <ProductSaleRulesSection />
+            )}
             <ProductAdditionalAttributesSection product={product} />
           </TwoColumnPage.Sidebar>
         </TwoColumnPage>
@@ -63,5 +71,6 @@ export const ProductDetailPage = Object.assign(Root, {
   SidebarShippingProfileSection: ProductShippingProfileSection,
   SidebarOrganizationSection: ProductOrganizationSection,
   SidebarSalesChannelSection: ProductSalesChannelSection,
+  SidebarSaleRulesSection: ProductSaleRulesSection,
   useContext: useProductDetailContext,
 });

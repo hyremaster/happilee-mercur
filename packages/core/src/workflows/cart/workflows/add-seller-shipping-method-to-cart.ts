@@ -9,6 +9,7 @@ import {
 } from "@medusajs/framework/workflows-sdk"
 import { acquireLockStep, addShippingMethodToCartStep, AddShippingMethodToCartWorkflowInput, emitEventStep, listShippingOptionsForCartWithPricingWorkflow, refreshCartItemsWorkflow, releaseLockStep, removeShippingMethodFromCartStep, useQueryGraphStep, useRemoteQueryStep, validateAndReturnShippingMethodsDataStep, validateCartShippingOptionsPriceStep, validateCartShippingOptionsStep, validateCartStep } from "@medusajs/medusa/core-flows"
 import { AdditionalData } from "@medusajs/types"
+import { enrichCalculatedShippingMethodDataStep } from "../../delivery-slot"
 import { cartFieldsForRefreshSteps } from "../utils"
 
 export const addSellerShippingMethodToCartWorkflow = createWorkflow(
@@ -47,6 +48,11 @@ export const addSellerShippingMethodToCartWorkflow = createWorkflow(
             return (data.input.options ?? []).map((i) => i.id)
         })
 
+        const enrichedOptions = enrichCalculatedShippingMethodDataStep({
+            cart_id: cart.id,
+            options: input.options,
+        })
+
         const [allShippingOptions, shippingOptions] = parallelize(
             useQueryGraphStep({
                 entity: "shipping_option",
@@ -57,7 +63,7 @@ export const addSellerShippingMethodToCartWorkflow = createWorkflow(
             }),
             listShippingOptionsForCartWithPricingWorkflow.runAsStep({
                 input: {
-                    options: input.options,
+                    options: enrichedOptions,
                     cart_id: cart.id,
                     is_return: false,
                     additional_data: input.additional_data,
@@ -73,9 +79,9 @@ export const addSellerShippingMethodToCartWorkflow = createWorkflow(
         validateCartShippingOptionsPriceStep({ shippingOptions })
 
         const validateShippingMethodsDataInput = transform(
-            { input, shippingOptions, cart },
-            ({ input, shippingOptions, cart }) => {
-                return input.options.map((inputOption) => {
+            { enrichedOptions, shippingOptions, cart },
+            ({ enrichedOptions, shippingOptions, cart }) => {
+                return enrichedOptions.map((inputOption) => {
                     const shippingOption = shippingOptions.find(
                         (so) => so.id === inputOption.id
                     )

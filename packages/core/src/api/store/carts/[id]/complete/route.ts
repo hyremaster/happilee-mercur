@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import { HttpTypes } from "@mercurjs/types"
 
 import { completeCartWithSplitOrdersWorkflow } from "../../../../../workflows/cart"
+import { assertSaleRulesForCart } from "../../../../../workflows/sale-rules/utils/assert-sale-rules"
 import { assertVariantsAvailable } from "../../../../../workflows/variant-availability/steps/validate-variants-available"
 import { assertCartPaymentProviderAllowed } from "../../../payment-rules"
 import { checkCartDeliveryAvailability } from "../../delivery"
@@ -71,6 +72,8 @@ export const POST = async (
         req.scope,
         cartItems.map((item) => item?.variant_id)
     )
+    // Quantity limits may have been lowered since the items were added.
+    await assertSaleRulesForCart(req.scope, cart_id)
 
     // The payment method must still be one every store in the cart offers: a
     // session started before the store changed its payment settings (or one
@@ -98,7 +101,9 @@ export const POST = async (
 
     // Gate completion on Area Sense delivery availability: every seller in the
     // cart must serve the shipping location, else we stop before placing orders.
-    const availability = await checkCartDeliveryAvailability(req.scope, cart_id)
+    const availability = await checkCartDeliveryAvailability(req.scope, cart_id, {
+        requireServingBranch: true,
+    })
     if (!availability.deliverable) {
         throw new MedusaError(
             MedusaError.Types.NOT_ALLOWED,

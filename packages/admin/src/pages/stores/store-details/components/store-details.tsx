@@ -13,6 +13,7 @@ import { StoreCompanyDetailsSection } from "./store-company-details-section";
 import { StoreConfigurationSection } from "./store-configuration-section";
 import { StoreAddressSection } from "./store-address-section";
 import { StoreSubscriptionSection } from "./store-subscription-section";
+import { StoreFeaturesSection } from "./store-features-section";
 import { StoreMembersSection } from "./store-members-section";
 import { StoreRequestSection } from "./store-request-section";
 import { StoreOrdersSection } from "./store-orders-section";
@@ -152,6 +153,7 @@ const Root = ({ children }: { children?: ReactNode }) => {
         <StoreCompanyDetailsSection seller={seller} />
         <StorePaymentDetailsSection seller={seller} />
         <StoreSubscriptionSection seller={seller} />
+        <StoreFeaturesSection sellerId={seller.id} />
       </TwoColumnPage.Sidebar>
     </TwoColumnPage>
   );

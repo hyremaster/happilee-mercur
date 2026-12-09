@@ -2,6 +2,7 @@ import {
   MedusaNextFunction,
   MedusaRequest,
   MedusaResponse,
+  validateAndTransformBody,
   validateAndTransformQuery,
 } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
@@ -10,6 +11,7 @@ import { MiddlewareRoute } from "@medusajs/medusa"
 import { rejectForeignStoreLineItem, stampCartStore } from "./store-scope"
 import { storeCompleteCartQueryConfig } from "./[id]/complete/query-config"
 import { StoreCompleteCartParams } from "./[id]/complete/validators"
+import { StoreHoldDeliverySlot } from "./[id]/delivery-slot/validators"
 
 /**
  * Require geo coordinates on the cart shipping address.
@@ -103,6 +105,11 @@ export const storeCartsMiddlewares: MiddlewareRoute[] = [
     method: ["POST"],
     matcher: "/store/carts/:id/line-items",
     middlewares: [rejectForeignStoreLineItem],
+  },
+  {
+    method: ["POST"],
+    matcher: "/store/carts/:id/delivery-slot",
+    middlewares: [validateAndTransformBody(StoreHoldDeliverySlot)],
   },
   {
     method: ["POST"],

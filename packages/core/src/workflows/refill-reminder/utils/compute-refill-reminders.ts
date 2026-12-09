@@ -1,0 +1,365 @@
+import { MedusaContainer } from "@medusajs/framework/types"
+import { Modules } from "@medusajs/framework/utils"
+import {
+  MercurModules,
+  RefillConsentMode,
+  RefillDispatchStatus,
+  RefillPreferenceStatus,
+  RefillScheduleStatus,
+} from "@mercurjs/types"
+
+import type IntegrationModuleService from "../../../modules/integration/service"
+import { addDaysTo, CadenceSchedule, computeCadence, daysBetween } from "../../../modules/refill-reminder/utils/cadence"
+import type RefillReminderModuleService from "../../../modules/refill-reminder/service"
+import { istDate } from "../../integration/utils/sales-dates"
+import { retrieveRefillConfig } from "./config"
+
+export type RefillComputeTrigger = "sales_synced" | "manual"
+
+export type RefillComputeResult = {
+  at: string
+  trigger: RefillComputeTrigger
+  today: string
+  /** Set when the run did nothing. */
+  skipped?: "disabled" | "no_provider" | "already_today"
+  schedules: number
+  /** Phones with a refill due within the lead days. */
+  due: number
+  created: number
+  cancelled: number
+  converted: number
+  skipped_by_reason: Record<string, number>
+}
+
+/** Days after a sent reminder in which a purchase counts as a conversion. */
+const CONVERSION_DAYS = 7
+const OPEN_STATUSES = [RefillDispatchStatus.DRY_RUN, RefillDispatchStatus.PENDING, RefillDispatchStatus.SENDING]
+const SENT_STATUSES = [RefillDispatchStatus.SENT, RefillDispatchStatus.DELIVERED, RefillDispatchStatus.READ]
+
+type ScheduleRow = CadenceSchedule & {
+  id: string
+  status: RefillScheduleStatus
+  unanswered: number
+  snoozed_until: string | null
+  last_skip_reason: string | null
+}
+
+type DispatchItem = {
+  schedule_id: string
+  group_key: string
+  item_external_ids: string[]
+  item_names: string[]
+  last_purchased_on: string
+  cycle_days: number
+  confidence: string
+  next_due_on: string
+}
+
+type DispatchRow = {
+  id: string
+  phone_e164: string
+  status: RefillDispatchStatus
+  items: DispatchItem[]
+  sent_at: Date | string | null
+  converted_at: Date | string | null
+}
+
+const keyOf = (s: { phone_e164: string; patient_key: string; group_key: string }) =>
+  `${s.phone_e164}\u0000${s.patient_key}\u0000${s.group_key}`
+
+const dateOf = (value: Date | string) => istDate(new Date(value))
+
+/**
+ * Recompute a store's refill schedules from walk-in sales and build the
+ * reminders due now (plan §6.4). Sends nothing: new reminders are `dry_run`
+ * in dry run, otherwise `pending` for the sender (R3), which has its own
+ * switches (D-056). Runs once at a time per store.
+ */
+export async function computeRefillReminders(
+  container: MedusaContainer,
+  input: {
+    seller_id: string
+    trigger: RefillComputeTrigger
+    /** The provider whose sales changed; other providers' syncs are ignored. */
+    provider_id?: string
+    now?: Date
+  }
+): Promise<RefillComputeResult> {
+  return container
+    .resolve(Modules.LOCKING)
+    .execute(`refill-reminders-compute:${input.seller_id}`, () => compute(container, input), { timeout: 600 })
+}
+
+async function compute(
+  container: MedusaContainer,
+  input: { seller_id: string; trigger: RefillComputeTrigger; provider_id?: string; now?: Date }
+): Promise<RefillComputeResult> {
+  const now = input.now ?? new Date()
+  const today = istDate(now)
+  const result: RefillComputeResult = {
+    at: now.toISOString(),
+    trigger: input.trigger,
+    today,
+    schedules: 0,
+    due: 0,
+    created: 0,
+    cancelled: 0,
+    converted: 0,
+    skipped_by_reason: {},
+  }
+
+  const config = await retrieveRefillConfig(container, input.seller_id)
+  if (!config.is_enabled || !config.id) {
+    return { ...result, skipped: "disabled" }
+  }
+  if (!config.provider_id || (input.provider_id && input.provider_id !== config.provider_id)) {
+    return { ...result, skipped: "no_provider" }
+  }
+  const lastRun = config.last_run as { today?: string; trigger?: string } | null
+  if (input.trigger === "sales_synced" && lastRun?.today === today && lastRun.trigger === "sales_synced") {
+    return { ...result, skipped: "already_today" }
+  }
+
+  const refill = container.resolve<RefillReminderModuleService>(MercurModules.REFILL_REMINDER)
+  const integration = container.resolve<IntegrationModuleService>(MercurModules.INTEGRATION)
+  const scope = { seller_id: input.seller_id, provider_id: config.provider_id }
+
+  // 1. Schedules from sales of usable chronic items.
+  const items = (await refill.listRefillItems({ ...scope, is_active: true }, { take: null })).filter(
+    (item) => !item.flag || item.allow_sensitive
+  )
+  const itemNames = new Map(items.map((item) => [item.item_external_id, item.item_name]))
+  const lines = (
+    await integration.listReachableSaleLines(
+      scope,
+      items.map((item) => item.item_external_id),
+      addDaysTo(today, -config.lookback_days)
+    )
+  ).filter((line) => {
+    if (config.excluded_location_ids.includes(line.location_external_id)) {
+      return false
+    }
+    return !Object.entries(config.excluded_attributes).some(([key, values]) =>
+      values.includes(String(line.attributes?.[key] ?? ""))
+    )
+  })
+
+  const derived = computeCadence(
+    lines,
+    items.map((item) => ({
+      item_external_id: item.item_external_id,
+      group_key: item.group_key ?? item.item_external_id,
+      default_cycle_days: item.default_cycle_days,
+    })),
+    { min_cycle_days: config.min_cycle_days, max_cycle_days: config.max_cycle_days }
+  )
+
+  const names = new Map<string, Map<string, string>>()
+  for (const line of lines) {
+    const name = line.customer_name?.trim()
+    if (name) {
+      const seen = names.get(line.phone_e164) ?? new Map<string, string>()
+      seen.set(name.toLowerCase(), seen.get(name.toLowerCase()) ?? name)
+      names.set(line.phone_e164, seen)
+    }
+  }
+
+  const existing = new Map(
+    ((await refill.listRefillSchedules({ seller_id: input.seller_id }, { take: null })) as unknown as ScheduleRow[]).map(
+      (s) => [keyOf(s), s]
+    )
+  )
+  const toCreate: Record<string, unknown>[] = []
+  const toUpdate: Record<string, unknown>[] = []
+  const derivedKeys = new Set<string>()
+  for (const s of derived) {
+    const key = keyOf(s)
+    derivedKeys.add(key)
+    const fields = {
+      item_external_ids: s.item_external_ids,
+      last_location_external_id: s.last_location_external_id,
+      last_purchased_on: s.last_purchased_on,
+      last_quantity: s.last_quantity,
+      events: s.events,
+      cycle_days: s.cycle_days,
+      confidence: s.confidence,
+      next_due_on: s.next_due_on,
+    }
+    const current = existing.get(key)
+    if (!current) {
+      toCreate.push({ seller_id: input.seller_id, phone_e164: s.phone_e164, patient_key: s.patient_key, group_key: s.group_key, ...fields })
+      continue
+    }
+    // A new purchase: the customer is buying again, so unanswered reminders no longer count.
+    const repurchased = s.last_purchased_on > current.last_purchased_on
+    toUpdate.push({
+      id: current.id,
+      ...fields,
+      ...(repurchased ? { unanswered: 0 } : {}),
+      ...(repurchased && current.status === RefillScheduleStatus.PAUSED
+        ? { status: RefillScheduleStatus.ACTIVE, paused_reason: null }
+        : {}),
+    })
+  }
+  if (toCreate.length) {
+    await refill.createRefillSchedules(toCreate)
+  }
+  if (toUpdate.length) {
+    await refill.updateRefillSchedules(toUpdate)
+  }
+  const stale = [...existing.entries()]
+    .filter(([key, s]) => !derivedKeys.has(key) && s.status !== RefillScheduleStatus.STOPPED)
+    .map(([, s]) => s.id)
+  if (stale.length) {
+    await refill.deleteRefillSchedules(stale)
+  }
+
+  const schedules = (await refill.listRefillSchedules({ seller_id: input.seller_id }, { take: null })) as unknown as ScheduleRow[]
+  const scheduleById = new Map(schedules.map((s) => [s.id, s]))
+  result.schedules = schedules.length
+
+  // 2. Close earlier reminders.
+  const dispatches = (await refill.listRefillDispatches(
+    { seller_id: input.seller_id, status: [...OPEN_STATUSES, ...SENT_STATUSES] },
+    { take: null }
+  )) as unknown as DispatchRow[]
+  const openPhones = new Set<string>()
+  const cooldownPhones = new Set<string>()
+  const cancellations: Record<string, unknown>[] = []
+  const conversions: Record<string, unknown>[] = []
+  for (const dispatch of dispatches) {
+    const purchasesAfter = (dispatch.items ?? [])
+      .map((item) => ({ item, current: scheduleById.get(item.schedule_id) }))
+      .filter(({ item, current }) => current && current.last_purchased_on > item.last_purchased_on)
+    if (OPEN_STATUSES.includes(dispatch.status)) {
+      if (purchasesAfter.length) {
+        cancellations.push({ id: dispatch.id, status: RefillDispatchStatus.CANCELLED, cancel_reason: "repurchased" })
+      } else {
+        openPhones.add(dispatch.phone_e164)
+      }
+      continue
+    }
+    if (dispatch.sent_at) {
+      const sentOn = dateOf(dispatch.sent_at)
+      if (daysBetween(sentOn, today) < config.cooldown_days) {
+        cooldownPhones.add(dispatch.phone_e164)
+      }
+      if (!dispatch.converted_at) {
+        const converted = purchasesAfter
+          .map(({ current }) => (current as ScheduleRow).last_purchased_on)
+          .filter((date) => date >= sentOn && daysBetween(sentOn, date) <= CONVERSION_DAYS)
+          .sort()[0]
+        if (converted) {
+          conversions.push({ id: dispatch.id, converted_at: new Date(`${converted}T00:00:00Z`) })
+        }
+      }
+    }
+  }
+  if (cancellations.length) {
+    await refill.updateRefillDispatches(cancellations)
+  }
+  if (conversions.length) {
+    await refill.updateRefillDispatches(conversions)
+  }
+  result.cancelled = cancellations.length
+  result.converted = conversions.length
+
+  // A reminder staff cancelled stays cancelled for that purchase: its items
+  // come back only once the customer has bought them again.
+  const staffCancelled = new Set(
+    (
+      (await refill.listRefillDispatches(
+        { seller_id: input.seller_id, status: RefillDispatchStatus.CANCELLED, cancel_reason: "staff" },
+        { take: null }
+      )) as unknown as DispatchRow[]
+    ).flatMap((d) => (d.items ?? []).map((item) => `${item.schedule_id}\u0000${item.last_purchased_on}`))
+  )
+  const cancelledByStaff = (s: ScheduleRow) => staffCancelled.has(`${s.id}\u0000${s.last_purchased_on}`)
+
+  // 3-6. Reminders due now, one per phone.
+  const preferences = new Map(
+    (await refill.listCustomerReminderPreferences({ seller_id: input.seller_id }, { take: null })).map((p) => [
+      p.phone_e164,
+      p,
+    ])
+  )
+  const dueBy = addDaysTo(today, config.lead_days)
+  const includeBy = addDaysTo(dueBy, config.consolidation_days)
+  const byPhone = new Map<string, ScheduleRow[]>()
+  for (const s of schedules) {
+    if (s.status !== RefillScheduleStatus.ACTIVE || (s.snoozed_until && s.snoozed_until > today)) {
+      continue
+    }
+    byPhone.set(s.phone_e164, [...(byPhone.get(s.phone_e164) ?? []), s])
+  }
+
+  const skipUpdates: Record<string, unknown>[] = []
+  const newDispatches: Record<string, unknown>[] = []
+  for (const [phone, phoneSchedules] of byPhone) {
+    const due = phoneSchedules.filter((s) => s.next_due_on <= dueBy)
+    if (!due.length) {
+      continue
+    }
+    result.due++
+    const preference = preferences.get(phone)
+    const reason =
+      preference?.status === RefillPreferenceStatus.OPTED_OUT
+        ? "opted_out"
+        : preference?.is_unreachable
+          ? "unreachable"
+          : config.consent_mode === RefillConsentMode.OPT_IN && preference?.status !== RefillPreferenceStatus.OPTED_IN
+            ? "not_opted_in"
+            : preference?.snoozed_until && preference.snoozed_until > today
+              ? "snoozed"
+              : cooldownPhones.has(phone)
+                ? "cooldown"
+                : openPhones.has(phone)
+                  ? "open_reminder"
+                  : due.every(cancelledByStaff)
+                    ? "cancelled_by_staff"
+                    : null
+    if (reason) {
+      result.skipped_by_reason[reason] = (result.skipped_by_reason[reason] ?? 0) + 1
+      skipUpdates.push(...due.map((s) => ({ id: s.id, last_skip_reason: reason })))
+      continue
+    }
+
+    const included = phoneSchedules
+      .filter((s) => s.next_due_on <= includeBy && !cancelledByStaff(s))
+      .sort((a, b) => a.next_due_on.localeCompare(b.next_due_on))
+    const latest = [...included].sort((a, b) => b.last_purchased_on.localeCompare(a.last_purchased_on))[0]
+    const phoneNames = [...(names.get(phone)?.values() ?? [])]
+    newDispatches.push({
+      seller_id: input.seller_id,
+      phone_e164: phone,
+      greeting_name: phoneNames.length === 1 ? phoneNames[0] : "Customer",
+      location_external_id: latest.last_location_external_id,
+      schedule_ids: included.map((s) => s.id),
+      items: included.map(
+        (s): DispatchItem => ({
+          schedule_id: s.id,
+          group_key: s.group_key,
+          item_external_ids: s.item_external_ids,
+          item_names: s.item_external_ids.map((id) => itemNames.get(id) ?? id),
+          last_purchased_on: s.last_purchased_on,
+          cycle_days: s.cycle_days,
+          confidence: s.confidence,
+          next_due_on: s.next_due_on,
+        })
+      ),
+      due_on: included[0].next_due_on,
+      status: config.dry_run ? RefillDispatchStatus.DRY_RUN : RefillDispatchStatus.PENDING,
+    })
+    skipUpdates.push(...included.filter((s) => s.last_skip_reason).map((s) => ({ id: s.id, last_skip_reason: null })))
+  }
+  if (newDispatches.length) {
+    await refill.createRefillDispatches(newDispatches)
+  }
+  if (skipUpdates.length) {
+    await refill.updateRefillSchedules(skipUpdates)
+  }
+  result.created = newDispatches.length
+
+  await refill.replaceRefillReminderConfig({ id: config.id, last_run: { ...result } })
+  return result
+}

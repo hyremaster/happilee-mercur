@@ -9,6 +9,7 @@ import { MercurModules } from "@mercurjs/types"
 import VendorUIModuleService from "../modules/vendor-ui/services/vendor-ui-module-service"
 import AdminUIModuleService from "../modules/admin-ui/services/admin-ui-module-service"
 import { DashboardBase } from "../utils/dashboard/dashboard-base"
+import { safeErrorHandler } from "../utils/errors/safe-error-handler"
 
 function dashboardMiddleware(service: DashboardBase) {
   return (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
@@ -22,6 +23,8 @@ function dashboardMiddleware(service: DashboardBase) {
 }
 
 export default defineMiddlewares({
+  // Database details (tables, columns, other stores' values) never reach clients.
+  errorHandler: safeErrorHandler(),
   routes: [
     ...adminMiddlewares,
     ...storeMiddlewares,

@@ -54,6 +54,7 @@ export interface StoreProfileDTO {
   fulfillment_methods: string[] | null
   storefront_template: string | null
   happilee_api_key: string | null
+  feature_overrides?: Record<string, boolean> | null
   payment_config?: StorePaymentConfigDTO | null
   metadata: Record<string, unknown> | null
   created_at: Date
@@ -68,6 +69,7 @@ export interface CreateStoreProfileDTO {
   fulfillment_methods?: StoreFulfillmentMethod[] | null
   storefront_template?: string | null
   happilee_api_key?: string | null
+  feature_overrides?: Record<string, boolean> | null
   metadata?: Record<string, unknown> | null
 }
 
@@ -78,6 +80,7 @@ export interface UpdateStoreProfileDTO {
   fulfillment_methods?: StoreFulfillmentMethod[] | null
   storefront_template?: string | null
   happilee_api_key?: string | null
+  feature_overrides?: Record<string, boolean> | null
   metadata?: Record<string, unknown> | null
 }
 
@@ -200,6 +203,7 @@ export interface OrderExtensionDTO {
   order_id: string
   seller_id: string
   current_status: string
+  fulfilment_location_id: string | null
   metadata: Record<string, unknown> | null
   created_at: Date
   updated_at: Date
@@ -210,6 +214,7 @@ export interface CreateOrderExtensionDTO {
   order_id: string
   seller_id: string
   current_status: StoreOrderStatusType
+  fulfilment_location_id?: string | null
   metadata?: Record<string, unknown> | null
 }
 
@@ -439,6 +444,7 @@ export interface CreateStoreOnboardingDraftDTO {
   status?: StoreOnboardingDraftStatus
   submitted_seller_id?: string | null
   happilee_api_key?: string | null
+  feature_overrides?: Record<string, boolean> | null
   metadata?: Record<string, unknown> | null
 }
 
@@ -448,5 +454,6 @@ export interface UpdateStoreOnboardingDraftDTO {
   status?: StoreOnboardingDraftStatus
   submitted_seller_id?: string | null
   happilee_api_key?: string | null
+  feature_overrides?: Record<string, boolean> | null
   metadata?: Record<string, unknown> | null
 }

@@ -93,12 +93,46 @@ module.exports = withMercur({
     ...fileModules,
     ...redisModules(redisUrl),
     {
+      resolve: "@medusajs/medusa/fulfillment",
+      options: {
+        providers: [
+          {
+            resolve: "@medusajs/medusa/fulfillment-manual",
+            id: "manual",
+          },
+          {
+            resolve: "@mercurjs/core/providers/local-delivery",
+            id: "local-delivery",
+          },
+        ],
+      },
+    },
+    {
       resolve: "@medusajs/medusa/payment",
       options: {
         providers: [
           {
             resolve: "@mercurjs/payment-razorpay",
             id: "razorpay",
+          },
+        ],
+      },
+    },
+    // Store integrations (Settings → Integrations in the vendor panel). Each
+    // external system is a provider; add new ones here. The provider `id` is
+    // persisted on store_integration rows: keep it stable.
+    {
+      resolve: '@mercurjs/core/modules/integration',
+      options: {
+        providers: [
+          {
+            resolve: '@mercurjs/integration-gofrugal',
+            id: 'gofrugal',
+          },
+          {
+            // WhatsApp messaging through the Happilee open API (base URL: HAPPILEE_API_URL).
+            resolve: '@mercurjs/integration-happilee',
+            id: 'happilee',
           },
         ],
       },

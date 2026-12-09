@@ -8,8 +8,11 @@ import { vendorCollectionsMiddlewares } from "./collections/middlewares"
 import { vendorMembersMiddlewares } from "./members/middlewares"
 import { vendorCurrenciesMiddlewares } from "./currencies/middlewares"
 import { vendorCustomersMiddlewares } from "./customers/middlewares"
+import { vendorDeliverySlotsMiddlewares } from "./delivery-slots/middlewares"
 import { vendorFulfillmentProvidersMiddlewares } from "./fulfillment-providers/middlewares"
 import { vendorFulfillmentSetsMiddlewares } from "./fulfillment-sets/middlewares"
+import { vendorIntegrationsMiddlewares } from "./integrations/middlewares"
+import { vendorRefillRemindersMiddlewares } from "./refill-reminders/middlewares"
 import { vendorInventoryItemsMiddlewares } from "./inventory-items/middlewares"
 import { vendorOrdersMiddlewares } from "./orders/middlewares"
 import { vendorPaymentsMiddlewares } from "./payments/middlewares"
@@ -40,6 +43,9 @@ import { vendorUploadsMiddlewares } from "./uploads/middlewares"
 import { ensureSellerMiddleware, scanUnauthenticatedRoutes, unlessBaseUrl, vendorCorsMiddleware } from "../utils"
 import { vendorProductTagsMiddlewares } from "./product-tags/middlewares"
 import { vendorAttributesMiddlewares } from "./attributes/middlewares"
+import { vendorBrandsMiddlewares } from "./brands/middlewares"
+import { vendorNavigationMiddlewares } from "./navigation/middlewares"
+import { vendorPagesMiddlewares } from "./pages/middlewares"
 
 const unauthenticatedRoutes = [
   /^\/vendor\/sellers$/,
@@ -117,8 +123,11 @@ export const vendorMiddlewares: MiddlewareRoute[] = [
   ...vendorCollectionsMiddlewares,
   ...vendorCurrenciesMiddlewares,
   ...vendorCustomersMiddlewares,
+  ...vendorDeliverySlotsMiddlewares,
   ...vendorFulfillmentProvidersMiddlewares,
   ...vendorFulfillmentSetsMiddlewares,
+  ...vendorIntegrationsMiddlewares,
+  ...vendorRefillRemindersMiddlewares,
   ...vendorInventoryItemsMiddlewares,
   ...vendorOrdersMiddlewares,
   ...vendorPaymentsMiddlewares,
@@ -148,4 +157,7 @@ export const vendorMiddlewares: MiddlewareRoute[] = [
   ...vendorProductTagsMiddlewares,
   ...vendorSubscriptionMiddlewares,
   ...vendorAttributesMiddlewares,
+  ...vendorBrandsMiddlewares,
+  ...vendorNavigationMiddlewares,
+  ...vendorPagesMiddlewares,
 ]

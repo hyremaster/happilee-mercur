@@ -293,3 +293,15 @@ export const VendorSetVariantAvailability = z
     unavailable_until: z.coerce.date().nullish(),
   })
   .strict()
+
+/** Store overrides of a product's sale rules. Left out: unchanged; null: use the synced value. */
+export type VendorSetProductSaleRulesType = z.infer<typeof VendorSetProductSaleRules>
+export const VendorSetProductSaleRules = z
+  .object({
+    min_order_qty: z.number().int().min(1).max(10000).nullable().optional(),
+    max_order_qty: z.number().int().min(1).max(10000).nullable().optional(),
+    is_returnable: z.boolean().nullable().optional(),
+    return_days: z.number().int().min(0).max(365).nullable().optional(),
+    is_cancellable: z.boolean().nullable().optional(),
+  })
+  .strict()

@@ -103,7 +103,9 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
       "category_children.id",
       "category_children.name",
       "category_children.handle",
+      "category_children.rank",
       "category_children.is_active",
+      "category_children.is_internal",
     ],
     filters,
     pagination: {
@@ -112,9 +114,35 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     },
   })
 
+  const normalizedCategories = (
+    product_categories as {
+      id: string
+      name: string
+      rank?: number | null
+      category_children?: {
+        id: string
+        name: string
+        handle: string
+        rank?: number | null
+        is_active?: boolean
+        is_internal?: boolean
+      }[]
+    }[]
+  )
+    .map((cat) => ({
+      ...cat,
+      category_children: (cat.category_children ?? [])
+        .filter((child) => child.is_active !== false && !child.is_internal)
+        .sort(
+          (a, b) =>
+            (a.rank ?? 0) - (b.rank ?? 0) || a.name.localeCompare(b.name)
+        ),
+    }))
+    .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0) || a.name.localeCompare(b.name))
+
   res.json({
-    product_categories,
-    count: metadata?.count ?? product_categories.length,
+    product_categories: normalizedCategories,
+    count: metadata?.count ?? normalizedCategories.length,
     offset: Number(offset),
     limit: Number(limit),
   })

@@ -2802,6 +2802,108 @@
           "required": ["heading", "description", "loading", "tooltips"],
           "additionalProperties": false
         },
+        "saleRules": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "minQty": {
+                  "type": "string"
+                },
+                "maxQty": {
+                  "type": "string"
+                },
+                "returnable": {
+                  "type": "string"
+                },
+                "returnDays": {
+                  "type": "string"
+                },
+                "cancellable": {
+                  "type": "string"
+                }
+              },
+              "required": ["minQty", "maxQty", "returnable", "returnDays", "cancellable"],
+              "additionalProperties": false
+            },
+            "values": {
+              "type": "object",
+              "properties": {
+                "yes": {
+                  "type": "string"
+                },
+                "no": {
+                  "type": "string"
+                },
+                "notSet": {
+                  "type": "string"
+                },
+                "noLimit": {
+                  "type": "string"
+                },
+                "days_one": {
+                  "type": "string"
+                },
+                "days_other": {
+                  "type": "string"
+                }
+              },
+              "required": ["yes", "no", "notSet", "noLimit", "days_one", "days_other"],
+              "additionalProperties": false
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "synced": {
+                  "type": "string"
+                },
+                "override": {
+                  "type": "string"
+                }
+              },
+              "required": ["synced", "override"],
+              "additionalProperties": false
+            },
+            "edit": {
+              "type": "object",
+              "properties": {
+                "header": {
+                  "type": "string"
+                },
+                "hint": {
+                  "type": "string"
+                },
+                "useSynced": {
+                  "type": "string"
+                },
+                "syncedValue": {
+                  "type": "string"
+                },
+                "toasts": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["success"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["header", "hint", "useSynced", "syncedValue", "toasts"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["header", "hint", "fields", "values", "source", "edit"],
+          "additionalProperties": false
+        },
         "shippingProfile": {
           "type": "object",
           "properties": {
@@ -2914,6 +3016,7 @@
         "options",
         "organization",
         "stock",
+        "saleRules",
         "shippingProfile",
         "toasts"
       ],
@@ -6122,6 +6225,118 @@
         "domain": {
           "type": "string"
         },
+        "deliveryAreas": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "empty": {
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "noBranch": {
+              "type": "string"
+            },
+            "saved": {
+              "type": "string"
+            }
+          },
+          "required": ["header", "hint", "empty", "branch", "noBranch", "saved"],
+          "additionalProperties": false
+        },
+        "deliveryRequests": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "empty": {
+              "type": "string"
+            },
+            "pincode": {
+              "type": "string"
+            },
+            "requests": {
+              "type": "string"
+            },
+            "customers": {
+              "type": "string"
+            },
+            "lastRequested": {
+              "type": "string"
+            },
+            "lastDays_one": {
+              "type": "string"
+            },
+            "lastDays_other": {
+              "type": "string"
+            }
+          },
+          "required": ["header", "hint", "empty", "pincode", "requests", "customers", "lastRequested", "lastDays_one", "lastDays_other"],
+          "additionalProperties": false
+        },
+        "deliveryCharges": {
+          "type": "object",
+          "properties": {
+            "header": { "type": "string" },
+            "hint": { "type": "string" },
+            "active": { "type": "string" },
+            "baseAmount": { "type": "string" },
+            "freeAbove": { "type": "string" },
+            "expressSurcharge": { "type": "string" },
+            "within12hSurcharge": { "type": "string" },
+            "distanceTiers": { "type": "string" },
+            "addTier": { "type": "string" },
+            "upToKm": { "type": "string" },
+            "tierAmount": { "type": "string" },
+            "saved": { "type": "string" }
+          },
+          "required": ["header", "hint", "active", "baseAmount", "freeAbove", "expressSurcharge", "within12hSurcharge", "distanceTiers", "addTier", "upToKm", "tierAmount", "saved"],
+          "additionalProperties": false
+        },
+        "deliverySlots": {
+          "type": "object",
+          "properties": {
+            "todayHeader": { "type": "string" },
+            "noTodaySlots": { "type": "string" },
+            "within12hPool": { "type": "string" },
+            "settingsHeader": { "type": "string" },
+            "prepMinutes": { "type": "string" },
+            "within12hCapacity": { "type": "string" },
+            "settingsSaved": { "type": "string" },
+            "templatesHeader": { "type": "string" },
+            "templatesHint": { "type": "string" },
+            "templateSaved": { "type": "string" },
+            "overridesHeader": { "type": "string" },
+            "overridesHint": { "type": "string" },
+            "overrideSaved": { "type": "string" },
+            "weekday": { "type": "string" },
+            "window": { "type": "string" },
+            "start": { "type": "string" },
+            "end": { "type": "string" },
+            "cutoff": { "type": "string" },
+            "capacity": { "type": "string" },
+            "capacityOverride": { "type": "string" },
+            "type": { "type": "string" },
+            "booked": { "type": "string" },
+            "held": { "type": "string" },
+            "remaining": { "type": "string" },
+            "date": { "type": "string" },
+            "status": { "type": "string" },
+            "closed": { "type": "string" }
+          },
+          "required": ["todayHeader", "noTodaySlots", "within12hPool", "settingsHeader", "prepMinutes", "within12hCapacity", "settingsSaved", "templatesHeader", "templatesHint", "templateSaved", "overridesHeader", "overridesHint", "overrideSaved", "weekday", "window", "start", "end", "cutoff", "capacity", "capacityOverride", "type", "booked", "held", "remaining", "date", "status", "closed"],
+          "additionalProperties": false
+        },
         "list": {
           "type": "object",
           "properties": {
@@ -6842,6 +7057,10 @@
       },
       "required": [
         "domain",
+        "deliveryAreas",
+        "deliveryRequests",
+        "deliveryCharges",
+        "deliverySlots",
         "list",
         "create",
         "edit",
@@ -11666,6 +11885,836 @@
       "required": ["domain", "create", "edit", "delete", "fields"],
       "additionalProperties": false
     },
+    "integrations": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "empty": {
+          "type": "string"
+        },
+        "category": {
+          "type": "object",
+          "properties": {
+            "pos_erp": {
+              "type": "string"
+            },
+            "logistics": {
+              "type": "string"
+            },
+            "messaging": {
+              "type": "string"
+            },
+            "marketing": {
+              "type": "string"
+            },
+            "other": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "pos_erp",
+            "logistics",
+            "messaging",
+            "marketing",
+            "other"
+          ],
+          "additionalProperties": false
+        },
+        "status": {
+          "type": "object",
+          "properties": {
+            "connected": {
+              "type": "string"
+            },
+            "error": {
+              "type": "string"
+            },
+            "untested": {
+              "type": "string"
+            },
+            "notConnected": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "connected",
+            "error",
+            "untested",
+            "notConnected",
+            "disabled"
+          ],
+          "additionalProperties": false
+        },
+        "actions": {
+          "type": "object",
+          "properties": {
+            "connect": {
+              "type": "string"
+            },
+            "manage": {
+              "type": "string"
+            },
+            "testConnection": {
+              "type": "string"
+            },
+            "disconnect": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "connect",
+            "manage",
+            "testConnection",
+            "disconnect"
+          ],
+          "additionalProperties": false
+        },
+        "lastChecked": {
+          "type": "string"
+        },
+        "docs": {
+          "type": "string"
+        },
+        "form": {
+          "type": "object",
+          "properties": {
+            "connectHeader": {
+              "type": "string"
+            },
+            "manageHeader": {
+              "type": "string"
+            },
+            "credentials": {
+              "type": "string"
+            },
+            "settings": {
+              "type": "string"
+            },
+            "enabled": {
+              "type": "string"
+            },
+            "enabledHint": {
+              "type": "string"
+            },
+            "secretKeep": {
+              "type": "string"
+            },
+            "lastError": {
+              "type": "string"
+            },
+            "required": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "connectHeader",
+            "manageHeader",
+            "credentials",
+            "settings",
+            "enabled",
+            "enabledHint",
+            "secretKeep",
+            "lastError",
+            "required"
+          ],
+          "additionalProperties": false
+        },
+        "test": {
+          "type": "object",
+          "properties": {
+            "success": {
+              "type": "string"
+            },
+            "failure": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "success",
+            "failure"
+          ],
+          "additionalProperties": false
+        },
+        "toasts": {
+          "type": "object",
+          "properties": {
+            "saved": {
+              "type": "string"
+            },
+            "savedButFailed": {
+              "type": "string"
+            },
+            "disconnected": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "saved",
+            "savedButFailed",
+            "disconnected"
+          ],
+          "additionalProperties": false
+        },
+        "disconnect": {
+          "type": "object",
+          "properties": {
+            "confirmation": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "confirmation"
+          ],
+          "additionalProperties": false
+        },
+        "detail": {
+          "type": "object",
+          "properties": {
+            "connection": {
+              "type": "string"
+            },
+            "notConnectedHint": {
+              "type": "string"
+            },
+            "locations": {
+              "type": "string"
+            },
+            "locationsHint": {
+              "type": "string"
+            },
+            "syncLocations": {
+              "type": "string"
+            },
+            "lastSync": {
+              "type": "string"
+            },
+            "noLocations": {
+              "type": "string"
+            },
+            "waitingFirstSync": {
+              "type": "string"
+            },
+            "columns": {
+              "type": "object",
+              "properties": {
+                "location": {
+                  "type": "string"
+                },
+                "city": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "branch": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "location",
+                "city",
+                "status",
+                "branch"
+              ],
+              "additionalProperties": false
+            },
+            "locationStatus": {
+              "type": "object",
+              "properties": {
+                "active": {
+                  "type": "string"
+                },
+                "inactive": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "active",
+                "inactive"
+              ],
+              "additionalProperties": false
+            },
+            "notMapped": {
+              "type": "string"
+            },
+            "createBranch": {
+              "type": "string"
+            },
+            "viewBranch": {
+              "type": "string"
+            },
+            "activity": {
+              "type": "string"
+            },
+            "noActivity": {
+              "type": "string"
+            },
+            "trigger": {
+              "type": "object",
+              "properties": {
+                "manual": {
+                  "type": "string"
+                },
+                "schedule": {
+                  "type": "string"
+                },
+                "connect": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "manual",
+                "schedule",
+                "connect"
+              ],
+              "additionalProperties": false
+            },
+            "runStatus": {
+              "type": "object",
+              "properties": {
+                "running": {
+                  "type": "string"
+                },
+                "success": {
+                  "type": "string"
+                },
+                "failed": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "running",
+                "success",
+                "failed"
+              ],
+              "additionalProperties": false
+            },
+            "stream": {
+              "type": "object",
+              "properties": {
+                "locations": {
+                  "type": "string"
+                },
+                "items": {
+                  "type": "string"
+                },
+                "prices": {
+                  "type": "string"
+                },
+                "products": {
+                  "type": "string"
+                },
+                "stock": {
+                  "type": "string"
+                },
+                "inventory": {
+                  "type": "string"
+                },
+                "reconcile": {
+                  "type": "string"
+                },
+                "sales": {
+                  "type": "string"
+                },
+                "sales_resync": {
+                  "type": "string"
+                },
+                "sales_backfill": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "locations",
+                "items",
+                "prices",
+                "stock",
+                "products",
+                "inventory",
+                "reconcile",
+                "sales",
+                "sales_resync",
+                "sales_backfill"
+              ],
+              "additionalProperties": false
+            },
+            "counts": {
+              "type": "string"
+            },
+            "countsItems": {
+              "type": "string"
+            },
+            "countsInventory": {
+              "type": "string"
+            },
+            "countsReconcile": {
+              "type": "string"
+            },
+            "drifts": {
+              "type": "object",
+              "properties": {
+                "toggle": {
+                  "type": "string"
+                },
+                "item": {
+                  "type": "string"
+                },
+                "sku": {
+                  "type": "string"
+                },
+                "branch": {
+                  "type": "string"
+                },
+                "expected": {
+                  "type": "string"
+                },
+                "actual": {
+                  "type": "string"
+                }
+              },
+              "required": ["toggle", "item", "sku", "branch", "expected", "actual"],
+              "additionalProperties": false
+            },
+            "countsPrices": {
+              "type": "string"
+            },
+            "countsProducts": {
+              "type": "string"
+            },
+            "countsStock": {
+              "type": "string"
+            },
+            "catalog": {
+              "type": "object",
+              "properties": {
+                "categoryRules": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "type": "string"
+                    },
+                    "none": {
+                      "type": "string"
+                    },
+                    "empty": {
+                      "type": "string"
+                    },
+                    "saved": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "hint",
+                    "value",
+                    "items",
+                    "category",
+                    "none",
+                    "empty",
+                    "saved"
+                  ],
+                  "additionalProperties": false
+                },
+                "title": {
+                  "type": "string"
+                },
+                "hint": {
+                  "type": "string"
+                },
+                "sync": {
+                  "type": "string"
+                },
+                "empty": {
+                  "type": "string"
+                },
+                "createProducts": {
+                  "type": "string"
+                },
+                "createProductsHint": {
+                  "type": "string"
+                },
+                "checkStock": {
+                  "type": "string"
+                },
+                "checkStockHint": {
+                  "type": "string"
+                },
+                "offPeakHint": {
+                  "type": "string"
+                },
+                "stats": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "activeItems": {
+                      "type": "string"
+                    },
+                    "itemLocations": {
+                      "type": "string"
+                    },
+                    "stockLots": {
+                      "type": "string"
+                    },
+                    "multiLot": {
+                      "type": "string"
+                    },
+                    "aboveMrp": {
+                      "type": "string"
+                    },
+                    "products": {
+                      "type": "string"
+                    },
+                    "eligible": {
+                      "type": "string"
+                    },
+                    "productsHint": {
+                      "type": "string"
+                    },
+                    "categorised": {
+                      "type": "string"
+                    },
+                    "categorisedHint": {
+                      "type": "string"
+                    },
+                    "priced": {
+                      "type": "string"
+                    },
+                    "pricedHint": {
+                      "type": "string"
+                    },
+                    "eligibleHint": {
+                      "type": "string"
+                    },
+                    "spread": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "activeItems",
+                    "itemLocations",
+                    "stockLots",
+                    "multiLot",
+                    "aboveMrp",
+                    "eligible",
+                    "eligibleHint",
+                    "productsHint",
+                    "categorised",
+                    "categorisedHint",
+                    "priced",
+                    "pricedHint",
+                    "products",
+                    "spread"
+                  ],
+                  "additionalProperties": false
+                },
+                "byStatus": {
+                  "type": "string"
+                },
+                "byAttribute": {
+                  "type": "string"
+                },
+                "pairs": {
+                  "type": "string"
+                },
+                "noValue": {
+                  "type": "string"
+                },
+                "lastRun": {
+                  "type": "string"
+                },
+                "byReason": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "object",
+                  "properties": {
+                    "no_rule": {
+                      "type": "string"
+                    },
+                    "inactive": {
+                      "type": "string"
+                    },
+                    "status_excluded": {
+                      "type": "string"
+                    },
+                    "missing": {
+                      "type": "string"
+                    },
+                    "not_allowed": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "no_rule",
+                    "inactive",
+                    "status_excluded",
+                    "missing",
+                    "not_allowed"
+                  ],
+                  "additionalProperties": false
+                },
+                "neverRun": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "categoryRules",
+                "title",
+                "hint",
+                "sync",
+                "empty",
+                "offPeakHint",
+                "createProductsHint",
+                "createProducts",
+                "checkStock",
+                "checkStockHint",
+                "stats",
+                "byStatus",
+                "byAttribute",
+                "pairs",
+                "noValue",
+                "lastRun",
+                "byReason",
+                "reason",
+                "neverRun"
+              ],
+              "additionalProperties": false
+            },
+            "toasts": {
+              "type": "object",
+              "properties": {
+                "synced": {
+                  "type": "string"
+                },
+                "syncFailed": {
+                  "type": "string"
+                },
+                "mappingSaved": {
+                  "type": "string"
+                },
+                "branchCreated": {
+                  "type": "string"
+                },
+                "productSyncStarted": {
+                  "type": "string"
+                },
+                "catalogSyncStarted": {
+                  "type": "string"
+                },
+                "stockCheckStarted": {
+                  "type": "string"
+                },
+                "salesHistoryStarted": {
+                  "type": "string"
+                },
+                "salesSyncStarted": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "synced",
+                "syncFailed",
+                "mappingSaved",
+                "branchCreated",
+                "catalogSyncStarted",
+                "productSyncStarted",
+                "stockCheckStarted",
+                "salesHistoryStarted",
+                "salesSyncStarted"
+              ],
+              "additionalProperties": false
+            },
+            "countsSales": {
+              "type": "string"
+            },
+            "sales": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "hint": {
+                  "type": "string"
+                },
+                "offPeakHint": {
+                  "type": "string"
+                },
+                "loadHistory": {
+                  "type": "string"
+                },
+                "loadHistoryHint": {
+                  "type": "string"
+                },
+                "syncNow": {
+                  "type": "string"
+                },
+                "syncNowHint": {
+                  "type": "string"
+                },
+                "confirmTitle": {
+                  "type": "string"
+                },
+                "confirmDescription": {
+                  "type": "string"
+                },
+                "confirm": {
+                  "type": "string"
+                },
+                "cancel": {
+                  "type": "string"
+                },
+                "lastRun": {
+                  "type": "string"
+                },
+                "neverRun": {
+                  "type": "string"
+                },
+                "empty": {
+                  "type": "string"
+                },
+                "window": {
+                  "type": "string"
+                },
+                "stats": {
+                  "type": "object",
+                  "properties": {
+                    "bills": {
+                      "type": "string"
+                    },
+                    "billsHint": {
+                      "type": "string"
+                    },
+                    "validPhone": {
+                      "type": "string"
+                    },
+                    "validPhoneHint": {
+                      "type": "string"
+                    },
+                    "invalidPhone": {
+                      "type": "string"
+                    },
+                    "blankPhone": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "bills",
+                    "billsHint",
+                    "validPhone",
+                    "validPhoneHint",
+                    "invalidPhone",
+                    "blankPhone"
+                  ],
+                  "additionalProperties": false
+                },
+                "byLocation": {
+                  "type": "string"
+                },
+                "byLocationRow": {
+                  "type": "string"
+                },
+                "unknownLocation": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "hint",
+                "offPeakHint",
+                "loadHistory",
+                "loadHistoryHint",
+                "syncNow",
+                "syncNowHint",
+                "confirmTitle",
+                "confirmDescription",
+                "confirm",
+                "cancel",
+                "lastRun",
+                "neverRun",
+                "empty",
+                "window",
+                "stats",
+                "byLocation",
+                "byLocationRow",
+                "unknownLocation"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "connection",
+            "notConnectedHint",
+            "locations",
+            "locationsHint",
+            "syncLocations",
+            "lastSync",
+            "noLocations",
+            "waitingFirstSync",
+            "columns",
+            "locationStatus",
+            "notMapped",
+            "createBranch",
+            "viewBranch",
+            "activity",
+            "noActivity",
+            "trigger",
+            "runStatus",
+            "stream",
+            "counts",
+            "countsItems",
+            "countsInventory",
+            "countsReconcile",
+            "drifts",
+            "countsPrices",
+            "countsStock",
+            "countsProducts",
+            "catalog",
+            "toasts",
+            "countsSales",
+            "sales"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "domain",
+        "subtitle",
+        "empty",
+        "category",
+        "status",
+        "actions",
+        "lastChecked",
+        "docs",
+        "form",
+        "test",
+        "toasts",
+        "disconnect",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
     "notifications": {
       "type": "object",
       "properties": {
@@ -12621,6 +13670,465 @@
       },
       "required": ["login"],
       "additionalProperties": false
+    },
+    "refillReminders": {
+      "type": "object",
+      "properties": {
+        "overview": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "on": {
+              "type": "string"
+            },
+            "off": {
+              "type": "string"
+            },
+            "dryRun": {
+              "type": "string"
+            },
+            "calculate": {
+              "type": "string"
+            },
+            "chronicItems": {
+              "type": "string"
+            },
+            "activeOf": {
+              "type": "string"
+            },
+            "schedules": {
+              "type": "string"
+            },
+            "dueSoon": {
+              "type": "string"
+            },
+            "toReview": {
+              "type": "string"
+            },
+            "lastRun": {
+              "type": "string"
+            },
+            "neverRun": {
+              "type": "string"
+            },
+            "skippedList": {
+              "type": "string"
+            },
+            "computed": {
+              "type": "string"
+            },
+            "skipped": {
+              "type": "object",
+              "properties": {
+                "disabled": {
+                  "type": "string"
+                },
+                "no_provider": {
+                  "type": "string"
+                },
+                "already_today": {
+                  "type": "string"
+                }
+              },
+              "required": ["disabled", "no_provider", "already_today"],
+              "additionalProperties": false
+            },
+            "reasons": {
+              "type": "object",
+              "properties": {
+                "opted_out": {
+                  "type": "string"
+                },
+                "unreachable": {
+                  "type": "string"
+                },
+                "not_opted_in": {
+                  "type": "string"
+                },
+                "snoozed": {
+                  "type": "string"
+                },
+                "cooldown": {
+                  "type": "string"
+                },
+                "open_reminder": {
+                  "type": "string"
+                },
+                "cancelled_by_staff": {
+                  "type": "string"
+                }
+              },
+              "required": ["opted_out", "unreachable", "not_opted_in", "snoozed", "cooldown", "open_reminder", "cancelled_by_staff"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["header", "hint", "on", "off", "dryRun", "calculate", "chronicItems", "activeOf", "schedules", "dueSoon", "toReview", "lastRun", "neverRun", "skippedList", "computed", "skipped", "reasons"],
+          "additionalProperties": false
+        },
+        "review": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "search": {
+              "type": "string"
+            },
+            "empty": {
+              "type": "string"
+            },
+            "filters": {
+              "type": "object",
+              "properties": {
+                "open": {
+                  "type": "string"
+                },
+                "sent": {
+                  "type": "string"
+                },
+                "cancelled": {
+                  "type": "string"
+                },
+                "all": {
+                  "type": "string"
+                }
+              },
+              "required": ["open", "sent", "cancelled", "all"],
+              "additionalProperties": false
+            },
+            "columns": {
+              "type": "object",
+              "properties": {
+                "due": {
+                  "type": "string"
+                },
+                "customer": {
+                  "type": "string"
+                },
+                "branch": {
+                  "type": "string"
+                },
+                "medicines": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "required": ["due", "customer", "branch", "medicines", "status"],
+              "additionalProperties": false
+            },
+            "cycleRepeat_one": {
+              "type": "string"
+            },
+            "cycleRepeat_other": {
+              "type": "string"
+            },
+            "cycleDefault_one": {
+              "type": "string"
+            },
+            "cycleDefault_other": {
+              "type": "string"
+            },
+            "status": {
+              "type": "object",
+              "properties": {
+                "dry_run": {
+                  "type": "string"
+                },
+                "pending": {
+                  "type": "string"
+                },
+                "sending": {
+                  "type": "string"
+                },
+                "sent": {
+                  "type": "string"
+                },
+                "delivered": {
+                  "type": "string"
+                },
+                "read": {
+                  "type": "string"
+                },
+                "failed": {
+                  "type": "string"
+                },
+                "cancelled": {
+                  "type": "string"
+                }
+              },
+              "required": ["dry_run", "pending", "sending", "sent", "delivered", "read", "failed", "cancelled"],
+              "additionalProperties": false
+            },
+            "cancel": {
+              "type": "string"
+            },
+            "cancelTitle": {
+              "type": "string"
+            },
+            "cancelDescription": {
+              "type": "string"
+            },
+            "cancelled": {
+              "type": "string"
+            },
+            "sentAt": {
+              "type": "string"
+            },
+            "restore": {
+              "type": "string"
+            },
+            "restored": {
+              "type": "string"
+            }
+          },
+          "required": ["header", "hint", "search", "empty", "filters", "columns", "cycleRepeat_one", "cycleRepeat_other", "cycleDefault_one", "cycleDefault_other", "status", "cancel", "cancelTitle", "cancelDescription", "cancelled", "sentAt", "restore", "restored"],
+          "additionalProperties": false
+        },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "enabled": {
+              "type": "string"
+            },
+            "enabledHint": {
+              "type": "string"
+            },
+            "dryRun": {
+              "type": "string"
+            },
+            "dryRunHint": {
+              "type": "string"
+            },
+            "fields": {
+              "type": "object",
+              "properties": {
+                "lead_days": {
+                  "type": "string"
+                },
+                "consolidation_days": {
+                  "type": "string"
+                },
+                "cooldown_days": {
+                  "type": "string"
+                },
+                "min_cycle_days": {
+                  "type": "string"
+                },
+                "max_cycle_days": {
+                  "type": "string"
+                },
+                "lookback_days": {
+                  "type": "string"
+                },
+                "daily_send_cap": {
+                  "type": "string"
+                },
+                "window_start": {
+                  "type": "string"
+                },
+                "window_end": {
+                  "type": "string"
+                },
+                "messaging_provider": {
+                  "type": "string"
+                },
+                "template": {
+                  "type": "string"
+                }
+              },
+              "required": ["lead_days", "consolidation_days", "cooldown_days", "min_cycle_days", "max_cycle_days", "lookback_days", "daily_send_cap", "window_start", "window_end", "messaging_provider", "template"],
+              "additionalProperties": false
+            },
+            "halted": {
+              "type": "string"
+            },
+            "resume": {
+              "type": "string"
+            },
+            "resumed": {
+              "type": "string"
+            },
+            "noMessaging": {
+              "type": "string"
+            },
+            "connectMessaging": {
+              "type": "string"
+            },
+            "templateHint": {
+              "type": "string"
+            },
+            "wholeNumbers": {
+              "type": "string"
+            },
+            "saved": {
+              "type": "string"
+            }
+          },
+          "required": ["header", "hint", "enabled", "enabledHint", "dryRun", "dryRunHint", "fields", "halted", "resume", "resumed", "noMessaging", "connectMessaging", "templateHint", "wholeNumbers", "saved"],
+          "additionalProperties": false
+        },
+        "domain": {
+          "type": "string"
+        },
+        "items": {
+          "type": "object",
+          "properties": {
+            "header": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "empty": {
+              "type": "string"
+            },
+            "noMatches": {
+              "type": "string"
+            },
+            "noIntegration": {
+              "type": "string"
+            },
+            "search": {
+              "type": "string"
+            },
+            "flaggedOnly": {
+              "type": "string"
+            },
+            "allowFlagged": {
+              "type": "string"
+            },
+            "fromPurchases": {
+              "type": "string"
+            },
+            "days_one": {
+              "type": "string"
+            },
+            "days_other": {
+              "type": "string"
+            },
+            "range": {
+              "type": "string"
+            },
+            "columns": {
+              "type": "object",
+              "properties": {
+                "item": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "interval": {
+                  "type": "string"
+                },
+                "reminders": {
+                  "type": "string"
+                }
+              },
+              "required": ["item", "code", "interval", "reminders"],
+              "additionalProperties": false
+            },
+            "flag": {
+              "type": "object",
+              "properties": {
+                "narcotic_psychiatric": {
+                  "type": "string"
+                },
+                "scheduled": {
+                  "type": "string"
+                }
+              },
+              "required": ["narcotic_psychiatric", "scheduled"],
+              "additionalProperties": false
+            },
+            "import": {
+              "type": "object",
+              "properties": {
+                "button": {
+                  "type": "string"
+                },
+                "replace": {
+                  "type": "string"
+                },
+                "confirmTitle": {
+                  "type": "string"
+                },
+                "confirmMerge": {
+                  "type": "string"
+                },
+                "confirmReplace": {
+                  "type": "string"
+                },
+                "confirm": {
+                  "type": "string"
+                },
+                "done": {
+                  "type": "string"
+                },
+                "unknown_one": {
+                  "type": "string"
+                },
+                "unknown_other": {
+                  "type": "string"
+                },
+                "noCodeColumn": {
+                  "type": "string"
+                },
+                "none": {
+                  "type": "string"
+                }
+              },
+              "required": ["button", "replace", "confirmTitle", "confirmMerge", "confirmReplace", "confirm", "done", "unknown_one", "unknown_other", "noCodeColumn", "none"],
+              "additionalProperties": false
+            },
+            "remove": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              },
+              "required": ["title", "description"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["header", "hint", "empty", "noMatches", "noIntegration", "search", "flaggedOnly", "allowFlagged", "fromPurchases", "days_one", "days_other", "range", "columns", "flag", "import", "remove"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["overview", "review", "settings", "domain", "items"],
+      "additionalProperties": false
+    },
+    "brands": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "storefrontNav": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "storefrontPages": {
+      "type": "object",
+      "additionalProperties": true
     }
   },
   "required": [
@@ -12672,6 +14180,7 @@
     "shippingOptionTypes",
     "productTypes",
     "productTags",
+    "integrations",
     "notifications",
     "errors",
     "statuses",
@@ -12679,7 +14188,11 @@
     "fields",
     "dateTime",
     "views",
-    "auth"
+    "auth",
+    "refillReminders",
+    "brands",
+    "storefrontNav",
+    "storefrontPages"
   ],
   "additionalProperties": false
 }

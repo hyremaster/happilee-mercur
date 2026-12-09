@@ -29,6 +29,10 @@ export const storeMiddlewares: MiddlewareRoute[] = [
     matcher: "/store/orders*",
     middlewares: [attachStoreSellerContext, enforceStoreSessionScope],
   },
+  {
+    matcher: "/store/delivery-promise",
+    middlewares: [attachStoreSellerContext],
+  },
   ...storeAuthMiddlewares,
   ...storeCartsMiddlewares,
   ...storeOrderGroupsMiddlewares,

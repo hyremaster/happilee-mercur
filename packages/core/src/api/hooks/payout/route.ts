@@ -1,5 +1,5 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
   try {
@@ -19,8 +19,12 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
         attempts: 3,
       }
     )
-  } catch (err: any) {
-    res.status(400).send(`Webhook Error: ${err.message}`)
+  } catch (err: unknown) {
+    // Public endpoint: the queue/infrastructure error stays in the server log.
+    req.scope
+      .resolve(ContainerRegistrationKeys.LOGGER)
+      .error(`Payout webhook could not be queued: ${err instanceof Error ? err.message : String(err)}`)
+    res.status(400).send("Webhook Error")
     return
   }
 

@@ -1686,6 +1686,14 @@
   },
   "stockLocations": {
     "domain": "Lokalizacje i wysyłka",
+    "deliveryAreas": {
+      "header": "Obszary dostawy",
+      "hint": "Klient podaje kod pocztowy; zamówienie obsługuje i pokazuje stany oddział obszaru, który go obejmuje.",
+      "empty": "Brak obszarów dostawy. Dodaj je w konfiguracji sklepu.",
+      "branch": "Oddział",
+      "noBranch": "Bez oddziału",
+      "saved": "Zaktualizowano obszar dostawy"
+    },
     "list": {
       "description": "Zarządzaj lokalizacjami magazynowymi i opcjami wysyłki swojego sklepu."
     },
@@ -3379,6 +3387,176 @@
     },
     "fields": {
       "value": "Wartość"
+    }
+  },
+  "integrations": {
+    "domain": "Integracje",
+    "subtitle": "Połącz sklep z systemami, z których już korzystasz, np. POS lub ERP.",
+    "empty": "Brak dostępnych integracji.",
+    "category": {
+      "pos_erp": "POS / ERP",
+      "logistics": "Logistyka",
+      "messaging": "Komunikacja",
+      "marketing": "Marketing",
+      "other": "Inne"
+    },
+    "status": {
+      "connected": "Połączono",
+      "error": "Błąd połączenia",
+      "untested": "Nie przetestowano",
+      "notConnected": "Nie połączono",
+      "disabled": "Wyłączono"
+    },
+    "actions": {
+      "connect": "Połącz",
+      "manage": "Zarządzaj",
+      "testConnection": "Testuj połączenie",
+      "disconnect": "Odłącz"
+    },
+    "lastChecked": "Ostatnio sprawdzono {{date}}",
+    "docs": "Instrukcja konfiguracji",
+    "form": {
+      "connectHeader": "Połącz {{title}}",
+      "manageHeader": "Zarządzaj {{title}}",
+      "credentials": "Dane uwierzytelniające",
+      "settings": "Ustawienia",
+      "enabled": "Włączona",
+      "enabledHint": "Wyłącz, aby wstrzymać integrację bez usuwania danych uwierzytelniających.",
+      "secretKeep": "Pozostaw puste, aby zachować zapisaną wartość ({{masked}}).",
+      "lastError": "Ostatni test połączenia nie powiódł się",
+      "required": "Pole {{label}} jest wymagane."
+    },
+    "test": {
+      "success": "Połączenie udane",
+      "failure": "Połączenie nieudane"
+    },
+    "toasts": {
+      "saved": "Zapisano ustawienia {{title}}.",
+      "savedButFailed": "Zapisano ustawienia {{title}}, ale test połączenia nie powiódł się: {{message}}",
+      "disconnected": "Odłączono {{title}}."
+    },
+    "disconnect": {
+      "confirmation": "Odłączyć {{title}}? Zapisane dane uwierzytelniające zostaną usunięte, a synchronizacja zatrzymana."
+    },
+    "detail": {
+      "connection": "Połączenie",
+      "notConnectedHint": "Połącz {{title}}, aby synchronizować dane ze sklepem.",
+      "locations": "Lokalizacje",
+      "locationsHint": "Przypisz każdą lokalizację {{title}} do jednego z oddziałów. Nieprzypisane lokalizacje są pomijane przy synchronizacji.",
+      "syncLocations": "Synchronizuj lokalizacje",
+      "lastSync": "Ostatnia synchronizacja {{date}}",
+      "noLocations": "Brak lokalizacji. Zsynchronizuj, aby pobrać je z {{title}}.",
+      "waitingFirstSync": "Pobieranie lokalizacji z {{title}}…",
+      "columns": {
+        "location": "Lokalizacja",
+        "city": "Miasto",
+        "status": "Status",
+        "branch": "Oddział"
+      },
+      "locationStatus": {
+        "active": "Aktywna",
+        "inactive": "Nieaktywna"
+      },
+      "notMapped": "Nieprzypisana",
+      "createBranch": "Utwórz oddział",
+      "viewBranch": "Zobacz oddział",
+      "activity": "Historia synchronizacji",
+      "noActivity": "Brak synchronizacji.",
+      "trigger": {
+        "manual": "Ręczna",
+        "schedule": "Zaplanowana",
+        "connect": "Po połączeniu"
+      },
+      "runStatus": {
+        "running": "W toku",
+        "success": "Sukces",
+        "failed": "Błąd"
+      },
+      "stream": {
+        "locations": "Lokalizacje",
+        "items": "Produkty",
+        "prices": "Ceny",
+        "stock": "Stany",
+        "products": "Produkty",
+        "inventory": "Stany w oddziałach",
+        "reconcile": "Kontrola stanów"
+      },
+      "counts": "znaleziono {{found}}, nowe {{created}}, zaktualizowane {{updated}}, dezaktywowane {{deactivated}}",
+      "countsInventory": "nowe {{created}}, zaktualizowane {{updated}}, błędy {{failed}}",
+      "countsReconcile": "sprawdzone {{checked}}, różne od GoFrugal {{drifted}}, poprawione {{corrected}}, błędy {{failed}}",
+      "drifts": {
+        "toggle": "Pokaż {{count}} największych różnic",
+        "item": "Produkt",
+        "sku": "SKU",
+        "branch": "Oddział",
+        "expected": "GoFrugal",
+        "actual": "Było w sklepie"
+      },
+      "countsItems": "produkty {{found}}, nowe {{created}}, zaktualizowane {{updated}}, strony {{pages}}",
+      "countsPrices": "ceny {{found}}, dopasowane {{matched}}, niedopasowane {{unmatched}}, zmienione {{changed}}",
+      "countsStock": "partie {{found}}, nowe {{created}}, zmienione {{changed}}, wyzerowane {{zeroed}}",
+      "countsProducts": "utworzone szkice: {{created}}, zaktualizowane: {{updated}}, przeniesione do szkiców: {{unpublished}}, błędy: {{failed}}",
+      "catalog": {
+        "title": "Katalog (poczekalnia)",
+        "hint": "Produkty, ceny i stany pobrane z {{title}}. Nic nie jest jeszcze publikowane w sklepie; użyj tych liczb, aby uzgodnić reguły katalogu.",
+        "sync": "Synchronizuj katalog",
+        "empty": "Brak danych katalogu. Zsynchronizuj, aby pobrać produkty, ceny i stany z {{title}}.",
+        "offPeakHint": "Pierwsze pełne pobranie czyta cały katalog. Uruchom je poza godzinami pracy.",
+        "categoryRules": {
+          "title": "Mapowanie kategorii",
+          "hint": "Wybierz kategorię sklepu dla każdej wartości z {{title}}. Zostanie zastosowana przy następnej aktualizacji produktów. Produkty, których kategorie zmieniono ręcznie, pozostają bez zmian.",
+          "value": "Wartość",
+          "items": "Pozycje",
+          "category": "Kategoria sklepu",
+          "none": "Bez mapowania",
+          "empty": "Brak wartości. Najpierw zsynchronizuj katalog.",
+          "saved": "Zapisano mapowanie kategorii"
+        },
+        "createProducts": "Aktualizuj produkty, ceny i stany",
+        "createProductsHint": "Tworzy szkice produktów z dopuszczonych pozycji i ustawia ich ceny oraz stany w oddziałach. Nic nie zostanie opublikowane bez Twojej decyzji.",
+        "checkStock": "Sprawdź stany teraz",
+        "checkStockHint": "Porównuje stany w oddziałach z GoFrugal i poprawia różnice. Uruchamia się automatycznie każdej nocy.",
+        "stats": {
+          "items": "Produkty",
+          "activeItems": "aktywne: {{count}}",
+          "itemLocations": "Wiersze produkt × punkt",
+          "stockLots": "Partie na stanie",
+          "multiLot": "Produkty z kilkoma cenami MRP na stanie",
+          "aboveMrp": "Cena sprzedaży powyżej najniższej MRP na stanie",
+          "spread": "Łączna rozpiętość MRP",
+          "eligible": "Dopuszczone do sprzedaży",
+          "eligibleHint": "zablokowane: {{blocked}} · niesprawdzone: {{notEvaluated}}",
+          "products": "Utworzone szkice produktów",
+          "productsHint": "oczekujące: {{pending}} · błędy: {{failed}}",
+          "categorised": "Produkty w kategorii",
+          "categorisedHint": "bez kategorii: {{uncategorised}}",
+          "priced": "Produkty z ceną",
+          "pricedHint": "wstrzymane: {{held}} (sprawdź dane MRP)"
+        },
+        "byStatus": "Kody statusu",
+        "byAttribute": "Wartości {{key}}",
+        "pairs": "{{first}} × {{second}}",
+        "noValue": "(puste)",
+        "lastRun": "{{stream}}: {{status}} · {{date}}",
+        "neverRun": "{{stream}}: nigdy nie synchronizowano",
+        "byReason": "Dlaczego produkty są zablokowane",
+        "reason": {
+          "no_rule": "Brak reguły dopuszczenia",
+          "inactive": "Produkt nieaktywny",
+          "status_excluded": "Wykluczony kod statusu",
+          "missing": "Brak wartości {{key}}",
+          "not_allowed": "Niedozwolona wartość {{key}}"
+        }
+      },
+      "toasts": {
+        "synced": "Zsynchronizowano lokalizacje: {{found}}.",
+        "syncFailed": "Synchronizacja nie powiodła się: {{message}}",
+        "mappingSaved": "Zapisano przypisanie oddziału.",
+        "branchCreated": "Utworzono i przypisano oddział {{name}}. Ustaw jego pinezkę na mapie w Lokalizacjach.",
+        "catalogSyncStarted": "Rozpoczęto synchronizację katalogu. Produkty, ceny i stany są pobierane w tle.",
+        "productSyncStarted": "Rozpoczęto synchronizację produktów. Dopuszczone pozycje staną się szkicami w tle.",
+        "stockCheckStarted": "Rozpoczęto kontrolę stanów. Różnice zostaną poprawione i pokazane w aktywności synchronizacji."
+      }
     }
   },
   "notifications": {

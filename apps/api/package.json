@@ -37,6 +37,8 @@
     "@mercurjs/core": "*",
     "@mercurjs/types": "*",
     "@mercurjs/payment-razorpay": "*",
+    "@mercurjs/integration-gofrugal": "*",
+    "@mercurjs/integration-happilee": "*",
     "http-proxy-middleware": "^3.0.3",
     "@mercurjs/cli": "*"
   },

@@ -130,7 +130,9 @@ export const VendorCreateShippingOption = z
     type_id: z.string().optional(),
     prices: VendorCreateShippingOptionPriceWithCurrency.or(
       VendorCreateShippingOptionPriceWithRegion
-    ).array(),
+    )
+      .array()
+      .optional(),
     rules: VendorCreateShippingOptionRule.array().optional(),
     metadata: z.record(z.unknown()).optional(),
   })
@@ -140,6 +142,15 @@ export const VendorCreateShippingOption = z
       "Exactly one of 'type' or 'type_id' must be provided, but not both",
     path: ["type_id", "type"],
   })
+  .refine(
+    (data) =>
+      data.price_type === ShippingOptionPriceTypeEnum.CALCULATED ||
+      isDefined(data.prices),
+    {
+      message: "Field 'prices' is required for flat-rate shipping options",
+      path: ["prices"],
+    }
+  )
 
 export type VendorUpdateShippingOptionType = z.infer<
   typeof VendorUpdateShippingOption

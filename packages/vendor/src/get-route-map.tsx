@@ -168,6 +168,11 @@ export function getRouteMap({
                               import("./pages/products/[id]/shipping-profile"),
                           },
                           {
+                            path: "sale-rules",
+                            lazy: () =>
+                              import("./pages/products/[id]/sale-rules"),
+                          },
+                          {
                             path: "prices",
                             lazy: () => import("./pages/products/[id]/prices"),
                           },
@@ -1396,6 +1401,76 @@ export function getRouteMap({
                         path: ":id/edit",
                         lazy: () =>
                           import("./pages/settings/return-reasons/[id]/edit"),
+                      },
+                    ],
+                  },
+                ],
+              },
+
+              // BRANDS (seller-scoped brands; see @mercurjs/core brand module)
+              {
+                path: "brands",
+                errorElement: <ErrorBoundary />,
+                handle: { breadcrumb: () => t("brands.domain") },
+                lazy: () => import("./pages/settings/brands"),
+              },
+
+              // STOREFRONT NAVIGATION / MEGA MENU (see @mercurjs/core storefront_nav module)
+              {
+                path: "navigation",
+                errorElement: <ErrorBoundary />,
+                handle: { breadcrumb: () => t("storefrontNav.domain") },
+                lazy: () => import("./pages/settings/navigation"),
+              },
+
+              // STOREFRONT HOME & PAGE SECTIONS (see @mercurjs/core storefront_nav module)
+              {
+                path: "pages",
+                errorElement: <ErrorBoundary />,
+                handle: { breadcrumb: () => t("storefrontPages.domain") },
+                lazy: () => import("./pages/settings/pages"),
+              },
+
+              // REFILL REMINDERS (chronic medicine list; see @mercurjs/core refill_reminder module)
+              {
+                path: "refill-reminders",
+                errorElement: <ErrorBoundary />,
+                handle: { breadcrumb: () => t("refillReminders.domain") },
+                lazy: () => import("./pages/settings/refill-reminders"),
+              },
+
+              // INTEGRATIONS (provider-based, see @mercurjs/core integration module)
+              {
+                path: "integrations",
+                errorElement: <ErrorBoundary />,
+                element: <Outlet />,
+                handle: { breadcrumb: () => t("integrations.domain") },
+                children: [
+                  {
+                    path: "",
+                    lazy: () => import("./pages/settings/integrations"),
+                  },
+                  {
+                    path: ":provider_id",
+                    lazy: async () => {
+                      const { Component } =
+                        await import("./pages/settings/integrations/[provider_id]");
+                      const { Breadcrumb } =
+                        await import("./pages/settings/integrations/[provider_id]/breadcrumb");
+                      return {
+                        Component,
+                        handle: {
+                          breadcrumb: (match: UIMatch) => (
+                            <Breadcrumb {...match} />
+                          ),
+                        },
+                      };
+                    },
+                    children: [
+                      {
+                        path: "manage",
+                        lazy: () =>
+                          import("./pages/settings/integrations/[provider_id]/manage"),
                       },
                     ],
                   },
