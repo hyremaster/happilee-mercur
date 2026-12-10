@@ -18,8 +18,8 @@ export type CustomerLocation = {
 }
 
 export type BranchServiceability =
-  | { deliverable: true; location_id: string | null }
-  | { deliverable: false; location_id: null; reason: string }
+  | { deliverable: true; location_id: string | null; location_name: string | null }
+  | { deliverable: false; location_id: null; location_name: null; reason: string }
 
 type Coords = { latitude: number; longitude: number }
 
@@ -149,9 +149,20 @@ export async function findServingBranch(
   location: CustomerLocation
 ): Promise<BranchServiceability> {
   const serving = await findServingBranches(container, sellerId, location)
-  return serving.deliverable
-    ? { deliverable: true, location_id: serving.branches[0] ?? null }
-    : { deliverable: false, location_id: null, reason: serving.reason }
+  if (!serving.deliverable) {
+    return { deliverable: false, location_id: null, location_name: null, reason: serving.reason }
+  }
+  const locationId = serving.branches[0] ?? null
+  let locationName: string | null = null
+  if (locationId) {
+    const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+      entity: "stock_location",
+      fields: ["id", "name"],
+      filters: { id: locationId },
+    })
+    locationName = (data as { name?: string | null }[])[0]?.name ?? null
+  }
+  return { deliverable: true, location_id: locationId, location_name: locationName }
 }
 
 /** The customer location on a cart's shipping address, if it has one. */
