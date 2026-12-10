@@ -7,6 +7,7 @@ import {
   checkAreaSenseLocation,
 } from "../../../api/vendor/store-onboarding/area-sense/client"
 import type MarketplaceProfileModuleService from "../../../modules/marketplace-profile/service"
+import { resolveCustomerCoordinates } from "./pincode-centroids"
 
 export const NOT_DELIVERABLE_MESSAGE = "Delivery is not available to this pincode."
 
@@ -94,10 +95,11 @@ export async function findServingBranches(
   }
 
   const [profile] = await service.listStoreProfiles({ seller_id: sellerId })
-  const hasCoords = location.latitude !== undefined && location.longitude !== undefined
+  const resolved = resolveCustomerCoordinates(location)
+  const hasCoords = resolved.latitude !== undefined && resolved.longitude !== undefined
   const inputs: AreaSenseLocationInput[] = areas.map((area) => ({
     area_id: area.area_sense_id,
-    ...(hasCoords ? { latitude: location.latitude, longitude: location.longitude } : {}),
+    ...(hasCoords ? { latitude: resolved.latitude, longitude: resolved.longitude } : {}),
     ...(location.postal_code ? { zipcode: location.postal_code } : {}),
   }))
   const results = await checkAreaSenseLocation(inputs, {
@@ -123,7 +125,7 @@ export async function findServingBranches(
       .filter((d) => typeof d.latitude === "number" && typeof d.longitude === "number")
       .map((d) => [d.stock_location_id, { latitude: d.latitude as number, longitude: d.longitude as number }])
   )
-  const customer = { latitude: location.latitude as number, longitude: location.longitude as number }
+  const customer = { latitude: resolved.latitude as number, longitude: resolved.longitude as number }
   const distance = (branchId: string) => {
     const coords = coordsOf.get(branchId)
     return coords ? distanceKm(customer, coords) : Infinity
