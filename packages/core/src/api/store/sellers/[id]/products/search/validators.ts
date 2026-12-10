@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { SEARCH_PRICE_BUCKETS } from "@mercurjs/types"
 
 /** Values per filter; keeps the Typesense filter expression bounded. */
 const MAX_FILTER_VALUES = 50
@@ -14,6 +15,10 @@ export const StoreSearchProductsFilters = z
     generic_categories: list(),
     tags: list(),
     attributes: list(),
+    price_ranges: z
+      .array(z.enum(SEARCH_PRICE_BUCKETS.map((b) => b.label) as [string, ...string[]]))
+      .max(SEARCH_PRICE_BUCKETS.length)
+      .optional(),
     price_min: z.coerce.number().min(0).optional(),
     price_max: z.coerce.number().min(0).optional(),
     discount_min: z.coerce.number().min(0).max(99).optional(),

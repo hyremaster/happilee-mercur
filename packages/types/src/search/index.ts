@@ -14,11 +14,17 @@ export const SearchEvents = {
  * Facet range buckets shared by the Typesense query and the Postgres fallback,
  * so both engines return the same bucket labels. `max` is exclusive.
  */
+/**
+ * Price ranges for the price facet and the `price_ranges` filter. `min` is
+ * inclusive and `max` exclusive, in rupees; the bounds match the storefront's
+ * ranges (Under 250, 250-500, 500-1,000, 1,000-2,500, Above 2,500).
+ */
 export const SEARCH_PRICE_BUCKETS: { label: string; min: number; max: number }[] = [
-  { label: "0_200", min: 0, max: 200 },
-  { label: "200_500", min: 200, max: 500 },
-  { label: "500_1000", min: 500, max: 1000 },
-  { label: "1000_plus", min: 1000, max: 100000000 },
+  { label: "under_250", min: 0, max: 250 },
+  { label: "250_500", min: 250, max: 500.01 },
+  { label: "500_1000", min: 500.01, max: 1000.01 },
+  { label: "1000_2500", min: 1000.01, max: 2500.01 },
+  { label: "above_2500", min: 2500.01, max: 100000000 },
 ]
 
 export const SEARCH_RATING_BUCKETS: { label: string; min: number; max: number }[] = [
@@ -118,6 +124,8 @@ export interface SearchProductFilters {
   tags?: string[]
   /** Attribute filters in `AttributeName:Value` format (matches `attributes_kv`). */
   attributes?: string[]
+  /** Labels from `SEARCH_PRICE_BUCKETS`; several are OR-ed. */
+  price_ranges?: string[]
   price_min?: number
   price_max?: number
   discount_min?: number

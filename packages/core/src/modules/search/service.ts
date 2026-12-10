@@ -101,7 +101,15 @@ const PRODUCT_HIT_FIELDS = [
  * facet count query without its own filter, so selecting one brand still
  * shows the other brands (disjunctive faceting).
  */
-const DISJUNCTIVE_FACETS: { field: string; filterKey: keyof SearchProductFilters }[] = [
+const rangeFacet = (field: string, buckets: { label: string; min: number; max: number }[]) =>
+  `${field}(${buckets.map((b) => `${b.label}:[${b.min},${b.max}]`).join(",")})`
+
+const DISJUNCTIVE_FACETS: {
+  field: string
+  filterKey: keyof SearchProductFilters
+  /** `facet_by` expression when it isn't the plain field (range facets). */
+  facetBy?: string
+}[] = [
   { field: "brand", filterKey: "brands" },
   { field: "form", filterKey: "forms" },
   { field: "category_ids", filterKey: "category_ids" },
@@ -109,16 +117,16 @@ const DISJUNCTIVE_FACETS: { field: string; filterKey: keyof SearchProductFilters
   { field: "generic_category", filterKey: "generic_categories" },
   { field: "attributes_kv", filterKey: "attributes" },
   { field: "tags", filterKey: "tags" },
+  {
+    field: "price_min",
+    filterKey: "price_ranges",
+    facetBy: rangeFacet("price_min", SEARCH_PRICE_BUCKETS),
+  },
 ]
 
-const rangeFacet = (field: string, buckets: { label: string; min: number; max: number }[]) =>
-  `${field}(${buckets.map((b) => `${b.label}:[${b.min},${b.max}]`).join(",")})`
+const facetExpression = (d: { field: string; facetBy?: string }) => d.facetBy ?? d.field
 
-const STATIC_FACETS = [
-  "discount_pct",
-  rangeFacet("price_min", SEARCH_PRICE_BUCKETS),
-  rangeFacet("rating", SEARCH_RATING_BUCKETS),
-]
+const STATIC_FACETS = ["discount_pct", rangeFacet("rating", SEARCH_RATING_BUCKETS)]
 
 /** How long a process trusts its cached alias target and per-store rules. */
 const ACTIVE_CACHE_TTL_MS = 30_000
@@ -1031,6 +1039,14 @@ export default class SearchModuleService extends MedusaService({
     list("tags", "tags")
     list("attributes", "attributes_kv")
 
+    if (omitKey !== "price_ranges" && f?.price_ranges?.length) {
+      const ranges = SEARCH_PRICE_BUCKETS.filter((b) => f.price_ranges?.includes(b.label)).map(
+        (b) => `(price_min:>=${b.min} && price_min:<${b.max})`
+      )
+      if (ranges.length) {
+        clauses.push(`(${ranges.join(" || ")})`)
+      }
+    }
     if (typeof f?.price_min === "number" && Number.isFinite(f.price_min)) {
       clauses.push(`price_min:>=${f.price_min}`)
     }
@@ -1129,7 +1145,7 @@ export default class SearchModuleService extends MedusaService({
     })
     const selectedFields = new Set(selected.map((d) => d.field))
     const mainFacetFields = [
-      ...DISJUNCTIVE_FACETS.map((d) => d.field).filter((f) => !selectedFields.has(f)),
+      ...DISJUNCTIVE_FACETS.filter((d) => !selectedFields.has(d.field)).map(facetExpression),
       ...STATIC_FACETS,
     ]
 
@@ -1153,7 +1169,7 @@ export default class SearchModuleService extends MedusaService({
     const facetSearches: TypesenseMultiSearchItem[] = selected.map((d) => ({
       ...common,
       filter_by: this.buildFilterClauses(effective, branch, d.filterKey).join(" && "),
-      facet_by: d.field,
+      facet_by: facetExpression(d),
       max_facet_values: 50,
       per_page: 0,
       ...(hasQuery && curation.hidden.length ? { hidden_hits: curation.hidden.join(",") } : {}),
