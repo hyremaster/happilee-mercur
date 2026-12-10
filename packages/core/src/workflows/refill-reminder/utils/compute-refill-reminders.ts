@@ -311,6 +311,10 @@ async function compute(
       const unscheduled = !(dispatch.items ?? []).some((item) => scheduleById.has(item.schedule_id))
       if (purchasesAfter.length) {
         cancellations.push({ id: dispatch.id, status: RefillDispatchStatus.CANCELLED, cancel_reason: "repurchased" })
+      } else if (dispatch.status === RefillDispatchStatus.DRY_RUN && !config.dry_run) {
+        // Dry run is off now: this listing would never be sent, and it would
+        // hold back the real reminder for the phone. Replace it in this run.
+        cancellations.push({ id: dispatch.id, status: RefillDispatchStatus.CANCELLED, cancel_reason: "trial_run_ended" })
       } else if (unscheduled) {
         cancellations.push({ id: dispatch.id, status: RefillDispatchStatus.CANCELLED, cancel_reason: "no_schedule" })
       } else {
