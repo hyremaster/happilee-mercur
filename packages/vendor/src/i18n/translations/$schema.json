@@ -13764,9 +13764,12 @@
                 },
                 "lapsed": {
                   "type": "string"
+                },
+                "business_phone": {
+                  "type": "string"
                 }
               },
-              "required": ["opted_out", "unreachable", "not_opted_in", "snoozed", "cooldown", "open_reminder", "cancelled_by_staff", "lapsed"],
+              "required": ["opted_out", "unreachable", "not_opted_in", "snoozed", "cooldown", "open_reminder", "cancelled_by_staff", "lapsed", "business_phone"],
               "additionalProperties": false
             }
           },

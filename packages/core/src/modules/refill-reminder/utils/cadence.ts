@@ -83,7 +83,8 @@ export type CadenceSchedule = {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
-const MERGE_DAYS = 7
+/** Purchases closer than this many days to a refill's first purchase are part of that refill. */
+export const MERGE_DAYS = 7
 /** Days per unit may vary this much between refills and still be trusted. */
 const RATE_SPREAD = 2.5
 /**
