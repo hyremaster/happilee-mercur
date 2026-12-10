@@ -252,12 +252,15 @@ export class TypesenseClient {
     })
   }
 
-  async getCollection(name: string): Promise<TypesenseCollectionResponse | null> {
+  async getCollection(
+    name: string,
+    timeoutMs?: number
+  ): Promise<TypesenseCollectionResponse | null> {
     try {
       return await this.request<TypesenseCollectionResponse>(
         "GET",
         `/collections/${encodeURIComponent(name)}`,
-        { timeoutMs: this.writeTimeoutMs_ }
+        { timeoutMs: timeoutMs ?? this.writeTimeoutMs_ }
       )
     } catch (err) {
       if (err instanceof TypesenseHttpError && err.status === 404) {

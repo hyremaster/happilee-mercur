@@ -250,6 +250,8 @@ export default class SearchModuleService extends MedusaService({
   private clientKey_ = ""
   private bootstrap_: Promise<void> | null = null
   private active_: ActiveCollections | null = null
+  /** Products collection -> the branch stock collection its joins use. */
+  private branchStockFor_ = new Map<string, string>()
   private readonly curationCache_ = new Map<string, { rules: CurationRule[]; expiresAt: number }>()
   private readonly didYouMeanCache_ = new Map<
     string,
@@ -386,7 +388,7 @@ export default class SearchModuleService extends MedusaService({
       }
     }
 
-    const branchStock = branchStockCollectionFor(names, products)
+    const branchStock = await this.resolveBranchStock(products)
     if (!(await client.getCollection(branchStock))) {
       await this.createIfMissing(client, () =>
         client.createCollection(buildBranchStockSchema(branchStock, products as string))
@@ -430,6 +432,32 @@ export default class SearchModuleService extends MedusaService({
   }
 
   /**
+   * Branch stock collection for a products collection. Re-indexes build a
+   * `product_branch_stock_v<n>` next to each `products_v<n>`, but earlier
+   * builds named products `products_v<timestamp>` and kept one shared
+   * `product_branch_stock`. Use that shared one when no paired collection
+   * exists, so joins keep working until the next full re-index.
+   */
+  private async resolveBranchStock(products: string, timeoutMs?: number): Promise<string> {
+    const cached = this.branchStockFor_.get(products)
+    if (cached) {
+      return cached
+    }
+    const names = this.getCollectionNames()
+    const paired = branchStockCollectionFor(names, products)
+    let resolved = paired
+    if (paired !== names.legacyBranchStock) {
+      const client = this.requireClient()
+      const pairedExists = await client.getCollection(paired, timeoutMs)
+      if (!pairedExists && (await client.getCollection(names.legacyBranchStock, timeoutMs))) {
+        resolved = names.legacyBranchStock
+      }
+    }
+    this.branchStockFor_.set(products, resolved)
+    return resolved
+  }
+
+  /**
    * The products collection behind the alias and its branch stock collection.
    * Cached per process; reads use the short search timeout, never admin writes.
    */
@@ -453,7 +481,10 @@ export default class SearchModuleService extends MedusaService({
       throw new Error(`Search alias "${names.productsAlias}" is missing.`)
     }
     const products = alias.collection_name
-    const branchStock = branchStockCollectionFor(names, products)
+    const branchStock = await this.resolveBranchStock(
+      products,
+      this.resolveConfig().searchTimeoutMs
+    )
     this.active_ = { products, branchStock, expiresAt: Date.now() + ACTIVE_CACHE_TTL_MS }
     return { products, branchStock }
   }
@@ -467,6 +498,7 @@ export default class SearchModuleService extends MedusaService({
     if (err instanceof TypesenseHttpError && err.status === 404) {
       this.bootstrap_ = null
       this.active_ = null
+      this.branchStockFor_.clear()
     }
   }
 
@@ -516,7 +548,7 @@ export default class SearchModuleService extends MedusaService({
     if (!previous || previous === pair.products) {
       return null
     }
-    return { products: previous, branchStock: branchStockCollectionFor(names, previous) }
+    return { products: previous, branchStock: await this.resolveBranchStock(previous) }
   }
 
   async dropCollectionPair(pair: { products: string; branchStock: string }): Promise<void> {
