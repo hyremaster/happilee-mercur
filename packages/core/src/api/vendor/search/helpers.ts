@@ -4,6 +4,7 @@ import { SearchEvents } from "@mercurjs/types"
 
 export const MAX_SYNONYMS_PER_STORE = 500
 export const MAX_OVERRIDES_PER_STORE = 200
+export const MAX_TRENDING_TERMS_PER_STORE = 100
 /** Manual store re-index: once per this many seconds per store. */
 export const REINDEX_COOLDOWN_SECONDS = 300
 

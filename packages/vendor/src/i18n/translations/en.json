@@ -4489,6 +4489,48 @@
         "tooManyPinned": "Pin at most 20 products.",
         "tooManyHidden": "Hide at most 50 products."
       }
+    },
+    "trending": {
+      "title": "Trending searches",
+      "description": "Shown to shoppers when they open the search box. Pinned terms come first, then terms shoppers recently picked products for. Changes show right away.",
+      "preview": "Shoppers see now",
+      "previewEmpty": "Nothing yet. Pin a few terms, or wait until shoppers have picked products from search.",
+      "rule": "A term trends after at least {{shoppers}} different shoppers picked a product for it on {{days}} or more days, in the last {{window}} days. Labels are the product's own words, so typos never show.",
+      "add": "Add a term",
+      "label": "Term",
+      "labelHint": "2 to 40 characters. Adding a term that already exists switches it.",
+      "pin": "Pin",
+      "hide": "Hide",
+      "unhide": "Show again",
+      "remove": "Remove",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "pinned": "Pinned",
+      "pinnedEmpty": "No pinned terms.",
+      "hidden": "Hidden",
+      "hiddenEmpty": "No hidden terms.",
+      "automatic": "From shopper picks",
+      "automaticEmpty": "No picks yet.",
+      "shoppers": "Shoppers",
+      "days": "Days",
+      "score": "Score",
+      "state": "Shown",
+      "excluded": {
+        "none": "Shown",
+        "hidden": "Hidden by you",
+        "sensitive": "Sensitive, hidden",
+        "too_few_shoppers": "Too few shoppers",
+        "too_few_days": "Too few days"
+      },
+      "sensitiveHint": "Sensitive health terms (sexual and reproductive health, mental health, serious conditions) never trend on their own. You can still pin one yourself.",
+      "saved": "\"{{label}}\" saved",
+      "saveFailed": "Couldn't save the term",
+      "removeWarning": "\"{{label}}\" will no longer be pinned or hidden.",
+      "removed": "\"{{label}}\" removed",
+      "removeFailed": "Couldn't remove the term",
+      "errors": {
+        "label": "Enter 2 to 40 characters."
+      }
     }
   }
 }

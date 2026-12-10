@@ -143,6 +143,86 @@ export const useReindexVendorSearch = () =>
       })) as { queued: boolean },
   })
 
+export type VendorTrendingMode = "pinned" | "hidden"
+
+export type VendorTrendingTerm = {
+  id: string
+  seller_id: string
+  label: string
+  term_key: string
+  mode: VendorTrendingMode
+  rank: number
+  created_at: string
+}
+
+export type VendorTrendingExclusion = "hidden" | "sensitive" | "too_few_shoppers" | "too_few_days"
+
+export type VendorTrendingCandidate = {
+  term_key: string
+  label: string
+  shoppers: number
+  days: number
+  score: number
+  excluded: VendorTrendingExclusion | null
+}
+
+export type VendorTrendingOverview = {
+  trending: string[]
+  pinned: VendorTrendingTerm[]
+  hidden: VendorTrendingTerm[]
+  candidates: VendorTrendingCandidate[]
+  window_days: number
+  min_shoppers: number
+  min_days: number
+}
+
+export const useVendorSearchTrending = () =>
+  useQuery({
+    queryKey: [...KEY, "trending"],
+    queryFn: async () =>
+      (await fetchQuery("/vendor/search/trending", {
+        method: "GET",
+      })) as VendorTrendingOverview,
+  })
+
+/** Pin or hide a term; saving an existing term switches its mode. */
+export const useUpsertVendorTrendingTerm = () =>
+  useMutation({
+    mutationFn: async (body: { label: string; mode: VendorTrendingMode }) =>
+      (await fetchQuery("/vendor/search/trending/terms", {
+        method: "POST",
+        body,
+      })) as { term: VendorTrendingTerm },
+    onSuccess: invalidate("trending"),
+  })
+
+export const useUpdateVendorTrendingTerm = () =>
+  useMutation({
+    mutationFn: async ({
+      id,
+      ...body
+    }: {
+      id: string
+      label?: string
+      mode?: VendorTrendingMode
+      rank?: number
+    }) =>
+      (await fetchQuery(`/vendor/search/trending/terms/${encodeURIComponent(id)}`, {
+        method: "POST",
+        body,
+      })) as { term: VendorTrendingTerm },
+    onSuccess: invalidate("trending"),
+  })
+
+export const useDeleteVendorTrendingTerm = () =>
+  useMutation({
+    mutationFn: async (id: string) =>
+      (await fetchQuery(`/vendor/search/trending/terms/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      })) as { id: string; deleted: boolean },
+    onSuccess: invalidate("trending"),
+  })
+
 /** Comma-separated text to a trimmed, de-duplicated list. */
 export const splitList = (value: string): string[] => [
   ...new Set(

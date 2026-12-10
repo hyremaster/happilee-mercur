@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto"
+
 import { Context } from "@medusajs/framework/types"
 import { InjectManager, MedusaContext, MedusaService } from "@medusajs/framework/utils"
 import {
@@ -8,6 +10,8 @@ import {
   SearchBranchStockDocument,
   SearchFacetGroup,
   SearchHealthResult,
+  SearchPickInput,
+  SearchPickResult,
   SearchProductDocument,
   SearchProductFilters,
   SearchProductHit,
@@ -17,9 +21,18 @@ import {
   SearchStockState,
   SearchSuggestResult,
   SearchSuggestionEntityDocument,
+  SearchTrendingCandidate,
+  SearchTrendingOverview,
+  SearchTrendingTermDTO,
 } from "@mercurjs/types"
 
-import { SearchOverride, SearchQueryStat, SearchSynonym } from "./models"
+import {
+  SearchOverride,
+  SearchQueryStat,
+  SearchSynonym,
+  SearchTrendingTerm,
+  SearchTrendSignal,
+} from "./models"
 import {
   branchStockCollectionFor,
   buildBranchStockSchema,
@@ -51,6 +64,17 @@ import {
   TypesenseSearchHit,
   TypesenseSearchResponse,
 } from "./utils/typesense-client"
+import {
+  isSensitiveTrendingTerm,
+  TRENDING_HALF_LIFE_DAYS,
+  TRENDING_LIMIT,
+  TRENDING_MIN_DAYS,
+  TRENDING_MIN_SHOPPERS,
+  TRENDING_WINDOW_DAYS,
+  trendingLabelFromHighlights,
+  trendingTermKey,
+  TYPEAHEAD_MIN_SHOPPERS,
+} from "./utils/trending"
 
 export interface SearchModuleOptions {
   host?: string
@@ -132,6 +156,9 @@ const STATIC_FACETS = ["discount_pct", rangeFacet("rating", SEARCH_RATING_BUCKET
 const ACTIVE_CACHE_TTL_MS = 30_000
 const RULES_CACHE_TTL_MS = 30_000
 const DID_YOU_MEAN_CACHE_TTL_MS = 5 * 60_000
+const TRENDING_CACHE_TTL_MS = 5 * 60_000
+/** Weight of a pick that added to cart, against a plain click. */
+const ADD_TO_CART_WEIGHT = 1.5
 const MAX_QUERY_LOG_LENGTH = 120
 /** Filter values per delete request; keeps the DELETE query string short. */
 const DELETE_ID_CHUNK = 50
@@ -246,12 +273,19 @@ function sqlOf(manager: unknown): SqlExecutor {
   return manager as SqlExecutor
 }
 
+/** Anonymous shopper id, hashed per store: the raw browser id is never stored. */
+function hashSession(sellerId: string, sessionId: string): string {
+  return createHash("sha256").update(`${sellerId}:${sessionId}`).digest("hex").slice(0, 32)
+}
+
 type ActiveCollections = { products: string; branchStock: string; expiresAt: number }
 
 export default class SearchModuleService extends MedusaService({
   SearchSynonym,
   SearchOverride,
   SearchQueryStat,
+  SearchTrendSignal,
+  SearchTrendingTerm,
 }) {
   private readonly options_: SearchModuleOptions
   private client_: TypesenseClient | null = null
@@ -264,6 +298,10 @@ export default class SearchModuleService extends MedusaService({
   private readonly didYouMeanCache_ = new Map<
     string,
     { candidates: { query: string; count: number }[]; expiresAt: number }
+  >()
+  private readonly trendingCache_ = new Map<
+    string,
+    { overview: SearchTrendingOverview; expiresAt: number }
   >()
 
   constructor(container: Record<string, unknown>, options?: SearchModuleOptions) {
@@ -957,28 +995,267 @@ export default class SearchModuleService extends MedusaService({
     }
   }
 
-  /** The store's own popular successful queries starting with `prefix`. */
-  @InjectManager()
-  async listPopularQueriesForPrefix(
+  // ---------------------------------------------------------------------------
+  // Trending searches (per store): vendor pins + terms shoppers picked
+  // products for. Labels are always the product's own matched words.
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Count one search pick. The term is worked out here from the product's own
+   * text that the query matched, so typos never become trending terms. A pick
+   * whose product isn't in this store, or whose visible text didn't match the
+   * query, isn't counted.
+   */
+  async recordSearchPick(input: SearchPickInput): Promise<SearchPickResult> {
+    const query = normalizeSearchText(input.query).slice(0, MAX_QUERY_LOG_LENGTH)
+    if (query.length < 2 || !this.isEnabled()) {
+      return { recorded: false, label: null }
+    }
+    const match = await this.healing(() =>
+      this.matchPickedProduct(input.seller_id, query, input.product_id)
+    )
+    if (!match) {
+      return { recorded: false, label: null }
+    }
+    await this.saveTrendSignal({
+      seller_id: input.seller_id,
+      session_hash: hashSession(input.seller_id, input.session_id),
+      term_key: trendingTermKey(match.label),
+      label: match.label,
+      day: utcDay(input.at ?? new Date()),
+      action: input.action,
+      product_id: input.product_id,
+      is_sensitive: match.sensitive,
+    })
+    return { recorded: true, label: match.label }
+  }
+
+  private async matchPickedProduct(
     sellerId: string,
-    prefix: string,
-    limit = 3,
+    query: string,
+    productId: string
+  ): Promise<{ label: string; sensitive: boolean } | null> {
+    const client = this.requireClient()
+    const { products } = await this.ready()
+    const res = await client.search<SearchProductDocument>(products, {
+      q: query,
+      query_by: "title,brand,aliases,synonym_terms,composition,category_names",
+      num_typos: "2,2,1,1,2,1",
+      infix: "fallback,fallback,fallback,off,fallback,off",
+      filter_by: `seller_id:=${escapeTypesenseFilterValue(sellerId)} && seller_status:=open && id:=${escapeTypesenseFilterValue(productId)}`,
+      include_fields:
+        "id,title,brand,brand_handle,composition,category_names,therapeutic_class,generic_category",
+      highlight_fields: "title,brand,composition,category_names",
+      per_page: 1,
+      enable_overrides: false,
+      enable_analytics: false,
+    })
+    const hit = res.hits?.[0]
+    if (!hit) {
+      return null
+    }
+    const doc = hit.document
+    const label = trendingLabelFromHighlights(hit.highlights, doc)
+    if (!label) {
+      return null
+    }
+    const related = [
+      doc.title,
+      doc.therapeutic_class,
+      doc.generic_category,
+      ...(Array.isArray(doc.category_names) ? doc.category_names : []),
+    ].filter((v): v is string => typeof v === "string")
+    return { label, sensitive: isSensitiveTrendingTerm(label, related) }
+  }
+
+  @InjectManager()
+  private async saveTrendSignal(
+    row: {
+      seller_id: string
+      session_hash: string
+      term_key: string
+      label: string
+      day: string
+      action: SearchPickInput["action"]
+      product_id: string
+      is_sensitive: boolean
+    },
     @MedusaContext() sharedContext: Context = {}
-  ): Promise<string[]> {
-    const p = normalizeSearchText(prefix).slice(0, MAX_QUERY_LOG_LENGTH)
-    const like = `${p.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
-    const since = utcDay(new Date(Date.now() - 30 * 86_400_000))
+  ): Promise<void> {
+    // One row per store, shopper, term and day: repeat picks don't add weight.
+    await sqlOf(sharedContext.manager).execute(
+      `INSERT INTO search_trend_signal (id, seller_id, session_hash, term_key, label, day, action, product_id, is_sensitive, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, now(), now())
+       ON CONFLICT (seller_id, session_hash, term_key, day) DO UPDATE SET
+         action = CASE WHEN EXCLUDED.action = 'add_to_cart' THEN 'add_to_cart' ELSE search_trend_signal.action END,
+         label = EXCLUDED.label,
+         product_id = EXCLUDED.product_id,
+         is_sensitive = search_trend_signal.is_sensitive OR EXCLUDED.is_sensitive,
+         updated_at = now()`,
+      [
+        `srchts_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+        row.seller_id,
+        row.session_hash,
+        row.term_key,
+        row.label,
+        row.day,
+        row.action,
+        row.product_id,
+        row.is_sensitive,
+      ]
+    )
+  }
+
+  /** Delete picks older than `days`. Returns rows removed. */
+  @InjectManager()
+  async pruneTrendSignals(
+    days: number,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<number> {
+    const cutoff = utcDay(new Date(Date.now() - days * 86_400_000))
+    const res = (await sqlOf(sharedContext.manager).execute(
+      `DELETE FROM search_trend_signal WHERE day < ? RETURNING id`,
+      [cutoff]
+    )) as unknown[]
+    return Array.isArray(res) ? res.length : 0
+  }
+
+  @InjectManager()
+  private async listTrendCandidates(
+    sellerId: string,
+    now: Date,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<(SearchTrendingCandidate & { sensitive: boolean })[]> {
+    const today = utcDay(now)
+    const since = utcDay(new Date(now.getTime() - (TRENDING_WINDOW_DAYS - 1) * 86_400_000))
     const rows = (await sqlOf(sharedContext.manager).execute(
-      `SELECT query
-         FROM search_query_stat
-        WHERE seller_id = ? AND day >= ? AND query LIKE ? AND deleted_at IS NULL
-        GROUP BY query
-       HAVING SUM(search_count) > SUM(nohit_count)
-        ORDER BY SUM(search_count) DESC
-        LIMIT ?`,
-      [sellerId, since, like, limit]
-    )) as { query: string }[]
-    return rows.map((r) => String(r.query)).filter((q) => q !== p)
+      `SELECT term_key,
+              (array_agg(label ORDER BY updated_at DESC))[1] AS label,
+              COUNT(DISTINCT session_hash)::int AS shoppers,
+              COUNT(DISTINCT day)::int AS days,
+              SUM(
+                power(0.5, GREATEST(0, (?::date - day::date))::float / ?::float)
+                * CASE WHEN action = 'add_to_cart' THEN ?::float ELSE 1.0 END
+              )::float AS score,
+              bool_or(is_sensitive) AS sensitive
+         FROM search_trend_signal
+        WHERE seller_id = ? AND day >= ? AND day <= ? AND deleted_at IS NULL
+        GROUP BY term_key
+        ORDER BY score DESC, term_key ASC
+        LIMIT 100`,
+      [today, TRENDING_HALF_LIFE_DAYS, ADD_TO_CART_WEIGHT, sellerId, since, today]
+    )) as {
+      term_key: string
+      label: string
+      shoppers: number
+      days: number
+      score: number
+      sensitive: boolean
+    }[]
+    return rows.map((r) => ({
+      term_key: String(r.term_key),
+      label: String(r.label),
+      shoppers: Number(r.shoppers),
+      days: Number(r.days),
+      score: Math.round(Number(r.score) * 100) / 100,
+      sensitive: Boolean(r.sensitive),
+      excluded: null,
+    }))
+  }
+
+  /**
+   * The store's trending searches with everything behind them: vendor pins
+   * and hides, and each automatic term with why it is or isn't shown.
+   */
+  async getTrendingOverview(sellerId: string, now = new Date()): Promise<SearchTrendingOverview> {
+    const [terms, candidates] = await Promise.all([
+      this.listSearchTrendingTerms({ seller_id: sellerId }, { take: null }),
+      this.listTrendCandidates(sellerId, now),
+    ])
+    const toDto = (t: (typeof terms)[number]): SearchTrendingTermDTO => ({
+      id: t.id,
+      seller_id: t.seller_id,
+      label: t.label,
+      term_key: t.term_key,
+      mode: t.mode,
+      rank: t.rank,
+      created_at: t.created_at,
+    })
+    const byRank = (a: SearchTrendingTermDTO, b: SearchTrendingTermDTO) =>
+      a.rank - b.rank || String(a.created_at).localeCompare(String(b.created_at))
+    const pinned = terms.filter((t) => t.mode === "pinned").map(toDto).sort(byRank)
+    const hidden = terms.filter((t) => t.mode === "hidden").map(toDto).sort(byRank)
+    const hiddenKeys = new Set(hidden.map((t) => t.term_key))
+    const pinnedKeys = new Set(pinned.map((t) => t.term_key))
+
+    const judged: SearchTrendingCandidate[] = candidates.map(({ sensitive, ...c }) => ({
+      ...c,
+      excluded: hiddenKeys.has(c.term_key)
+        ? "hidden"
+        : sensitive
+          ? "sensitive"
+          : c.shoppers < TRENDING_MIN_SHOPPERS
+            ? "too_few_shoppers"
+            : c.days < TRENDING_MIN_DAYS
+              ? "too_few_days"
+              : null,
+    }))
+    const automatic = judged
+      .filter((c) => c.excluded === null && !pinnedKeys.has(c.term_key))
+      .map((c) => c.label)
+    return {
+      trending: [...pinned.map((t) => t.label), ...automatic].slice(0, TRENDING_LIMIT),
+      pinned,
+      hidden,
+      candidates: judged,
+      window_days: TRENDING_WINDOW_DAYS,
+      min_shoppers: TRENDING_MIN_SHOPPERS,
+      min_days: TRENDING_MIN_DAYS,
+    }
+  }
+
+  private async cachedTrending(sellerId: string): Promise<SearchTrendingOverview> {
+    const cached = this.trendingCache_.get(sellerId)
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.overview
+    }
+    const overview = await this.getTrendingOverview(sellerId)
+    this.trendingCache_.set(sellerId, { overview, expiresAt: Date.now() + TRENDING_CACHE_TTL_MS })
+    return overview
+  }
+
+  invalidateSellerTrending(sellerId: string): void {
+    this.trendingCache_.delete(sellerId)
+  }
+
+  /** What the storefront shows for an empty search box. Empty when there's nothing real. */
+  async listTrending(sellerId: string): Promise<string[]> {
+    return (await this.cachedTrending(sellerId)).trending
+  }
+
+  /**
+   * Trending terms for a typed prefix: pinned ones, then picked terms with a
+   * few shoppers behind them. Hidden and sensitive terms never show.
+   */
+  async listTrendingForPrefix(sellerId: string, prefix: string, limit = 3): Promise<string[]> {
+    const p = trendingTermKey(prefix)
+    if (p.length < 2) {
+      return []
+    }
+    const overview = await this.cachedTrending(sellerId)
+    const starts = (key: string) =>
+      key !== p && (key.startsWith(p) || key.split(" ").some((w) => w.startsWith(p)))
+    const pinned = overview.pinned.filter((t) => starts(t.term_key))
+    const pinnedKeys = new Set(pinned.map((t) => t.term_key))
+    const picked = overview.candidates.filter(
+      (c) =>
+        starts(c.term_key) &&
+        !pinnedKeys.has(c.term_key) &&
+        c.excluded !== "hidden" &&
+        c.excluded !== "sensitive" &&
+        c.shoppers >= TYPEAHEAD_MIN_SHOPPERS
+    )
+    return [...pinned.map((t) => t.label), ...picked.map((c) => c.label)].slice(0, limit)
   }
 
   @InjectManager()
@@ -1353,9 +1630,10 @@ export default class SearchModuleService extends MedusaService({
       }
     }
 
-    const popularQueries = q
-      ? await this.listPopularQueriesForPrefix(sellerId, q, 3).catch(() => [])
-      : []
+    const popularQueries = await (q
+      ? this.listTrendingForPrefix(sellerId, q, 3)
+      : this.listTrending(sellerId)
+    ).catch(() => [])
 
     return {
       query: q,

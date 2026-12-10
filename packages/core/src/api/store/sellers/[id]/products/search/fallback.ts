@@ -1,6 +1,7 @@
 import { MedusaContainer, RemoteQueryFunction } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, ProductStatus } from "@medusajs/framework/utils"
 import {
+  MercurModules,
   SEARCH_PRICE_BUCKETS,
   SEARCH_RATING_BUCKETS,
   SearchFacetGroup,
@@ -13,6 +14,7 @@ import {
   SearchSuggestResult,
 } from "@mercurjs/types"
 
+import type { SearchModuleService } from "../../../../../../modules/search"
 import {
   chunkArray,
   loadAndTransformSearchProducts,
@@ -295,13 +297,19 @@ export async function fallbackSuggest(
     limit: 5,
     location_id: locationId,
   })
+  // Trending terms live in Postgres, so they still work while Typesense is down.
+  const search = container.resolve<SearchModuleService>(MercurModules.SEARCH)
+  const popular = await (q
+    ? search.listTrendingForPrefix(sellerId, q, 3)
+    : search.listTrending(sellerId)
+  ).catch(() => [])
   return {
     query: q,
     processing_time_ms: res.processing_time_ms,
     products: res.products,
     brands: [],
     categories: [],
-    popular_queries: [],
+    popular_queries: popular,
     engine: "postgres_fallback",
   }
 }
