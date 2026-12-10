@@ -4122,7 +4122,8 @@
         "cooldown": "reminded recently",
         "open_reminder": "reminder already waiting",
         "cancelled_by_staff": "cancelled by staff",
-        "lapsed": "overdue too long"
+        "lapsed": "overdue too long",
+        "business_phone": "business or staff phone"
       }
     },
     "review": {
@@ -4203,7 +4204,7 @@
       "wholeNumbers": "Use whole numbers.",
       "saved": "Settings saved",
       "singlePurchase": "Customers who bought once",
-      "singlePurchaseHint": "With no second purchase to learn from, the refill date is estimated from the amount bought, at an assumed dose: tablets and capsules, inhaler capsules (rotacaps) and insulin (15 units a day as one day). On by default: choose Off to remind repeat buyers only.",
+      "singlePurchaseHint": "With no second purchase to learn from, the refill date is estimated from the amount bought, at an assumed dose: tablets and capsules, inhaler capsules (rotacaps) and insulin (15 units a day as one day). An estimate more than 14 days past its date is dropped. On by default: choose Off to remind repeat buyers only.",
       "singlePurchaseModes": {
         "off": "Off",
         "twice_then_once_daily": "At 2 a day, then 1 a day (insulin: 30, then 15 units)",
