@@ -1,4 +1,4 @@
-import { IEventBusModuleService, ILockingModule } from "@medusajs/framework/types"
+import { ILockingModule } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import {
@@ -17,6 +17,7 @@ import {
   toSyncRunLogMessage,
 } from "../../../modules/integration/utils/integration-error"
 import { projectInventoryPage, toDefaultBuffer } from "../utils/project-inventory"
+import { emitSearchChanges } from "../../search/utils/emit-search-changes"
 import { syncLockKey } from "../utils/sync-lock"
 
 export type ApplyIntegrationInventoryStepInput = {
@@ -84,12 +85,12 @@ export const applyIntegrationInventoryStep = createStep(
       const counts: Record<string, number> = { created: 0, updated: 0, failed: 0 }
       let error: string | null = null
 
+      const touchedVariantIds = new Set<string>()
       try {
         // Fails a disabled or removed connection, like the other streams.
         const connection = await service.requireConnectionInput(input.seller_id, input.provider_id)
         const defaultBuffer = toDefaultBuffer(connection.settings.default_buffer)
 
-        const touchedVariantIds = new Set<string>()
         let after = ""
         for (;;) {
           const changes = await service.listStockChangesPage(scope, defaultBuffer, after, PAGE_SIZE)
@@ -113,16 +114,6 @@ export const applyIntegrationInventoryStep = createStep(
             .catch(() => undefined)
         }
 
-        if (touchedVariantIds.size) {
-          const eventBus = container.resolve<IEventBusModuleService>(Modules.EVENT_BUS)
-          await eventBus
-            .emit({
-              name: SearchEvents.BRANCH_STOCK_CHANGED,
-              data: { variant_ids: [...touchedVariantIds] },
-            })
-            .catch(() => undefined)
-        }
-
         if (counts.failed && !counts.created && !counts.updated) {
           error = "No stock could be updated. Please try again later or contact support."
         }
@@ -134,6 +125,11 @@ export const applyIntegrationInventoryStep = createStep(
             `Inventory sync failed for store ${input.seller_id} / ${input.provider_id}: ${toSyncRunLogMessage(e)}`
           )
       }
+
+      // Tell search what changed, also when the run stopped part-way.
+      await emitSearchChanges(container, SearchEvents.BRANCH_STOCK_CHANGED, {
+        variant_ids: [...touchedVariantIds],
+      })
 
       const finished = await service.updateIntegrationSyncRuns({
         id: run.id,

@@ -1,5 +1,7 @@
 /**
- * Lightweight, strictly-typed Typesense HTTP client (supports Typesense v27–v29+).
+ * Lightweight, strictly-typed Typesense HTTP client (Typesense v28+; tested
+ * against v29 semantics). Uses only per-request search parameters for
+ * curation, so nothing one store configures is stored collection-wide.
  * Zero external dependencies — uses native `fetch` with explicit AbortSignal timeouts
  * so search failures degrade gracefully without hanging storefront requests.
  */
@@ -60,11 +62,17 @@ export interface TypesenseSearchParams {
   exclude_fields?: string
   highlight_fields?: string
   highlight_full_fields?: string
-  synonym_sets?: string
-  curation_sets?: string
-  analytics_tag?: string
+  /** `id:position` pairs, comma separated (per-request curation). */
+  pinned_hits?: string
+  /** Comma-separated ids removed from this request's results. */
+  hidden_hits?: string
+  /** Apply `filter_by` to pinned/hidden hits too (keeps curation in-tenant). */
+  filter_curated_hits?: boolean
+  /** Ignore any collection-level overrides (none are created by this build). */
+  enable_overrides?: boolean
   enable_analytics?: boolean
   prefix?: string
+  facet_return_parent?: string
 }
 
 export interface TypesenseHighlight {
@@ -103,22 +111,8 @@ export interface TypesenseSearchResponse<TDoc> {
   code?: number
 }
 
-export interface TypesenseMultiSearchItem {
+export interface TypesenseMultiSearchItem extends TypesenseSearchParams {
   collection: string
-  q: string
-  query_by: string
-  query_by_weights?: string
-  num_typos?: string
-  infix?: string
-  filter_by?: string
-  sort_by?: string
-  per_page?: number
-  include_fields?: string
-  highlight_fields?: string
-  synonym_sets?: string
-  curation_sets?: string
-  enable_analytics?: boolean
-  analytics_tag?: string
 }
 
 export interface TypesenseMultiSearchResponse {
@@ -131,30 +125,11 @@ export interface TypesenseImportResult {
   errors: string[]
 }
 
-export interface TypesenseSynonymSetItem {
-  id: string
-  root?: string
-  synonyms: string[]
-}
+/** Documents per HTTP import request; bounds request size and memory. */
+const IMPORT_CHUNK_SIZE = 500
 
-export interface TypesenseCurationItem {
+export interface TypesenseLegacyRule {
   id: string
-  rule: {
-    query: string
-    match: "exact" | "contains"
-  }
-  includes?: { id: string; position: number }[]
-  excludes?: { id: string }[]
-  filter_by?: string
-  remove_matched_tokens?: boolean
-}
-
-export interface TypesenseAnalyticsRule {
-  name: string
-  type: "popular_queries" | "nohits_queries" | "counter" | "log"
-  collection?: string
-  event_type?: string
-  params: Record<string, unknown>
 }
 
 export class TypesenseHttpError extends Error {
@@ -174,7 +149,8 @@ export class TypesenseHttpError extends Error {
  * Strips backticks and control characters to prevent filter injection.
  */
 export function escapeTypesenseFilterValue(value: string): string {
-  const sanitized = value.replace(/[`\r\n\0]/g, "").trim()
+  // Backticks end the quoted value; control characters have no place in a filter.
+  const sanitized = value.replace(/[`\p{Cc}]/gu, "").trim()
   return `\`${sanitized}\``
 }
 
@@ -315,12 +291,15 @@ export class TypesenseClient {
     }
   }
 
-  async getAlias(aliasName: string): Promise<TypesenseAliasResponse | null> {
+  async getAlias(
+    aliasName: string,
+    timeoutMs?: number
+  ): Promise<TypesenseAliasResponse | null> {
     try {
       return await this.request<TypesenseAliasResponse>(
         "GET",
         `/aliases/${encodeURIComponent(aliasName)}`,
-        { timeoutMs: this.writeTimeoutMs_ }
+        { timeoutMs: timeoutMs ?? this.writeTimeoutMs_ }
       )
     } catch (err) {
       if (err instanceof TypesenseHttpError && err.status === 404) {
@@ -349,6 +328,26 @@ export class TypesenseClient {
     documents: TDoc[],
     action: "upsert" | "emplace" | "create" | "update" = "upsert"
   ): Promise<TypesenseImportResult> {
+    const total: TypesenseImportResult = { imported: 0, failed: 0, errors: [] }
+    for (let i = 0; i < documents.length; i += IMPORT_CHUNK_SIZE) {
+      const chunk = documents.slice(i, i + IMPORT_CHUNK_SIZE)
+      const res = await this.importChunk(collectionName, chunk, action)
+      total.imported += res.imported
+      total.failed += res.failed
+      for (const e of res.errors) {
+        if (total.errors.length < 10) {
+          total.errors.push(e)
+        }
+      }
+    }
+    return total
+  }
+
+  private async importChunk<TDoc extends object>(
+    collectionName: string,
+    documents: TDoc[],
+    action: "upsert" | "emplace" | "create" | "update"
+  ): Promise<TypesenseImportResult> {
     if (!documents.length) {
       return { imported: 0, failed: 0, errors: [] }
     }
@@ -357,7 +356,7 @@ export class TypesenseClient {
       "POST",
       `/collections/${encodeURIComponent(collectionName)}/documents/import`,
       {
-        query: { action, batch_size: 200 },
+        query: { action, batch_size: 100 },
         rawBody: ndjson,
         contentType: "text/plain",
         timeoutMs: Math.max(this.writeTimeoutMs_, 30000),
@@ -386,6 +385,10 @@ export class TypesenseClient {
       } catch {
         failed++
       }
+    }
+    // A response with fewer lines than documents means the rest were not written.
+    if (lines.length < documents.length) {
+      failed += documents.length - lines.length
     }
     return { imported, failed, errors }
   }
@@ -440,158 +443,102 @@ export class TypesenseClient {
     )
   }
 
+  /**
+   * POST /multi_search. Unlike GET search it has no 4000-character query
+   * string limit. Typesense answers 200 even when one search fails, so a
+   * per-search error is rethrown as a TypesenseHttpError.
+   */
   async multiSearch(
     searches: TypesenseMultiSearchItem[]
   ): Promise<TypesenseMultiSearchResponse> {
-    return this.request<TypesenseMultiSearchResponse>("POST", "/multi_search", {
+    const res = await this.request<TypesenseMultiSearchResponse>("POST", "/multi_search", {
       body: { searches },
       timeoutMs: this.searchTimeoutMs_,
     })
-  }
-
-  /**
-   * Upsert a per-seller synonym set (Typesense v29+ `/synonym_sets/{name}`),
-   * falling back to legacy collection synonyms on v27/v28.
-   */
-  async upsertSynonymSet(
-    setName: string,
-    collectionName: string,
-    items: TypesenseSynonymSetItem[]
-  ): Promise<void> {
-    try {
-      await this.request<unknown>(
-        "PUT",
-        `/synonym_sets/${encodeURIComponent(setName)}`,
-        {
-          body: { items },
-          timeoutMs: this.writeTimeoutMs_,
-        }
-      )
-      return
-    } catch (err) {
-      if (!(err instanceof TypesenseHttpError && err.status === 404)) {
-        throw err
+    const results = Array.isArray(res.results) ? res.results : []
+    results.forEach((r, idx) => {
+      if (r && (r.error || (typeof r.code === "number" && r.code >= 400))) {
+        throw new TypesenseHttpError(
+          typeof r.code === "number" ? r.code : 400,
+          String(r.error ?? "search failed"),
+          `/multi_search[${idx}]`
+        )
       }
-    }
-
-    // Legacy v27/v28 fallback: per-collection synonyms.
-    for (const item of items) {
-      await this.request<unknown>(
-        "PUT",
-        `/collections/${encodeURIComponent(collectionName)}/synonyms/${encodeURIComponent(item.id)}`,
-        {
-          body: item.root
-            ? { root: item.root, synonyms: item.synonyms }
-            : { synonyms: item.synonyms },
-          timeoutMs: this.writeTimeoutMs_,
-        }
-      )
-    }
+    })
+    return { results }
   }
 
-  async deleteLegacySynonym(
+  /** Add fields to an existing collection (Typesense schema update). */
+  async addCollectionFields(
     collectionName: string,
-    synonymId: string
+    fields: TypesenseFieldSchema[]
   ): Promise<void> {
+    if (!fields.length) {
+      return
+    }
+    await this.request<unknown>(
+      "PATCH",
+      `/collections/${encodeURIComponent(collectionName)}`,
+      { body: { fields }, timeoutMs: Math.max(this.writeTimeoutMs_, 60000) }
+    )
+  }
+
+  /** Collection-level synonyms (used only to remove ones earlier builds wrote). */
+  async listSynonyms(collectionName: string): Promise<TypesenseLegacyRule[]> {
     try {
-      await this.request<unknown>(
-        "DELETE",
-        `/collections/${encodeURIComponent(collectionName)}/synonyms/${encodeURIComponent(synonymId)}`,
+      const res = await this.request<{ synonyms?: TypesenseLegacyRule[] }>(
+        "GET",
+        `/collections/${encodeURIComponent(collectionName)}/synonyms`,
         { timeoutMs: this.writeTimeoutMs_ }
       )
+      return Array.isArray(res.synonyms) ? res.synonyms : []
     } catch (err) {
       if (err instanceof TypesenseHttpError && err.status === 404) {
-        return
+        return []
       }
       throw err
     }
   }
 
-  /**
-   * Upsert a per-seller curation set (Typesense v29+ `/curation_sets/{name}`),
-   * falling back to legacy `/collections/{name}/overrides/{id}` on v27/v28.
-   */
-  async upsertCurationSet(
-    setName: string,
-    collectionName: string,
-    items: TypesenseCurationItem[]
-  ): Promise<void> {
-    try {
-      await this.request<unknown>(
-        "PUT",
-        `/curation_sets/${encodeURIComponent(setName)}`,
-        {
-          body: { items },
-          timeoutMs: this.writeTimeoutMs_,
-        }
-      )
-      return
-    } catch (err) {
-      if (!(err instanceof TypesenseHttpError && err.status === 404)) {
-        throw err
-      }
-    }
-
-    for (const item of items) {
-      await this.request<unknown>(
-        "PUT",
-        `/collections/${encodeURIComponent(collectionName)}/overrides/${encodeURIComponent(item.id)}`,
-        {
-          body: {
-            rule: item.rule,
-            includes: item.includes,
-            excludes: item.excludes,
-            filter_by: item.filter_by,
-          },
-          timeoutMs: this.writeTimeoutMs_,
-        }
-      )
-    }
+  async deleteSynonym(collectionName: string, id: string): Promise<void> {
+    await this.deleteIgnoringMissing(
+      `/collections/${encodeURIComponent(collectionName)}/synonyms/${encodeURIComponent(id)}`
+    )
   }
 
-  async deleteLegacyOverride(
-    collectionName: string,
-    overrideId: string
-  ): Promise<void> {
+  /** Collection-level overrides (used only to remove ones earlier builds wrote). */
+  async listOverrides(collectionName: string): Promise<TypesenseLegacyRule[]> {
     try {
-      await this.request<unknown>(
-        "DELETE",
-        `/collections/${encodeURIComponent(collectionName)}/overrides/${encodeURIComponent(overrideId)}`,
+      const res = await this.request<{ overrides?: TypesenseLegacyRule[] }>(
+        "GET",
+        `/collections/${encodeURIComponent(collectionName)}/overrides`,
         { timeoutMs: this.writeTimeoutMs_ }
       )
+      return Array.isArray(res.overrides) ? res.overrides : []
     } catch (err) {
       if (err instanceof TypesenseHttpError && err.status === 404) {
-        return
+        return []
       }
       throw err
     }
   }
 
-  async upsertAnalyticsRule(rule: TypesenseAnalyticsRule): Promise<void> {
+  async deleteOverride(collectionName: string, id: string): Promise<void> {
+    await this.deleteIgnoringMissing(
+      `/collections/${encodeURIComponent(collectionName)}/overrides/${encodeURIComponent(id)}`
+    )
+  }
+
+  async deleteAnalyticsRule(name: string): Promise<void> {
+    await this.deleteIgnoringMissing(`/analytics/rules/${encodeURIComponent(name)}`)
+  }
+
+  private async deleteIgnoringMissing(path: string): Promise<void> {
     try {
-      await this.request<unknown>(
-        "PUT",
-        `/analytics/rules/${encodeURIComponent(rule.name)}`,
-        {
-          body: rule,
-          timeoutMs: this.writeTimeoutMs_,
-        }
-      )
+      await this.request<unknown>("DELETE", path, { timeoutMs: this.writeTimeoutMs_ })
     } catch (err) {
-      // Analytics rules are best-effort across Typesense v27–v29 payload variations.
-      if (
-        err instanceof TypesenseHttpError &&
-        (err.status === 400 || err.status === 404 || err.status === 409)
-      ) {
-        try {
-          await this.request<unknown>("POST", "/analytics/rules", {
-            body: rule,
-            timeoutMs: this.writeTimeoutMs_,
-          })
-          return
-        } catch {
-          return
-        }
+      if (err instanceof TypesenseHttpError && err.status === 404) {
+        return
       }
       throw err
     }

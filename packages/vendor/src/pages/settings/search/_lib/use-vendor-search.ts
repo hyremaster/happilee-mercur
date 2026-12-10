@@ -11,6 +11,7 @@ export type VendorSearchAnalyticsEntry = {
 export type VendorSearchAnalyticsResponse = {
   popular_queries: VendorSearchAnalyticsEntry[]
   nohits_queries: VendorSearchAnalyticsEntry[]
+  window_days: number
 }
 
 export type VendorSearchSynonym = {
@@ -32,29 +33,36 @@ export type VendorSearchOverride = {
   match_type: "exact" | "contains"
   pinned_product_ids: string[]
   hidden_product_ids: string[]
-  filter_by: string | null
   is_active: boolean
   created_at: string
   updated_at: string
 }
 
-export type VendorSearchReindexResult = {
-  indexed_products: number
-  indexed_stock_rows: number
-  indexed_entities: number
-  swapped_collection: string | null
-  skipped_reason?: string
+export type UpsertVendorSearchSynonymBody = {
+  synonym_key: string
+  root?: string | null
+  terms: string[]
+  is_active?: boolean
 }
 
-const KEY = ["vendor-search"]
+export type UpsertVendorSearchOverrideBody = {
+  name: string
+  query: string
+  match_type: "exact" | "contains"
+  pinned_product_ids: string[]
+  hidden_product_ids: string[]
+  is_active?: boolean
+}
 
-export const useVendorSearchAnalytics = (limit = 25) =>
+const KEY = ["vendor-search"] as const
+
+export const useVendorSearchAnalytics = (limit = 25, days = 30) =>
   useQuery({
-    queryKey: [...KEY, "analytics", limit],
+    queryKey: [...KEY, "analytics", limit, days],
     queryFn: async () =>
       (await fetchQuery("/vendor/search/analytics", {
         method: "GET",
-        query: { limit },
+        query: { limit, days },
       })) as VendorSearchAnalyticsResponse,
   })
 
@@ -67,32 +75,26 @@ export const useVendorSearchSynonyms = () =>
       })) as { synonyms: VendorSearchSynonym[]; count: number },
   })
 
+const invalidate = (part: string) => () =>
+  void queryClient.invalidateQueries({ queryKey: [...KEY, part] })
+
 export const useUpsertVendorSearchSynonym = () =>
   useMutation({
-    mutationFn: async (body: {
-      synonym_key: string
-      root?: string | null
-      terms: string[]
-      is_active?: boolean
-    }) =>
+    mutationFn: async (body: UpsertVendorSearchSynonymBody) =>
       (await fetchQuery("/vendor/search/synonyms", {
         method: "POST",
         body,
-      })) as { synonym: VendorSearchSynonym },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [...KEY, "synonyms"] })
-    },
+      })) as { synonym: VendorSearchSynonym; reindex_queued: boolean },
+    onSuccess: invalidate("synonyms"),
   })
 
 export const useDeleteVendorSearchSynonym = () =>
   useMutation({
     mutationFn: async (id: string) =>
-      (await fetchQuery(`/vendor/search/synonyms/${id}`, {
+      (await fetchQuery(`/vendor/search/synonyms/${encodeURIComponent(id)}`, {
         method: "DELETE",
-      })) as { id: string; deleted: boolean },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [...KEY, "synonyms"] })
-    },
+      })) as { id: string; deleted: boolean; reindex_queued: boolean },
+    onSuccess: invalidate("synonyms"),
   })
 
 export const useSeedPharmacySynonyms = () =>
@@ -100,10 +102,8 @@ export const useSeedPharmacySynonyms = () =>
     mutationFn: async () =>
       (await fetchQuery("/vendor/search/synonyms/seed-pharmacy", {
         method: "POST",
-      })) as { seeded: number },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [...KEY, "synonyms"] })
-    },
+      })) as { seeded: number; reindex_queued: boolean },
+    onSuccess: invalidate("synonyms"),
   })
 
 export const useVendorSearchOverrides = () =>
@@ -117,42 +117,38 @@ export const useVendorSearchOverrides = () =>
 
 export const useUpsertVendorSearchOverride = () =>
   useMutation({
-    mutationFn: async (body: {
-      name: string
-      query: string
-      match_type: "exact" | "contains"
-      pinned_product_ids: string[]
-      hidden_product_ids: string[]
-      filter_by?: string | null
-      is_active?: boolean
-    }) =>
+    mutationFn: async (body: UpsertVendorSearchOverrideBody) =>
       (await fetchQuery("/vendor/search/overrides", {
         method: "POST",
         body,
       })) as { override: VendorSearchOverride },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [...KEY, "overrides"] })
-    },
+    onSuccess: invalidate("overrides"),
   })
 
 export const useDeleteVendorSearchOverride = () =>
   useMutation({
     mutationFn: async (id: string) =>
-      (await fetchQuery(`/vendor/search/overrides/${id}`, {
+      (await fetchQuery(`/vendor/search/overrides/${encodeURIComponent(id)}`, {
         method: "DELETE",
       })) as { id: string; deleted: boolean },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [...KEY, "overrides"] })
-    },
+    onSuccess: invalidate("overrides"),
   })
 
+/** Queues a background rebuild (202). Limited to once per 5 minutes per store. */
 export const useReindexVendorSearch = () =>
   useMutation({
     mutationFn: async () =>
       (await fetchQuery("/vendor/search/reindex", {
         method: "POST",
-      })) as VendorSearchReindexResult,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: KEY })
-    },
+      })) as { queued: boolean },
   })
+
+/** Comma-separated text to a trimmed, de-duplicated list. */
+export const splitList = (value: string): string[] => [
+  ...new Set(
+    value
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean)
+  ),
+]

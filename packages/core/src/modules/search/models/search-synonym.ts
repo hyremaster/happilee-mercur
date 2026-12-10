@@ -1,9 +1,11 @@
 import { model } from "@medusajs/framework/utils"
 
 /**
- * Per-seller search synonym rule persisted in Postgres and pushed to Typesense.
+ * Per-seller search synonym rule. Applied at index time: matching products of
+ * this store get the group's terms in `synonym_terms`, so the rule never
+ * changes another store's results.
  * When `root` is null, the rule is multi-way (all `terms` match each other).
- * When `root` is set, the rule is one-way (`root` expands to `terms`).
+ * When `root` is set, the rule is one-way (searching `root` also finds `terms`).
  */
 const SearchSynonym = model
   .define("search_synonym", {

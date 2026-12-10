@@ -14196,9 +14196,241 @@
       "properties": {
         "domain": {
           "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "refresh": {
+          "type": "string"
+        },
+        "retry": {
+          "type": "string"
+        },
+        "loading": {
+          "type": "string"
+        },
+        "loadFailed": {
+          "type": "string"
+        },
+        "active": {
+          "type": "string"
+        },
+        "inactive": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "analytics": {
+          "type": "object",
+          "properties": {
+            "window": {
+              "type": "string"
+            },
+            "query": {
+              "type": "string"
+            },
+            "count": {
+              "type": "string"
+            },
+            "popular": {
+              "type": "string"
+            },
+            "popularEmpty": {
+              "type": "string"
+            },
+            "nohits": {
+              "type": "string"
+            },
+            "nohitsEmpty": {
+              "type": "string"
+            },
+            "addSynonym": {
+              "type": "string"
+            },
+            "reindex": {
+              "type": "string"
+            },
+            "reindexQueued": {
+              "type": "string"
+            },
+            "reindexFailed": {
+              "type": "string"
+            }
+          },
+          "required": ["window", "query", "count", "popular", "popularEmpty", "nohits", "nohitsEmpty", "addSynonym", "reindex", "reindexQueued", "reindexFailed"],
+          "additionalProperties": false
+        },
+        "synonyms": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "seed": {
+              "type": "string"
+            },
+            "seeded": {
+              "type": "string"
+            },
+            "seedNothing": {
+              "type": "string"
+            },
+            "seedFailed": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string"
+            },
+            "keyHint": {
+              "type": "string"
+            },
+            "root": {
+              "type": "string"
+            },
+            "rootHint": {
+              "type": "string"
+            },
+            "terms": {
+              "type": "string"
+            },
+            "multiwayError": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "oneWay": {
+              "type": "string"
+            },
+            "multiWay": {
+              "type": "string"
+            },
+            "appliesAfterRebuild": {
+              "type": "string"
+            },
+            "empty": {
+              "type": "string"
+            },
+            "saved": {
+              "type": "string"
+            },
+            "saveFailed": {
+              "type": "string"
+            },
+            "deleteWarning": {
+              "type": "string"
+            },
+            "deleted": {
+              "type": "string"
+            },
+            "deleteFailed": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "description", "seed", "seeded", "seedNothing", "seedFailed", "key", "keyHint", "root", "rootHint", "terms", "multiwayError", "type", "oneWay", "multiWay", "appliesAfterRebuild", "empty", "saved", "saveFailed", "deleteWarning", "deleted", "deleteFailed"],
+          "additionalProperties": false
+        },
+        "overrides": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "nameHint": {
+              "type": "string"
+            },
+            "query": {
+              "type": "string"
+            },
+            "matchType": {
+              "type": "string"
+            },
+            "matchExact": {
+              "type": "string"
+            },
+            "matchContains": {
+              "type": "string"
+            },
+            "pinned": {
+              "type": "string"
+            },
+            "pinnedHint": {
+              "type": "string"
+            },
+            "hidden": {
+              "type": "string"
+            },
+            "hiddenHint": {
+              "type": "string"
+            },
+            "rules": {
+              "type": "string"
+            },
+            "pinnedCount": {
+              "type": "string"
+            },
+            "hiddenCount": {
+              "type": "string"
+            },
+            "empty": {
+              "type": "string"
+            },
+            "saved": {
+              "type": "string"
+            },
+            "saveFailed": {
+              "type": "string"
+            },
+            "deleteWarning": {
+              "type": "string"
+            },
+            "deleted": {
+              "type": "string"
+            },
+            "deleteFailed": {
+              "type": "string"
+            },
+            "errors": {
+              "type": "object",
+              "properties": {
+                "needsProducts": {
+                  "type": "string"
+                },
+                "overlap": {
+                  "type": "string"
+                },
+                "tooManyPinned": {
+                  "type": "string"
+                },
+                "tooManyHidden": {
+                  "type": "string"
+                }
+              },
+              "required": ["needsProducts", "overlap", "tooManyPinned", "tooManyHidden"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["title", "description", "name", "nameHint", "query", "matchType", "matchExact", "matchContains", "pinned", "pinnedHint", "hidden", "hiddenHint", "rules", "pinnedCount", "hiddenCount", "empty", "saved", "saveFailed", "deleteWarning", "deleted", "deleteFailed", "errors"],
+          "additionalProperties": false
         }
       },
-      "required": ["domain"],
+      "required": ["domain", "title", "description", "refresh", "retry", "loading", "loadFailed", "active", "inactive", "status", "action", "analytics", "synonyms", "overrides"],
       "additionalProperties": false
     }
   },

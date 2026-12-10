@@ -84,21 +84,37 @@ export const POST = async (
   }
 
   const search = req.scope.resolve<SearchModuleService>(MercurModules.SEARCH)
-  if (!search.isEnabled()) {
+
+  // Count first-page searches for this store's own analytics (never blocks the response).
+  const logQuery = (found: number) => {
+    const q = (body.query ?? "").trim()
+    if (q && q !== "*" && (body.page ?? 1) === 1) {
+      search.recordSearchQuery(sellerId, q, found).catch((e: unknown) => {
+        logger.debug?.(`[search] query log failed: ${String(e)}`)
+      })
+    }
+  }
+
+  const respondWithFallback = async () => {
     res.setHeader("X-Search-Fallback", "postgres")
+    res.setHeader("X-Search-Degraded", "1")
     const fallback = await fallbackSearchProducts(req.scope, searchInput)
+    logQuery(fallback.count)
     return res.json(fallback)
+  }
+
+  if (!search.isEnabled()) {
+    return respondWithFallback()
   }
 
   try {
     const result = await search.searchProducts(searchInput)
+    logQuery(result.count)
     return res.json(result)
   } catch (err) {
     logger.warn(
       `Typesense search failed for seller ${sellerId}, falling back to Postgres: ${err instanceof Error ? err.message : String(err)}`
     )
-    res.setHeader("X-Search-Fallback", "postgres")
-    const fallback = await fallbackSearchProducts(req.scope, searchInput)
-    return res.json(fallback)
+    return respondWithFallback()
   }
 }

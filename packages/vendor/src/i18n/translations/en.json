@@ -2905,7 +2905,7 @@
     "logo": "Logo",
     "banner": "Banner",
     "edit": {
-      "header": "Edit Store"
+      "websiteHint": "Must include protocol (e.g. https://)"
     },
     "editCompany": {
       "header": "Edit Company"
@@ -3014,9 +3014,6 @@
       "freePeriod": "Free period",
       "requiresOrders": "Requires orders",
       "month": "month"
-    },
-    "edit": {
-      "websiteHint": "Must include protocol (e.g. https://)"
     },
     "toast": {
       "update": "Store successfully updated",
@@ -4416,6 +4413,82 @@
     }
   },
   "searchSettings": {
-    "domain": "Search"
+    "domain": "Search",
+    "title": "Storefront search",
+    "description": "See what shoppers search for, add synonyms, and pin or hide products for specific searches. Only your store's data is shown.",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "loading": "Loading…",
+    "loadFailed": "Couldn't load this section. Check your connection and try again.",
+    "active": "Active",
+    "inactive": "Inactive",
+    "status": "Status",
+    "action": "Action",
+    "analytics": {
+      "window": "Searches from the last {{days}} days.",
+      "query": "Search",
+      "count": "Count",
+      "popular": "Popular searches",
+      "popularEmpty": "No searches recorded yet.",
+      "nohits": "Searches with no results",
+      "nohitsEmpty": "No searches without results yet.",
+      "addSynonym": "Add synonym",
+      "reindex": "Rebuild search",
+      "reindexQueued": "Search rebuild started. Changes show within a few minutes.",
+      "reindexFailed": "Couldn't start the search rebuild."
+    },
+    "synonyms": {
+      "title": "Synonyms",
+      "description": "Match other words shoppers use, for example tab and tablet, or face wash and cleanser.",
+      "seed": "Add pharmacy defaults",
+      "seeded": "Added {{count}} pharmacy synonyms.",
+      "seedNothing": "All pharmacy defaults are already added.",
+      "seedFailed": "Couldn't add the pharmacy defaults.",
+      "key": "Rule key",
+      "keyHint": "Letters, numbers, hyphens and underscores. Saving an existing key updates it.",
+      "root": "Root term",
+      "rootHint": "Fill in for a one-way synonym: searching this term also finds the terms. Leave blank so all terms match each other.",
+      "terms": "Terms (comma-separated)",
+      "multiwayError": "Enter at least 2 different terms, or fill in a root term.",
+      "type": "Type",
+      "oneWay": "One-way ({{root}})",
+      "multiWay": "All match each other",
+      "appliesAfterRebuild": "Synonym changes apply after your store's search rebuilds, usually within a few minutes.",
+      "empty": "No synonyms yet. Add one above or add the pharmacy defaults.",
+      "saved": "Saved synonym \"{{key}}\".",
+      "saveFailed": "Couldn't save the synonym.",
+      "deleteWarning": "Delete synonym \"{{key}}\"? Searches stop using it after the next rebuild.",
+      "deleted": "Deleted synonym \"{{key}}\".",
+      "deleteFailed": "Couldn't delete the synonym."
+    },
+    "overrides": {
+      "title": "Pinned and hidden products",
+      "description": "For a search term, show chosen products first or hide products. Changes apply within 30 seconds.",
+      "name": "Rule name",
+      "nameHint": "Letters, numbers, hyphens and underscores. Saving an existing name updates it.",
+      "query": "Search term",
+      "matchType": "Match",
+      "matchExact": "Exact search",
+      "matchContains": "Search contains these words",
+      "pinned": "Pinned product IDs",
+      "pinnedHint": "Comma-separated, in display order. Up to 20.",
+      "hidden": "Hidden product IDs",
+      "hiddenHint": "Comma-separated. Up to 50.",
+      "rules": "Rules",
+      "pinnedCount": "{{count}} pinned",
+      "hiddenCount": "{{count}} hidden",
+      "empty": "No rules yet.",
+      "saved": "Saved rule \"{{name}}\".",
+      "saveFailed": "Couldn't save the rule.",
+      "deleteWarning": "Delete rule \"{{name}}\"?",
+      "deleted": "Deleted rule \"{{name}}\".",
+      "deleteFailed": "Couldn't delete the rule.",
+      "errors": {
+        "needsProducts": "Add at least one pinned or hidden product.",
+        "overlap": "A product can't be both pinned and hidden.",
+        "tooManyPinned": "Pin at most 20 products.",
+        "tooManyHidden": "Hide at most 50 products."
+      }
+    }
   }
 }
