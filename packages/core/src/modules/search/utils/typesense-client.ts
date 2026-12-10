@@ -81,6 +81,8 @@ export interface TypesenseHighlight {
   value?: string
   snippets?: string[]
   values?: string[]
+  /** Document tokens that matched: `string[]`, or `string[][]` for array fields. */
+  matched_tokens?: unknown
 }
 
 export interface TypesenseSearchHit<TDoc> {

@@ -14428,9 +14428,138 @@
           },
           "required": ["title", "description", "name", "nameHint", "query", "matchType", "matchExact", "matchContains", "pinned", "pinnedHint", "hidden", "hiddenHint", "rules", "pinnedCount", "hiddenCount", "empty", "saved", "saveFailed", "deleteWarning", "deleted", "deleteFailed", "errors"],
           "additionalProperties": false
+        },
+        "trending": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "preview": {
+              "type": "string"
+            },
+            "previewEmpty": {
+              "type": "string"
+            },
+            "rule": {
+              "type": "string"
+            },
+            "add": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "labelHint": {
+              "type": "string"
+            },
+            "pin": {
+              "type": "string"
+            },
+            "hide": {
+              "type": "string"
+            },
+            "unhide": {
+              "type": "string"
+            },
+            "remove": {
+              "type": "string"
+            },
+            "moveUp": {
+              "type": "string"
+            },
+            "moveDown": {
+              "type": "string"
+            },
+            "pinned": {
+              "type": "string"
+            },
+            "pinnedEmpty": {
+              "type": "string"
+            },
+            "hidden": {
+              "type": "string"
+            },
+            "hiddenEmpty": {
+              "type": "string"
+            },
+            "automatic": {
+              "type": "string"
+            },
+            "automaticEmpty": {
+              "type": "string"
+            },
+            "shoppers": {
+              "type": "string"
+            },
+            "days": {
+              "type": "string"
+            },
+            "score": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "excluded": {
+              "type": "object",
+              "properties": {
+                "none": {
+                  "type": "string"
+                },
+                "hidden": {
+                  "type": "string"
+                },
+                "sensitive": {
+                  "type": "string"
+                },
+                "too_few_shoppers": {
+                  "type": "string"
+                },
+                "too_few_days": {
+                  "type": "string"
+                }
+              },
+              "required": ["none", "hidden", "sensitive", "too_few_shoppers", "too_few_days"],
+              "additionalProperties": false
+            },
+            "sensitiveHint": {
+              "type": "string"
+            },
+            "saved": {
+              "type": "string"
+            },
+            "saveFailed": {
+              "type": "string"
+            },
+            "removeWarning": {
+              "type": "string"
+            },
+            "removed": {
+              "type": "string"
+            },
+            "removeFailed": {
+              "type": "string"
+            },
+            "errors": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": ["label"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["title", "description", "preview", "previewEmpty", "rule", "add", "label", "labelHint", "pin", "hide", "unhide", "remove", "moveUp", "moveDown", "pinned", "pinnedEmpty", "hidden", "hiddenEmpty", "automatic", "automaticEmpty", "shoppers", "days", "score", "state", "excluded", "sensitiveHint", "saved", "saveFailed", "removeWarning", "removed", "removeFailed", "errors"],
+          "additionalProperties": false
         }
       },
-      "required": ["domain", "title", "description", "refresh", "retry", "loading", "loadFailed", "active", "inactive", "status", "action", "analytics", "synonyms", "overrides"],
+      "required": ["domain", "title", "description", "refresh", "retry", "loading", "loadFailed", "active", "inactive", "status", "action", "analytics", "synonyms", "overrides", "trending"],
       "additionalProperties": false
     }
   },

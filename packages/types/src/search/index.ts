@@ -208,6 +208,11 @@ export interface SearchSuggestResult {
   products: SearchProductHit[]
   brands: { id: string; name: string; handle: string; product_count: number }[]
   categories: { id: string; name: string; handle: string; product_count: number }[]
+  /**
+   * Empty query: the store's trending terms (vendor pins first, then terms
+   * shoppers picked products for). Typed query: trending terms that start
+   * with it. Always product text, never raw shopper input.
+   */
   popular_queries: string[]
   engine: "typesense" | "postgres_fallback"
 }
@@ -246,6 +251,65 @@ export interface SearchAnalyticsResult {
   nohits_queries: SearchAnalyticsEntry[]
   /** Days of history the lists cover. */
   window_days: number
+}
+
+/** What the shopper did with a product found by search. */
+export type SearchPickAction = "click" | "add_to_cart"
+
+/** One search pick, sent by the storefront (anonymous session, no customer link). */
+export interface SearchPickInput {
+  seller_id: string
+  /** Anonymous random id kept by the browser; stored only as a hash. */
+  session_id: string
+  query: string
+  product_id: string
+  action: SearchPickAction
+  /** Override the time (tests and backfills). */
+  at?: Date
+}
+
+export interface SearchPickResult {
+  recorded: boolean
+  /** The clean term the pick counted toward, from the product's own text. */
+  label: string | null
+}
+
+export type SearchTrendingMode = "pinned" | "hidden"
+
+export interface SearchTrendingTermDTO {
+  id: string
+  seller_id: string
+  label: string
+  term_key: string
+  mode: SearchTrendingMode
+  rank: number
+  created_at: string | Date
+}
+
+/** Why an automatic term is left out of the trending list. */
+export type SearchTrendingExclusion = "hidden" | "sensitive" | "too_few_shoppers" | "too_few_days"
+
+export interface SearchTrendingCandidate {
+  term_key: string
+  label: string
+  /** Different shoppers who picked a product for this term in the window. */
+  shoppers: number
+  /** Different days it was picked on. */
+  days: number
+  /** Recency-weighted shopper-days. */
+  score: number
+  excluded: SearchTrendingExclusion | null
+}
+
+export interface SearchTrendingOverview {
+  /** The list the storefront shows: pinned terms, then automatic ones. */
+  trending: string[]
+  pinned: SearchTrendingTermDTO[]
+  hidden: SearchTrendingTermDTO[]
+  candidates: SearchTrendingCandidate[]
+  window_days: number
+  min_shoppers: number
+  min_days: number
 }
 
 export interface SearchHealthResult {

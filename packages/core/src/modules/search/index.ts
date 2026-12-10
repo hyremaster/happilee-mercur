@@ -12,3 +12,4 @@ export default Module(SEARCH_MODULE, {
   service: SearchModuleService,
 })
 export * from "./utils/text"
+export * from "./utils/trending"

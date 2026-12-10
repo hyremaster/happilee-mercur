@@ -4,8 +4,10 @@ import { MiddlewareRoute } from "@medusajs/medusa"
 
 import {
   VendorSearchAnalyticsQuery,
+  VendorUpdateTrendingTerm,
   VendorUpsertSearchOverride,
   VendorUpsertSearchSynonym,
+  VendorUpsertTrendingTerm,
 } from "./validators"
 
 const resource = "search"
@@ -54,4 +56,23 @@ export const vendorSearchMiddlewares: MiddlewareRoute[] = [
     policies: remove,
   },
   { method: ["POST"], matcher: "/vendor/search/reindex", middlewares: [], policies: update },
+  { method: ["GET"], matcher: "/vendor/search/trending", middlewares: [], policies: read },
+  {
+    method: ["POST"],
+    matcher: "/vendor/search/trending/terms",
+    middlewares: [validateAndTransformBody(VendorUpsertTrendingTerm)],
+    policies: update,
+  },
+  {
+    method: ["POST"],
+    matcher: "/vendor/search/trending/terms/:id",
+    middlewares: [validateAndTransformBody(VendorUpdateTrendingTerm)],
+    policies: update,
+  },
+  {
+    method: ["DELETE"],
+    matcher: "/vendor/search/trending/terms/:id",
+    middlewares: [],
+    policies: remove,
+  },
 ]

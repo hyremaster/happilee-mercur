@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { MercurModules } from "@mercurjs/types"
 
 import type { SearchModuleService } from "../modules/search"
+import { TREND_SIGNAL_RETENTION_DAYS } from "../modules/search/utils/trending"
 import { syncSearchIndexWorkflow } from "../workflows/search"
 
 const QUERY_STATS_RETENTION_DAYS = 180
@@ -11,7 +12,7 @@ const QUERY_STATS_RETENTION_DAYS = 180
  * Nightly full rebuild of the search index (zero-downtime swap). Repairs
  * anything event-driven sync missed: deleted variants, prices or stock rows,
  * buffered events lost on restart, renamed brands. Also prunes old per-store
- * query statistics. Set SEARCH_RECONCILE_ENABLED=false to turn it off.
+ * query statistics and trending picks. Set SEARCH_RECONCILE_ENABLED=false to turn it off.
  */
 export default async function reconcileSearchIndexJob(container: MedusaContainer) {
   if (process.env.SEARCH_RECONCILE_ENABLED === "false") {
@@ -28,6 +29,10 @@ export default async function reconcileSearchIndexJob(container: MedusaContainer
     const pruned = await search.pruneQueryStats(QUERY_STATS_RETENTION_DAYS)
     if (pruned) {
       logger.info(`[search] pruned ${pruned} query stat rows`)
+    }
+    const prunedPicks = await search.pruneTrendSignals(TREND_SIGNAL_RETENTION_DAYS)
+    if (prunedPicks) {
+      logger.info(`[search] pruned ${prunedPicks} trending pick rows`)
     }
   } catch (err) {
     logger.warn(
