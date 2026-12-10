@@ -16,4 +16,5 @@ export enum MercurModules {
     REFILL_REMINDER = "refill_reminder",
     BRAND = "brand",
     STOREFRONT_NAV = "storefront_nav",
+    SEARCH = "search",
 }

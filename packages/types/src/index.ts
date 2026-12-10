@@ -49,3 +49,6 @@ export * from "./brand"
 
 // Storefront navigation / mega menu types
 export * from "./storefront-nav"
+
+// Search types (Typesense-backed product search, synonyms, overrides, analytics)
+export * from "./search"

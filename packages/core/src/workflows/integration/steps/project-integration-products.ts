@@ -1,4 +1,4 @@
-import { ILockingModule } from "@medusajs/framework/types"
+import { IEventBusModuleService, ILockingModule } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import {
@@ -7,6 +7,7 @@ import {
   IntegrationSyncStream,
   IntegrationSyncTrigger,
   MercurModules,
+  SearchEvents,
 } from "@mercurjs/types"
 
 import type IntegrationModuleService from "../../../modules/integration/service"
@@ -132,6 +133,9 @@ export const projectIntegrationProductsStep = createStep(
               `A tax region above 0% uses currency ${target.currency_code}, which isn't tax-inclusive: tax would go on top of the synced prices of store ${input.seller_id}, above MRP. See D-045.`
             )
         }
+        const touchedPriceVariantIds = new Set<string>()
+        const touchedTaxonomyProductIds = new Set<string>()
+
         let afterPrice = ""
         remaining = input.max_items ?? Number.POSITIVE_INFINITY
         while (remaining > 0) {
@@ -143,6 +147,13 @@ export const projectIntegrationProductsStep = createStep(
           const page = await projectPricesPage(container, service, scope, target, items)
           for (const [name, value] of Object.entries(page)) {
             counts[name] += value
+          }
+          if ((page.priced ?? 0) > 0 || (page.held ?? 0) > 0) {
+            for (const item of items) {
+              if (item.variant_id) {
+                touchedPriceVariantIds.add(item.variant_id)
+              }
+            }
           }
           afterPrice = items[items.length - 1].external_id
           await locking
@@ -164,10 +175,39 @@ export const projectIntegrationProductsStep = createStep(
           for (const [name, value] of Object.entries(page)) {
             counts[name] += value
           }
+          if ((page.taxonomy_updated ?? 0) > 0) {
+            for (const item of items) {
+              if (item.product_id) {
+                touchedTaxonomyProductIds.add(item.product_id)
+              }
+            }
+          }
           afterTaxonomy = items[items.length - 1].external_id
           await locking
             .acquire(key, { ownerId, expire: LOCK_EXPIRE_SECONDS })
             .catch(() => undefined)
+        }
+
+        // Notify search index asynchronously in batches (non-fatal).
+        if (touchedPriceVariantIds.size || touchedTaxonomyProductIds.size) {
+          const eventBus = container.resolve<IEventBusModuleService>(Modules.EVENT_BUS)
+          await eventBus
+            .emit({
+              name: SearchEvents.PRODUCTS_CHANGED,
+              data: {
+                ids: [...touchedTaxonomyProductIds],
+                variant_ids: [...touchedPriceVariantIds],
+              },
+            })
+            .catch(() => undefined)
+          if (touchedTaxonomyProductIds.size) {
+            await eventBus
+              .emit({
+                name: SearchEvents.ENTITIES_CHANGED,
+                data: { seller_id: input.seller_id },
+              })
+              .catch(() => undefined)
+          }
         }
 
         if (counts.failed && !counts.created && !counts.updated && !counts.unpublished) {

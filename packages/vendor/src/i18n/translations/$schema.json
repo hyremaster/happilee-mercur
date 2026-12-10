@@ -14190,6 +14190,16 @@
     "storefrontPages": {
       "type": "object",
       "additionalProperties": true
+    },
+    "searchSettings": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string"
+        }
+      },
+      "required": ["domain"],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -14253,7 +14263,8 @@
     "refillReminders",
     "brands",
     "storefrontNav",
-    "storefrontPages"
+    "storefrontPages",
+    "searchSettings"
   ],
   "additionalProperties": false
 }
