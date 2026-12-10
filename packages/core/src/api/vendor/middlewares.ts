@@ -46,6 +46,7 @@ import { vendorAttributesMiddlewares } from "./attributes/middlewares"
 import { vendorBrandsMiddlewares } from "./brands/middlewares"
 import { vendorNavigationMiddlewares } from "./navigation/middlewares"
 import { vendorPagesMiddlewares } from "./pages/middlewares"
+import { vendorSearchMiddlewares } from "./search/middlewares"
 
 const unauthenticatedRoutes = [
   /^\/vendor\/sellers$/,
@@ -160,4 +161,5 @@ export const vendorMiddlewares: MiddlewareRoute[] = [
   ...vendorBrandsMiddlewares,
   ...vendorNavigationMiddlewares,
   ...vendorPagesMiddlewares,
+  ...vendorSearchMiddlewares,
 ]

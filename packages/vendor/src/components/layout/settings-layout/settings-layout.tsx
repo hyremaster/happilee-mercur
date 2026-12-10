@@ -101,6 +101,10 @@ const useSettingRoutes = (): INavItem[] => {
         label: t("refillReminders.domain"),
         to: "/settings/refill-reminders",
       },
+      {
+        label: t("searchSettings.domain"),
+        to: "/settings/search",
+      },
       ...extensionNavItems,
     );
 

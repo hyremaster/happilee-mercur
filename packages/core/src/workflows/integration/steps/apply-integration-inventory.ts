@@ -1,4 +1,4 @@
-import { ILockingModule } from "@medusajs/framework/types"
+import { IEventBusModuleService, ILockingModule } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import {
@@ -7,6 +7,7 @@ import {
   IntegrationSyncStream,
   IntegrationSyncTrigger,
   MercurModules,
+  SearchEvents,
 } from "@mercurjs/types"
 
 import type IntegrationModuleService from "../../../modules/integration/service"
@@ -88,6 +89,7 @@ export const applyIntegrationInventoryStep = createStep(
         const connection = await service.requireConnectionInput(input.seller_id, input.provider_id)
         const defaultBuffer = toDefaultBuffer(connection.settings.default_buffer)
 
+        const touchedVariantIds = new Set<string>()
         let after = ""
         for (;;) {
           const changes = await service.listStockChangesPage(scope, defaultBuffer, after, PAGE_SIZE)
@@ -98,9 +100,26 @@ export const applyIntegrationInventoryStep = createStep(
           for (const [name, value] of Object.entries(page)) {
             counts[name] += value
           }
+          if ((page.created ?? 0) > 0 || (page.updated ?? 0) > 0) {
+            for (const change of changes) {
+              if (change.variant_id) {
+                touchedVariantIds.add(change.variant_id)
+              }
+            }
+          }
           after = changes[changes.length - 1].id
           await locking
             .acquire(key, { ownerId, expire: LOCK_EXPIRE_SECONDS })
+            .catch(() => undefined)
+        }
+
+        if (touchedVariantIds.size) {
+          const eventBus = container.resolve<IEventBusModuleService>(Modules.EVENT_BUS)
+          await eventBus
+            .emit({
+              name: SearchEvents.BRANCH_STOCK_CHANGED,
+              data: { variant_ids: [...touchedVariantIds] },
+            })
             .catch(() => undefined)
         }
 
