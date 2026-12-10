@@ -1,83 +1,161 @@
 import { MedusaContainer, RemoteQueryFunction } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, ProductStatus } from "@medusajs/framework/utils"
-import type {
+import {
+  SEARCH_PRICE_BUCKETS,
+  SEARCH_RATING_BUCKETS,
+  SearchFacetGroup,
+  SearchProductDocument,
+  SearchProductFilters,
   SearchProductHit,
   SearchProductsInput,
   SearchProductsResult,
+  SearchStockState,
   SearchSuggestResult,
 } from "@mercurjs/types"
 
-import { loadAndTransformSearchProducts } from "../../../../../../workflows/search"
+import {
+  chunkArray,
+  loadAndTransformSearchProducts,
+} from "../../../../../../workflows/search"
 
 /**
- * Graceful Postgres fallback when Typesense is unconfigured or temporarily
- * unreachable (NFR-03). Preserves the exact storefront response shape.
+ * Most candidates the fallback ranks per request. It loads and transforms each
+ * one, so it stays small: results past this are not reachable while degraded.
  */
-export async function fallbackSearchProducts(
-  container: MedusaContainer,
-  input: SearchProductsInput
-): Promise<SearchProductsResult> {
-  const startedAt = Date.now()
-  const query = container.resolve<RemoteQueryFunction>(ContainerRegistrationKeys.QUERY)
-  const page = Math.max(1, Math.floor(input.page ?? 1))
-  const limit = Math.max(1, Math.min(100, Math.floor(input.limit ?? 20)))
-  const skip = (page - 1) * limit
+const MAX_CANDIDATES = 300
 
-  const { data: links } = await query.graph({
-    entity: "product_seller",
-    fields: ["product_id"],
-    filters: { seller_id: input.seller_id },
-  })
-  const sellerProductIds = (links as unknown as { product_id: string }[]).map(
-    (l) => l.product_id
-  )
+type Candidate = { doc: SearchProductDocument; stock: SearchStockState | null }
 
-  if (!sellerProductIds.length) {
-    return {
-      products: [],
-      count: 0,
-      page,
-      limit,
-      total_pages: 0,
-      processing_time_ms: Date.now() - startedAt,
-      query: input.query ?? "",
-      facets: [],
-      engine: "postgres_fallback",
+type ListField = {
+  filterKey: keyof SearchProductFilters
+  facet: string
+  values: (doc: SearchProductDocument) => string[]
+}
+
+/** Same filters and facet fields as the Typesense query, so both engines agree. */
+const LIST_FIELDS: ListField[] = [
+  { filterKey: "brands", facet: "brand", values: (d) => (d.brand ? [d.brand] : []) },
+  { filterKey: "brand_ids", facet: "brand_id", values: (d) => (d.brand_id ? [d.brand_id] : []) },
+  { filterKey: "forms", facet: "form", values: (d) => (d.form ? [d.form] : []) },
+  { filterKey: "category_ids", facet: "category_ids", values: (d) => d.category_ids ?? [] },
+  {
+    filterKey: "therapeutic_classes",
+    facet: "therapeutic_class",
+    values: (d) => (d.therapeutic_class ? [d.therapeutic_class] : []),
+  },
+  {
+    filterKey: "generic_categories",
+    facet: "generic_category",
+    values: (d) => (d.generic_category ? [d.generic_category] : []),
+  },
+  { filterKey: "attributes", facet: "attributes_kv", values: (d) => d.attributes_kv ?? [] },
+  { filterKey: "tags", facet: "tags", values: (d) => d.tags ?? [] },
+]
+
+function matches(c: Candidate, input: SearchProductsInput, omit?: keyof SearchProductFilters) {
+  const f = input.filters
+  const d = c.doc
+  for (const field of LIST_FIELDS) {
+    if (field.filterKey === omit || field.filterKey === "category_ids") continue
+    const wanted = f?.[field.filterKey]
+    if (Array.isArray(wanted) && wanted.length) {
+      const have = field.values(d)
+      if (!(wanted as string[]).some((w) => have.includes(w))) return false
+    }
+  }
+  if (typeof f?.price_min === "number" && d.price_min < f.price_min) return false
+  if (typeof f?.price_max === "number" && d.price_min > f.price_max) return false
+  if (typeof f?.discount_min === "number" && d.discount_pct < Math.floor(f.discount_min)) {
+    return false
+  }
+  if (typeof f?.requires_prescription === "boolean") {
+    if (d.requires_prescription !== f.requires_prescription) return false
+  }
+  if (f?.in_stock_only) {
+    if (input.location_id ? !c.stock || c.stock === "out_of_stock" : !d.has_any_stock) {
+      return false
+    }
+  }
+  return true
+}
+
+const stockRank = (s: SearchStockState | null) =>
+  s === "in_stock" ? 2 : s === "low_stock" ? 1 : 0
+
+function sortCandidates(list: Candidate[], input: SearchProductsInput): Candidate[] {
+  const availability = (c: Candidate) =>
+    input.location_id ? stockRank(c.stock) : c.doc.has_any_stock ? 1 : 0
+  const by: Record<string, (a: Candidate, b: Candidate) => number> = {
+    price_asc: (a, b) => a.doc.price_min - b.doc.price_min,
+    price_desc: (a, b) => b.doc.price_min - a.doc.price_min,
+    discount_desc: (a, b) => b.doc.discount_pct - a.doc.discount_pct,
+    newest: (a, b) => b.doc.created_at - a.doc.created_at,
+    rating: (a, b) => b.doc.rating - a.doc.rating || b.doc.review_count - a.doc.review_count,
+    popularity: (a, b) =>
+      availability(b) - availability(a) || b.doc.popularity_score - a.doc.popularity_score,
+    relevance: (a, b) =>
+      availability(b) - availability(a) ||
+      b.doc.popularity_score - a.doc.popularity_score ||
+      b.doc.created_at - a.doc.created_at,
+  }
+  return [...list].sort(by[input.sort ?? "relevance"] ?? by.relevance)
+}
+
+function buildFacets(candidates: Candidate[], input: SearchProductsInput): SearchFacetGroup[] {
+  const groups: SearchFacetGroup[] = []
+  for (const field of LIST_FIELDS) {
+    if (field.filterKey === "brand_ids") continue
+    // Disjunctive: a field's own selection doesn't narrow its own counts.
+    const pool = candidates.filter((c) => matches(c, input, field.filterKey))
+    const counts = new Map<string, number>()
+    for (const c of pool) {
+      for (const v of new Set(field.values(c.doc))) counts.set(v, (counts.get(v) ?? 0) + 1)
+    }
+    if (counts.size) {
+      groups.push({
+        field: field.facet,
+        counts: [...counts.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 50)
+          .map(([value, count]) => ({ value, count })),
+      })
     }
   }
 
-  const filters: Record<string, unknown> = {
-    id: sellerProductIds,
-    status: ProductStatus.PUBLISHED,
+  const matched = candidates.filter((c) => matches(c, input))
+  const range = (
+    field: string,
+    buckets: { label: string; min: number; max: number }[],
+    pick: (d: SearchProductDocument) => number
+  ) => {
+    const counts = buckets
+      .map((b) => ({
+        value: b.label,
+        count: matched.filter((c) => pick(c.doc) >= b.min && pick(c.doc) < b.max).length,
+      }))
+      .filter((b) => b.count > 0)
+    if (counts.length) groups.push({ field, counts })
   }
-  const q = (input.query ?? "").trim()
-  if (q && q !== "*") {
-    filters.q = q
+  range("price_min", SEARCH_PRICE_BUCKETS, (d) => d.price_min)
+  range("rating", SEARCH_RATING_BUCKETS, (d) => d.rating)
+
+  const discounts = new Map<string, number>()
+  for (const c of matched) {
+    const k = String(c.doc.discount_pct)
+    discounts.set(k, (discounts.get(k) ?? 0) + 1)
   }
-  if (input.filters?.category_ids?.length) {
-    filters.categories = { id: input.filters.category_ids }
+  if (discounts.size) {
+    groups.push({
+      field: "discount_pct",
+      counts: [...discounts.entries()].map(([value, count]) => ({ value, count })),
+    })
   }
+  return groups
+}
 
-  const { data: matched, metadata } = await query.graph({
-    entity: "product",
-    fields: ["id"],
-    filters,
-    pagination: { skip, take: limit },
-  })
-
-  const matchedIds = (matched as unknown as { id: string }[]).map((p) => p.id)
-  const { productDocs, stockDocs } = await loadAndTransformSearchProducts(
-    container,
-    matchedIds
-  )
-
-  const stockByProduct = new Map(
-    stockDocs
-      .filter((s) => !input.location_id || s.location_id === input.location_id)
-      .map((s) => [s.product_id, s.stock_state])
-  )
-
-  let hits: SearchProductHit[] = productDocs.map((doc) => ({
+function toHit(c: Candidate, input: SearchProductsInput): SearchProductHit {
+  const doc = c.doc
+  return {
     id: doc.id,
     title: doc.title,
     subtitle: doc.subtitle ?? null,
@@ -99,34 +177,99 @@ export async function fallbackSearchProducts(
     discount_pct: doc.discount_pct,
     requires_prescription: doc.requires_prescription,
     has_any_stock: doc.has_any_stock,
-    stock_state: input.location_id ? (stockByProduct.get(doc.id) ?? "out_of_stock") : null,
+    stock_state: input.location_id ? (c.stock ?? "out_of_stock") : null,
     rating: doc.rating,
     review_count: doc.review_count,
-  }))
+  }
+}
 
-  if (typeof input.filters?.price_min === "number") {
-    hits = hits.filter((h) => h.price_min >= input.filters!.price_min!)
+/**
+ * Postgres fallback when Typesense is unconfigured or unreachable (NFR-03).
+ * Same response shape, filters, sorts and facet fields as the Typesense path,
+ * over at most MAX_CANDIDATES text matches (no typo tolerance or relevance
+ * ranking), so the response is marked `degraded`.
+ */
+export async function fallbackSearchProducts(
+  container: MedusaContainer,
+  input: SearchProductsInput
+): Promise<SearchProductsResult> {
+  const startedAt = Date.now()
+  const query = container.resolve<RemoteQueryFunction>(ContainerRegistrationKeys.QUERY)
+  const page = Math.max(1, Math.floor(input.page ?? 1))
+  const limit = Math.max(1, Math.min(100, Math.floor(input.limit ?? 20)))
+  const q = (input.query ?? "").trim()
+
+  const empty: SearchProductsResult = {
+    products: [],
+    count: 0,
+    page,
+    limit,
+    total_pages: 0,
+    processing_time_ms: 0,
+    query: q,
+    facets: [],
+    engine: "postgres_fallback",
+    degraded: true,
   }
-  if (typeof input.filters?.price_max === "number") {
-    hits = hits.filter((h) => h.price_min <= input.filters!.price_max!)
+
+  const { data: links } = await query.graph({
+    entity: "product_seller",
+    fields: ["product_id"],
+    filters: { seller_id: input.seller_id },
+  })
+  const sellerProductIds = (links as unknown as { product_id: string }[]).map((l) => l.product_id)
+  if (!sellerProductIds.length) {
+    return { ...empty, processing_time_ms: Date.now() - startedAt }
   }
-  if (input.filters?.in_stock_only) {
-    hits = hits.filter((h) =>
-      input.location_id ? h.stock_state !== "out_of_stock" : h.has_any_stock
+
+  const filters: Record<string, unknown> = {
+    id: sellerProductIds,
+    status: ProductStatus.PUBLISHED,
+  }
+  if (q && q !== "*") {
+    filters.q = q
+  }
+  if (input.filters?.category_ids?.length) {
+    filters.categories = { id: input.filters.category_ids }
+  }
+
+  const { data: matched } = await query.graph({
+    entity: "product",
+    fields: ["id"],
+    filters,
+    pagination: { skip: 0, take: MAX_CANDIDATES, order: { created_at: "DESC" } },
+  })
+  const matchedIds = (matched as unknown as { id: string }[]).map((p) => p.id)
+
+  const candidates: Candidate[] = []
+  for (const batch of chunkArray(matchedIds, 100)) {
+    const { productDocs, stockDocs } = await loadAndTransformSearchProducts(container, batch)
+    const stockByProduct = new Map(
+      stockDocs
+        .filter((s) => input.location_id && s.location_id === input.location_id)
+        .map((s) => [s.product_id, s.stock_state])
     )
+    for (const doc of productDocs) {
+      candidates.push({ doc, stock: stockByProduct.get(doc.id) ?? null })
+    }
   }
 
-  const count = metadata?.count ?? hits.length
+  const filtered = sortCandidates(
+    candidates.filter((c) => matches(c, input)),
+    input
+  )
+  const count = filtered.length
   return {
-    products: hits,
+    products: filtered.slice((page - 1) * limit, page * limit).map((c) => toHit(c, input)),
     count,
     page,
     limit,
     total_pages: count > 0 ? Math.ceil(count / limit) : 0,
     processing_time_ms: Date.now() - startedAt,
     query: q,
-    facets: [],
+    facets: buildFacets(candidates, input),
     engine: "postgres_fallback",
+    degraded: true,
   }
 }
 

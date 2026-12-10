@@ -1,10 +1,15 @@
-import { MedusaService } from "@medusajs/framework/utils"
-import type {
+import { Context } from "@medusajs/framework/types"
+import { InjectManager, MedusaContext, MedusaService } from "@medusajs/framework/utils"
+import {
+  SEARCH_PRICE_BUCKETS,
+  SEARCH_RATING_BUCKETS,
+  SearchAnalyticsEntry,
   SearchAnalyticsResult,
   SearchBranchStockDocument,
   SearchFacetGroup,
   SearchHealthResult,
   SearchProductDocument,
+  SearchProductFilters,
   SearchProductHit,
   SearchProductsInput,
   SearchProductsResult,
@@ -14,29 +19,37 @@ import type {
   SearchSuggestionEntityDocument,
 } from "@mercurjs/types"
 
-import { SearchOverride, SearchSynonym } from "./models"
+import { SearchOverride, SearchQueryStat, SearchSynonym } from "./models"
 import {
-  buildAnalyticsQuerySchema,
+  branchStockCollectionFor,
   buildBranchStockSchema,
   buildCollectionNames,
   buildProductsSchema,
   buildSuggestionEntitiesSchema,
+  buildVersionedPair,
   DEFAULT_PHARMACY_SYNONYMS,
+  isOwnVersionedCollection,
+  PRODUCTS_SCHEMA_ADDED_FIELDS,
   SearchCollectionNames,
-  sellerCurationSetName,
-  sellerSynonymSetName,
 } from "./utils/schemas"
+import {
+  CurationRule,
+  normalizeSearchText,
+  pickDidYouMean,
+  resolveCuration,
+  SynonymGroup,
+} from "./utils/text"
 import {
   escapeTypesenseFilterValue,
   formatTypesenseFilterList,
   TypesenseClient,
-  TypesenseCurationItem,
+  TypesenseCollectionResponse,
   TypesenseHighlight,
   TypesenseHttpError,
+  TypesenseImportResult,
   TypesenseMultiSearchItem,
   TypesenseSearchHit,
-  TypesenseSearchParams,
-  TypesenseSynonymSetItem,
+  TypesenseSearchResponse,
 } from "./utils/typesense-client"
 
 export interface SearchModuleOptions {
@@ -47,15 +60,73 @@ export interface SearchModuleOptions {
   writeTimeoutMs?: number
 }
 
-const QUERY_BY =
-  "title,brand,aliases,composition,category_names,tags,form,therapeutic_class,skus,barcodes,variant_titles,description"
-const QUERY_BY_WEIGHTS = "10,8,7,6,5,4,3,3,9,9,4,1"
-const NUM_TYPOS = "2,2,1,2,1,1,1,1,0,0,1,1"
-const INFIX =
-  "fallback,fallback,fallback,fallback,off,off,off,off,always,off,off,off"
+type SqlExecutor = { execute(sql: string, params?: unknown[]): Promise<unknown> }
 
-const DEFAULT_FACET_BY =
-  "brand,form,category_ids,therapeutic_class,generic_category,attributes_kv,discount_pct,price_min(Under 200:[0,200],200-500:[200,500],500-1000:[500,1000],1000+:[1000,999999])"
+const QUERY_BY =
+  "title,brand,aliases,synonym_terms,composition,category_names,tags,form,therapeutic_class,skus,barcodes,variant_titles,description"
+const QUERY_BY_WEIGHTS = "10,8,7,7,6,5,4,3,3,9,9,4,1"
+const NUM_TYPOS = "2,2,1,1,2,1,1,1,1,0,0,1,1"
+const INFIX =
+  "fallback,fallback,fallback,off,fallback,off,off,off,off,always,off,off,off"
+
+/** Fields returned for product hits (keeps responses small; joins are added per request). */
+const PRODUCT_HIT_FIELDS = [
+  "id",
+  "title",
+  "subtitle",
+  "handle",
+  "thumbnail",
+  "brand",
+  "brand_id",
+  "brand_handle",
+  "form",
+  "therapeutic_class",
+  "generic_category",
+  "composition",
+  "category_ids",
+  "category_names",
+  "tags",
+  "price_min",
+  "price_max",
+  "mrp_min",
+  "discount_pct",
+  "requires_prescription",
+  "has_any_stock",
+  "rating",
+  "review_count",
+]
+
+/**
+ * Facet fields whose filters are OR-ed within the field. Each gets its own
+ * facet count query without its own filter, so selecting one brand still
+ * shows the other brands (disjunctive faceting).
+ */
+const DISJUNCTIVE_FACETS: { field: string; filterKey: keyof SearchProductFilters }[] = [
+  { field: "brand", filterKey: "brands" },
+  { field: "form", filterKey: "forms" },
+  { field: "category_ids", filterKey: "category_ids" },
+  { field: "therapeutic_class", filterKey: "therapeutic_classes" },
+  { field: "generic_category", filterKey: "generic_categories" },
+  { field: "attributes_kv", filterKey: "attributes" },
+  { field: "tags", filterKey: "tags" },
+]
+
+const rangeFacet = (field: string, buckets: { label: string; min: number; max: number }[]) =>
+  `${field}(${buckets.map((b) => `${b.label}:[${b.min},${b.max}]`).join(",")})`
+
+const STATIC_FACETS = [
+  "discount_pct",
+  rangeFacet("price_min", SEARCH_PRICE_BUCKETS),
+  rangeFacet("rating", SEARCH_RATING_BUCKETS),
+]
+
+/** How long a process trusts its cached alias target and per-store rules. */
+const ACTIVE_CACHE_TTL_MS = 30_000
+const RULES_CACHE_TTL_MS = 30_000
+const DID_YOU_MEAN_CACHE_TTL_MS = 5 * 60_000
+const MAX_QUERY_LOG_LENGTH = 120
+/** Filter values per delete request; keeps the DELETE query string short. */
+const DELETE_ID_CHUNK = 50
 
 function toStringArray(value: unknown): string[] {
   const arr = Array.isArray(value)
@@ -64,6 +135,14 @@ function toStringArray(value: unknown): string[] {
       ? (value as { values: unknown[] }).values
       : []
   return arr.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+}
+
+function chunk<T>(items: T[], size: number): T[][] {
+  const out: T[][] = []
+  for (let i = 0; i < items.length; i += size) {
+    out.push(items.slice(i, i + size))
+  }
+  return out
 }
 
 function toHighlightsMap(highlights?: TypesenseHighlight[]): Record<string, string> | undefined {
@@ -81,7 +160,7 @@ function toHighlightsMap(highlights?: TypesenseHighlight[]): Record<string, stri
 }
 
 function extractJoinedStockState(
-  doc: SearchProductDocument & Record<string, unknown>,
+  doc: Record<string, unknown>,
   branchStockCollection: string
 ): SearchStockState | null {
   const joined = doc[branchStockCollection] as
@@ -98,7 +177,7 @@ function extractJoinedStockState(
 
 function toProductHit(
   hit: TypesenseSearchHit<SearchProductDocument>,
-  branchStockCollection: string
+  branchStockCollection: string | null
 ): SearchProductHit {
   const doc = hit.document
   return {
@@ -123,21 +202,61 @@ function toProductHit(
     discount_pct: doc.discount_pct ?? 0,
     requires_prescription: Boolean(doc.requires_prescription),
     has_any_stock: Boolean(doc.has_any_stock),
-    stock_state: extractJoinedStockState(doc, branchStockCollection),
+    stock_state: branchStockCollection
+      ? extractJoinedStockState(doc, branchStockCollection)
+      : null,
     rating: doc.rating ?? 0,
     review_count: doc.review_count ?? 0,
     highlights: toHighlightsMap(hit.highlights),
   }
 }
 
+function toFacetGroups(
+  response: TypesenseSearchResponse<unknown>,
+  onlyField?: string
+): SearchFacetGroup[] {
+  return (response.facet_counts ?? [])
+    .filter((f) => !onlyField || f.field_name === onlyField)
+    .map((f) => ({
+      field: f.field_name,
+      counts: (f.counts ?? []).map((c) => ({
+        value: c.value,
+        count: c.count,
+        ...(c.highlighted ? { highlighted: c.highlighted } : {}),
+      })),
+    }))
+}
+
+function utcDay(date: Date): string {
+  return date.toISOString().slice(0, 10)
+}
+
+function sqlOf(manager: unknown): SqlExecutor {
+  if (!manager || typeof (manager as SqlExecutor).execute !== "function") {
+    throw new Error("Search module has no SQL entity manager.")
+  }
+  return manager as SqlExecutor
+}
+
+type ActiveCollections = { products: string; branchStock: string; expiresAt: number }
+
 export default class SearchModuleService extends MedusaService({
   SearchSynonym,
   SearchOverride,
+  SearchQueryStat,
 }) {
   private readonly options_: SearchModuleOptions
   private client_: TypesenseClient | null = null
   private clientKey_ = ""
-  private ensured_ = false
+  private bootstrap_: Promise<void> | null = null
+  private active_: ActiveCollections | null = null
+  /** Products collection -> the branch stock collection its joins use. */
+  private branchStockFor_ = new Map<string, string>()
+  private readonly curationCache_ = new Map<string, { rules: CurationRule[]; expiresAt: number }>()
+  private readonly didYouMeanCache_ = new Map<
+    string,
+    { candidates: { query: string; count: number }[]; expiresAt: number }
+  >()
 
   constructor(container: Record<string, unknown>, options?: SearchModuleOptions) {
     super(container)
@@ -188,7 +307,8 @@ export default class SearchModuleService extends MedusaService({
         writeTimeoutMs: cfg.writeTimeoutMs,
       })
       this.clientKey_ = key
-      this.ensured_ = false
+      this.bootstrap_ = null
+      this.active_ = null
     }
     return this.client_
   }
@@ -203,181 +323,384 @@ export default class SearchModuleService extends MedusaService({
     return client
   }
 
+  // ---------------------------------------------------------------------------
+  // Collections: bootstrap once per process, then read the alias from a cache.
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Create missing collections, add new schema fields and remove rules older
+   * builds stored collection-wide. Runs once per process (concurrent callers
+   * share one promise); a failure lets the next caller retry.
+   */
   async ensureCollections(force = false): Promise<string> {
+    if (force) {
+      this.bootstrap_ = null
+    }
+    if (!this.bootstrap_) {
+      this.bootstrap_ = this.bootstrap().catch((err) => {
+        this.bootstrap_ = null
+        throw err
+      })
+    }
+    await this.bootstrap_
+    return (await this.getActiveCollections(true)).products
+  }
+
+  private async createIfMissing(
+    client: TypesenseClient,
+    create: () => Promise<unknown>
+  ): Promise<void> {
+    try {
+      await create()
+    } catch (err) {
+      // Another process created it first.
+      if (!(err instanceof TypesenseHttpError && err.status === 409)) {
+        throw err
+      }
+    }
+  }
+
+  private async bootstrap(): Promise<void> {
     const client = this.requireClient()
     const names = this.getCollectionNames()
 
-    if (this.ensured_ && !force) {
-      const alias = await client.getAlias(names.productsAlias)
-      if (alias?.collection_name) {
-        return alias.collection_name
+    let products = (await client.getAlias(names.productsAlias))?.collection_name ?? null
+    if (!products) {
+      if (!(await client.getCollection(names.productsInitial))) {
+        await this.createIfMissing(client, () =>
+          client.createCollection(buildProductsSchema(names.productsInitial))
+        )
       }
-    }
-
-    // 1. Products alias + initial backing collection.
-    let alias = await client.getAlias(names.productsAlias)
-    let activeProductsCollection = alias?.collection_name ?? null
-
-    if (!activeProductsCollection) {
-      const existingInitial = await client.getCollection(names.productsInitial)
-      if (!existingInitial) {
-        await client.createCollection(buildProductsSchema(names.productsInitial))
-      }
-      alias = await client.upsertAlias(names.productsAlias, names.productsInitial)
-      activeProductsCollection = alias.collection_name
+      products = (await client.upsertAlias(names.productsAlias, names.productsInitial))
+        .collection_name
     } else {
-      const targetExists = await client.getCollection(activeProductsCollection)
-      if (!targetExists) {
-        await client.createCollection(buildProductsSchema(activeProductsCollection))
+      const existing = await client.getCollection(products)
+      if (!existing) {
+        await this.createIfMissing(client, () =>
+          client.createCollection(buildProductsSchema(products as string))
+        )
+      } else {
+        const have = new Set(existing.fields.map((f) => f.name))
+        const missing = PRODUCTS_SCHEMA_ADDED_FIELDS.filter((f) => !have.has(f.name))
+        if (missing.length) {
+          await client.addCollectionFields(products, missing)
+        }
       }
     }
 
-    // 2. Branch stock JOIN collection referencing the active products collection.
-    const stockCol = await client.getCollection(names.branchStock)
-    if (!stockCol) {
-      await client.createCollection(
-        buildBranchStockSchema(names.branchStock, activeProductsCollection)
+    const branchStock = await this.resolveBranchStock(products)
+    if (!(await client.getCollection(branchStock))) {
+      await this.createIfMissing(client, () =>
+        client.createCollection(buildBranchStockSchema(branchStock, products as string))
       )
     }
 
-    // 3. Brand + Category autosuggest entities.
-    const entitiesCol = await client.getCollection(names.suggestionEntities)
-    if (!entitiesCol) {
-      await client.createCollection(
-        buildSuggestionEntitiesSchema(names.suggestionEntities)
+    if (!(await client.getCollection(names.suggestionEntities))) {
+      await this.createIfMissing(client, () =>
+        client.createCollection(buildSuggestionEntitiesSchema(names.suggestionEntities))
       )
     }
 
-    // 4. Native Typesense Analytics collections + rules (best-effort).
-    for (const analyticsCol of [names.popularQueries, names.nohitsQueries]) {
-      const exists = await client.getCollection(analyticsCol)
-      if (!exists) {
-        await client.createCollection(buildAnalyticsQuerySchema(analyticsCol))
-      }
-    }
-
-    await client.upsertAnalyticsRule({
-      name: names.popularRuleName,
-      type: "popular_queries",
-      collection: names.productsAlias,
-      event_type: "search",
-      params: {
-        source: { collections: [names.productsAlias] },
-        destination: { collection: names.popularQueries },
-        limit: 1000,
-        expand_query: false,
-      },
-    })
-
-    await client.upsertAnalyticsRule({
-      name: names.nohitsRuleName,
-      type: "nohits_queries",
-      collection: names.productsAlias,
-      event_type: "search",
-      params: {
-        source: { collections: [names.productsAlias] },
-        destination: { collection: names.nohitsQueries },
-        limit: 1000,
-      },
-    })
-
-    this.ensured_ = true
-    return activeProductsCollection
+    await this.removeLegacyEngineRules(client, products)
+    this.active_ = { products, branchStock, expiresAt: Date.now() + ACTIVE_CACHE_TTL_MS }
   }
 
   /**
-   * Create a fresh versioned `products_v{ts}` collection for zero-downtime
-   * re-indexing; call `swapProductsAlias()` after importing documents.
+   * Earlier builds wrote store synonyms/overrides collection-wide (shared by
+   * every store on Typesense v29) and created shared analytics rules. Remove
+   * them so no store's old rules reach another store.
    */
-  async createNextProductsCollection(): Promise<string> {
+  private async removeLegacyEngineRules(
+    client: TypesenseClient,
+    productsCollection: string
+  ): Promise<void> {
+    const names = this.getCollectionNames()
+    const synonyms = await client.listSynonyms(productsCollection).catch(() => [])
+    for (const s of synonyms) {
+      await client.deleteSynonym(productsCollection, s.id).catch(() => undefined)
+    }
+    const overrides = await client.listOverrides(productsCollection).catch(() => [])
+    for (const o of overrides) {
+      await client.deleteOverride(productsCollection, o.id).catch(() => undefined)
+    }
+    for (const rule of names.legacyAnalyticsRules) {
+      await client.deleteAnalyticsRule(rule).catch(() => undefined)
+    }
+    for (const col of names.legacyAnalyticsCollections) {
+      await client.deleteCollection(col).catch(() => undefined)
+    }
+  }
+
+  /**
+   * Branch stock collection for a products collection. Re-indexes build a
+   * `product_branch_stock_v<n>` next to each `products_v<n>`, but earlier
+   * builds named products `products_v<timestamp>` and kept one shared
+   * `product_branch_stock`. Use that shared one when no paired collection
+   * exists, so joins keep working until the next full re-index.
+   */
+  private async resolveBranchStock(products: string, timeoutMs?: number): Promise<string> {
+    const cached = this.branchStockFor_.get(products)
+    if (cached) {
+      return cached
+    }
+    const names = this.getCollectionNames()
+    const paired = branchStockCollectionFor(names, products)
+    let resolved = paired
+    if (paired !== names.legacyBranchStock) {
+      const client = this.requireClient()
+      const pairedExists = await client.getCollection(paired, timeoutMs)
+      if (!pairedExists && (await client.getCollection(names.legacyBranchStock, timeoutMs))) {
+        resolved = names.legacyBranchStock
+      }
+    }
+    this.branchStockFor_.set(products, resolved)
+    return resolved
+  }
+
+  /**
+   * The products collection behind the alias and its branch stock collection.
+   * Cached per process; reads use the short search timeout, never admin writes.
+   */
+  async getActiveCollections(
+    forceRefresh = false
+  ): Promise<{ products: string; branchStock: string }> {
+    if (!forceRefresh && this.active_ && this.active_.expiresAt > Date.now()) {
+      return { products: this.active_.products, branchStock: this.active_.branchStock }
+    }
     const client = this.requireClient()
     const names = this.getCollectionNames()
-    const nextName = `${names.productsAlias}_v${Date.now()}`
-    await client.createCollection(buildProductsSchema(nextName))
-    return nextName
+    const alias = await client.getAlias(
+      names.productsAlias,
+      this.resolveConfig().searchTimeoutMs
+    )
+    if (!alias?.collection_name) {
+      if (!this.bootstrap_) {
+        await this.ensureCollections()
+        return this.getActiveCollections()
+      }
+      throw new Error(`Search alias "${names.productsAlias}" is missing.`)
+    }
+    const products = alias.collection_name
+    const branchStock = await this.resolveBranchStock(
+      products,
+      this.resolveConfig().searchTimeoutMs
+    )
+    this.active_ = { products, branchStock, expiresAt: Date.now() + ACTIVE_CACHE_TTL_MS }
+    return { products, branchStock }
   }
 
   /**
-   * Atomically point `products` alias at `nextCollection`, recreate
-   * `product_branch_stock` pointing at `nextCollection`, and remove the old
-   * backing products collection.
+   * A 404 from Typesense means a collection or alias we cached is gone (the
+   * server was reset or someone deleted it). Forget the cache so the next call
+   * bootstraps again instead of failing until the cache expires.
    */
-  async swapProductsAlias(nextCollection: string): Promise<string | null> {
+  private forgetIfMissing(err: unknown): void {
+    if (err instanceof TypesenseHttpError && err.status === 404) {
+      this.bootstrap_ = null
+      this.active_ = null
+      this.branchStockFor_.clear()
+    }
+  }
+
+  private async healing<T>(fn: () => Promise<T>): Promise<T> {
+    try {
+      return await fn()
+    } catch (err) {
+      this.forgetIfMissing(err)
+      throw err
+    }
+  }
+
+  /** Make sure collections exist (once), then return the active pair. */
+  private async ready(): Promise<{ products: string; branchStock: string }> {
+    if (!this.bootstrap_) {
+      await this.ensureCollections()
+    } else {
+      await this.bootstrap_
+    }
+    return this.getActiveCollections()
+  }
+
+  // ---------------------------------------------------------------------------
+  // Full re-index: build a products + branch stock pair, then switch.
+  // ---------------------------------------------------------------------------
+
+  async createNextCollectionPair(): Promise<{ products: string; branchStock: string }> {
+    const client = this.requireClient()
+    const names = this.getCollectionNames()
+    await this.ready()
+    const pair = buildVersionedPair(names, Date.now())
+    await client.createCollection(buildProductsSchema(pair.products))
+    await client.createCollection(buildBranchStockSchema(pair.branchStock, pair.products))
+    return pair
+  }
+
+  /** Point the alias at `pair.products`. The previous pair stays until `dropCollectionPair`. */
+  async switchToCollectionPair(pair: {
+    products: string
+    branchStock: string
+  }): Promise<{ products: string; branchStock: string } | null> {
     const client = this.requireClient()
     const names = this.getCollectionNames()
     const previous = (await client.getAlias(names.productsAlias))?.collection_name ?? null
-
-    await client.upsertAlias(names.productsAlias, nextCollection)
-
-    // Recreate branch stock collection so its JOIN reference points at the new target.
-    await client.deleteCollection(names.branchStock)
-    await client.createCollection(
-      buildBranchStockSchema(names.branchStock, nextCollection)
-    )
-
-    if (previous && previous !== nextCollection) {
-      await client.deleteCollection(previous)
+    await client.upsertAlias(names.productsAlias, pair.products)
+    this.active_ = { ...pair, expiresAt: Date.now() + ACTIVE_CACHE_TTL_MS }
+    if (!previous || previous === pair.products) {
+      return null
     }
-
-    this.ensured_ = true
-    return previous
+    return { products: previous, branchStock: await this.resolveBranchStock(previous) }
   }
+
+  async dropCollectionPair(pair: { products: string; branchStock: string }): Promise<void> {
+    const client = this.requireClient()
+    const names = this.getCollectionNames()
+    const active = (await client.getAlias(names.productsAlias))?.collection_name
+    if (active === pair.products) {
+      return
+    }
+    // Branch stock first: it references the products collection.
+    await client.deleteCollection(pair.branchStock)
+    await client.deleteCollection(pair.products)
+  }
+
+  /**
+   * Remove this prefix's products/branch stock collections that the alias
+   * doesn't use (left by failed or interrupted re-indexes). Other prefixes'
+   * collections are never touched.
+   */
+  async sweepOrphanCollections(keep: string[] = []): Promise<string[]> {
+    const client = this.requireClient()
+    const names = this.getCollectionNames()
+    const { products, branchStock } = await this.getActiveCollections(true)
+    const protectedNames = new Set([products, branchStock, ...keep])
+    const all = await client.listCollections()
+    const removed: string[] = []
+    const candidates = all
+      .map((c) => c.name)
+      .filter((n) => isOwnVersionedCollection(names, n) && !protectedNames.has(n))
+      // Branch stock collections reference products collections: delete them first.
+      .sort((a, b) => Number(b.includes("branch_stock")) - Number(a.includes("branch_stock")))
+    for (const name of candidates) {
+      await client.deleteCollection(name)
+      removed.push(name)
+    }
+    return removed
+  }
+
+  // ---------------------------------------------------------------------------
+  // Document writes
+  // ---------------------------------------------------------------------------
 
   async upsertProducts(
     documents: SearchProductDocument[],
     targetCollection?: string
-  ): Promise<{ imported: number; failed: number; errors: string[] }> {
+  ): Promise<TypesenseImportResult> {
+    return this.healing(() => this.upsertProductsImpl(documents, targetCollection))
+  }
+
+  private async upsertProductsImpl(
+    documents: SearchProductDocument[],
+    targetCollection?: string
+  ): Promise<TypesenseImportResult> {
     const client = this.getClient()
     if (!client || !documents.length) {
       return { imported: 0, failed: 0, errors: [] }
     }
-    const collection = targetCollection ?? (await this.ensureCollections())
+    const collection = targetCollection ?? (await this.ready()).products
     return client.importDocuments(collection, documents, "upsert")
   }
 
-  async deleteProducts(ids: string[]): Promise<void> {
+  /** Partial update (`action=update`); documents that don't exist are skipped. */
+  async updateProductFields(
+    documents: (Pick<SearchProductDocument, "id"> & Partial<SearchProductDocument>)[]
+  ): Promise<TypesenseImportResult> {
+    return this.healing(() => this.updateProductFieldsImpl(documents))
+  }
+
+  private async updateProductFieldsImpl(
+    documents: (Pick<SearchProductDocument, "id"> & Partial<SearchProductDocument>)[]
+  ): Promise<TypesenseImportResult> {
+    const client = this.getClient()
+    if (!client || !documents.length) {
+      return { imported: 0, failed: 0, errors: [] }
+    }
+    const { products } = await this.ready()
+    return client.importDocuments(products, documents, "update")
+  }
+
+  async upsertBranchStock(
+    documents: SearchBranchStockDocument[],
+    targetCollection?: string
+  ): Promise<TypesenseImportResult> {
+    return this.healing(() => this.upsertBranchStockImpl(documents, targetCollection))
+  }
+
+  private async upsertBranchStockImpl(
+    documents: SearchBranchStockDocument[],
+    targetCollection?: string
+  ): Promise<TypesenseImportResult> {
+    const client = this.getClient()
+    if (!client || !documents.length) {
+      return { imported: 0, failed: 0, errors: [] }
+    }
+    const collection = targetCollection ?? (await this.ready()).branchStock
+    return client.importDocuments(collection, documents, "upsert")
+  }
+
+  async deleteProducts(
+    ids: string[],
+    target?: { products: string; branchStock: string }
+  ): Promise<void> {
+    return this.healing(() => this.deleteProductsImpl(ids, target))
+  }
+
+  private async deleteProductsImpl(
+    ids: string[],
+    target?: { products: string; branchStock: string }
+  ): Promise<void> {
     const client = this.getClient()
     if (!client || !ids.length) {
       return
     }
-    const names = this.getCollectionNames()
-    await this.ensureCollections()
-    await client.deleteByFilter(
-      names.productsAlias,
-      `id:=${formatTypesenseFilterList(ids)}`
-    )
-    await client.deleteByFilter(
-      names.branchStock,
-      `product_id:=${formatTypesenseFilterList(ids)}`
-    )
-  }
-
-  async upsertBranchStock(
-    documents: SearchBranchStockDocument[]
-  ): Promise<{ imported: number; failed: number; errors: string[] }> {
-    const client = this.getClient()
-    if (!client || !documents.length) {
-      return { imported: 0, failed: 0, errors: [] }
+    const pair = target ?? (await this.ready())
+    for (const batch of chunk([...new Set(ids)], DELETE_ID_CHUNK)) {
+      // Branch stock rows reference products: remove them first.
+      await client.deleteByFilter(
+        pair.branchStock,
+        `product_id:=${formatTypesenseFilterList(batch)}`
+      )
+      await client.deleteByFilter(pair.products, `id:=${formatTypesenseFilterList(batch)}`)
     }
-    const names = this.getCollectionNames()
-    await this.ensureCollections()
-    return client.importDocuments(names.branchStock, documents, "upsert")
   }
 
-  async deleteBranchStockByProducts(productIds: string[]): Promise<void> {
+  /**
+   * Remove one store's documents written before `cutoffSec` (products by
+   * `indexed_at`, branch stock by `updated_at`). Used after a per-store
+   * re-index has upserted fresh documents, so the store never goes empty.
+   */
+  async deleteStaleSellerDocuments(sellerId: string, cutoffSec: number): Promise<void> {
+    return this.healing(() => this.deleteStaleSellerDocumentsImpl(sellerId, cutoffSec))
+  }
+
+  private async deleteStaleSellerDocumentsImpl(sellerId: string, cutoffSec: number): Promise<void> {
     const client = this.getClient()
-    if (!client || !productIds.length) {
+    if (!client) {
       return
     }
-    const names = this.getCollectionNames()
-    await this.ensureCollections()
-    await client.deleteByFilter(
-      names.branchStock,
-      `product_id:=${formatTypesenseFilterList(productIds)}`
-    )
+    const { products, branchStock } = await this.ready()
+    const seller = `seller_id:=${escapeTypesenseFilterValue(sellerId)}`
+    await client.deleteByFilter(branchStock, `${seller} && updated_at:<${cutoffSec}`)
+    await client.deleteByFilter(products, `${seller} && indexed_at:<${cutoffSec}`)
   }
 
   async replaceSuggestionEntitiesForSeller(
+    sellerId: string,
+    documents: SearchSuggestionEntityDocument[]
+  ): Promise<void> {
+    return this.healing(() => this.replaceSuggestionEntitiesForSellerImpl(sellerId, documents))
+  }
+
+  private async replaceSuggestionEntitiesForSellerImpl(
     sellerId: string,
     documents: SearchSuggestionEntityDocument[]
   ): Promise<void> {
@@ -386,133 +709,144 @@ export default class SearchModuleService extends MedusaService({
       return
     }
     const names = this.getCollectionNames()
-    await this.ensureCollections()
-    await client.deleteByFilter(
-      names.suggestionEntities,
-      `seller_id:=${escapeTypesenseFilterValue(sellerId)}`
-    )
+    await this.ready()
+    const keepIds = new Set(documents.map((d) => d.id))
     if (documents.length) {
       await client.importDocuments(names.suggestionEntities, documents, "upsert")
     }
+    // Upsert first, then remove entities that no longer exist (no empty window).
+    const existingIds = await this.listDocumentIds(
+      names.suggestionEntities,
+      `seller_id:=${escapeTypesenseFilterValue(sellerId)}`,
+      "name"
+    )
+    const stale = existingIds.filter((id) => !keepIds.has(id))
+    for (const batch of chunk(stale, DELETE_ID_CHUNK)) {
+      await client.deleteByFilter(
+        names.suggestionEntities,
+        `id:=${formatTypesenseFilterList(batch)}`
+      )
+    }
   }
 
+  /** Remove every document of a store (suspended or terminated store). */
   async deleteSellerDocuments(sellerId: string): Promise<void> {
+    return this.healing(() => this.deleteSellerDocumentsImpl(sellerId))
+  }
+
+  private async deleteSellerDocumentsImpl(sellerId: string): Promise<void> {
     const client = this.getClient()
     if (!client) {
       return
     }
     const names = this.getCollectionNames()
-    await this.ensureCollections()
+    const { products, branchStock } = await this.ready()
     const filter = `seller_id:=${escapeTypesenseFilterValue(sellerId)}`
-    await client.deleteByFilter(names.branchStock, filter)
-    await client.deleteByFilter(names.productsAlias, filter)
+    await client.deleteByFilter(branchStock, filter)
+    await client.deleteByFilter(products, filter)
     await client.deleteByFilter(names.suggestionEntities, filter)
   }
 
-  async syncSellerSynonymsToEngine(sellerId: string): Promise<number> {
-    const client = this.getClient()
-    if (!client) {
-      return 0
-    }
-    const cfg = this.resolveConfig()
-    const names = this.getCollectionNames()
-    const activeCollection = await this.ensureCollections()
-    const rows = await this.listSearchSynonyms(
-      { seller_id: sellerId, is_active: true },
-      { take: null }
-    )
-
-    const items: TypesenseSynonymSetItem[] = rows
-      .map((row) => ({
-        id: row.synonym_key,
-        ...(row.root ? { root: row.root } : {}),
-        synonyms: toStringArray(row.terms),
-      }))
-      .filter((item) => item.synonyms.length >= 2 || (item.root && item.synonyms.length >= 1))
-
-    await client.upsertSynonymSet(
-      sellerSynonymSetName(sellerId, cfg.collectionPrefix),
-      activeCollection || names.productsAlias,
-      items
-    )
-    return items.length
+  /** Set the store status on every document of the store without a re-index. */
+  async updateSellerStatus(sellerId: string, status: string): Promise<void> {
+    return this.healing(() => this.updateSellerStatusImpl(sellerId, status))
   }
 
-  async deleteSynonymFromEngine(
-    sellerId: string,
-    synonymKey: string
-  ): Promise<void> {
+  private async updateSellerStatusImpl(sellerId: string, status: string): Promise<void> {
     const client = this.getClient()
     if (!client) {
       return
     }
-    const activeCollection = await this.ensureCollections()
-    await client.deleteLegacySynonym(activeCollection, synonymKey).catch(() => undefined)
-    await this.syncSellerSynonymsToEngine(sellerId).catch(() => undefined)
+    const { products } = await this.ready()
+    const ids = await this.listDocumentIds(
+      products,
+      `seller_id:=${escapeTypesenseFilterValue(sellerId)}`,
+      "title"
+    )
+    await client.importDocuments(
+      products,
+      ids.map((id) => ({ id, seller_status: status.toLowerCase() })),
+      "update"
+    )
   }
 
-  async syncSellerOverridesToEngine(sellerId: string): Promise<number> {
-    const client = this.getClient()
-    if (!client) {
-      return 0
+  /** Every document id matching `filterBy`, paging 250 at a time. */
+  private async listDocumentIds(
+    collection: string,
+    filterBy: string,
+    queryBy: string
+  ): Promise<string[]> {
+    const client = this.requireClient()
+    const ids: string[] = []
+    for (let page = 1; ; page++) {
+      const res = await client.search<{ id: string }>(collection, {
+        q: "*",
+        query_by: queryBy,
+        filter_by: filterBy,
+        include_fields: "id",
+        per_page: 250,
+        page,
+        enable_overrides: false,
+        enable_analytics: false,
+      })
+      const batch = (res.hits ?? []).map((h) => h.document.id)
+      ids.push(...batch)
+      if (batch.length < 250) {
+        return ids
+      }
     }
-    const cfg = this.resolveConfig()
-    const names = this.getCollectionNames()
-    const activeCollection = await this.ensureCollections()
+  }
+
+  // ---------------------------------------------------------------------------
+  // Per-store rules (Postgres is the source of truth; applied per request)
+  // ---------------------------------------------------------------------------
+
+  /** Active synonym groups per store, for index-time `synonym_terms`. */
+  async listSynonymGroupsBySeller(sellerIds: string[]): Promise<Map<string, SynonymGroup[]>> {
+    const out = new Map<string, SynonymGroup[]>()
+    if (!sellerIds.length) {
+      return out
+    }
+    const rows = await this.listSearchSynonyms(
+      { seller_id: [...new Set(sellerIds)], is_active: true },
+      { take: null }
+    )
+    for (const row of rows) {
+      const groups = out.get(row.seller_id) ?? []
+      groups.push({ root: row.root ?? null, terms: toStringArray(row.terms) })
+      out.set(row.seller_id, groups)
+    }
+    return out
+  }
+
+  private async getCurationRules(sellerId: string): Promise<CurationRule[]> {
+    const cached = this.curationCache_.get(sellerId)
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.rules
+    }
     const rows = await this.listSearchOverrides(
       { seller_id: sellerId, is_active: true },
-      { take: null }
+      { take: null, order: { created_at: "ASC" } }
     )
-
-    const items: TypesenseCurationItem[] = rows.map((row) => {
-      const pinned = toStringArray(row.pinned_product_ids)
-      const hidden = toStringArray(row.hidden_product_ids)
-      return {
-        id: row.name,
-        rule: {
-          query: row.query,
-          match: row.match_type === "contains" ? "contains" : "exact",
-        },
-        ...(pinned.length
-          ? { includes: pinned.map((id, idx) => ({ id, position: idx + 1 })) }
-          : {}),
-        ...(hidden.length
-          ? { excludes: hidden.map((id) => ({ id })) }
-          : {}),
-        ...(row.filter_by ? { filter_by: row.filter_by } : {}),
-      }
-    })
-
-    await client.upsertCurationSet(
-      sellerCurationSetName(sellerId, cfg.collectionPrefix),
-      activeCollection || names.productsAlias,
-      items
-    )
-    return items.length
+    const rules: CurationRule[] = rows.map((row) => ({
+      query: row.query,
+      match_type: row.match_type === "contains" ? "contains" : "exact",
+      pinned_product_ids: toStringArray(row.pinned_product_ids),
+      hidden_product_ids: toStringArray(row.hidden_product_ids),
+    }))
+    this.curationCache_.set(sellerId, { rules, expiresAt: Date.now() + RULES_CACHE_TTL_MS })
+    return rules
   }
 
-  async deleteOverrideFromEngine(
-    sellerId: string,
-    overrideName: string
-  ): Promise<void> {
-    const client = this.getClient()
-    if (!client) {
-      return
-    }
-    const activeCollection = await this.ensureCollections()
-    await client.deleteLegacyOverride(activeCollection, overrideName).catch(() => undefined)
-    await this.syncSellerOverridesToEngine(sellerId).catch(() => undefined)
+  /** Drop this process's cached rules for a store after the store edits them. */
+  invalidateSellerRules(sellerId: string): void {
+    this.curationCache_.delete(sellerId)
   }
 
   async seedDefaultPharmacySynonyms(sellerId: string): Promise<number> {
-    const existing = await this.listSearchSynonyms(
-      { seller_id: sellerId },
-      { take: null }
-    )
+    const existing = await this.listSearchSynonyms({ seller_id: sellerId }, { take: null })
     const existingKeys = new Set(existing.map((r) => r.synonym_key))
-    const toCreate = DEFAULT_PHARMACY_SYNONYMS.filter(
-      (preset) => !existingKeys.has(preset.id)
-    )
+    const toCreate = DEFAULT_PHARMACY_SYNONYMS.filter((preset) => !existingKeys.has(preset.id))
     if (toCreate.length) {
       await this.createSearchSynonyms(
         toCreate.map((preset) => ({
@@ -524,48 +858,179 @@ export default class SearchModuleService extends MedusaService({
         }))
       )
     }
-    await this.syncSellerSynonymsToEngine(sellerId)
     return toCreate.length
   }
 
-  private buildFilterExpression(
+  // ---------------------------------------------------------------------------
+  // Query log (per store, Postgres)
+  // ---------------------------------------------------------------------------
+
+  /** Count one search for the store. Only first pages of real queries are logged. */
+  @InjectManager()
+  async recordSearchQuery(
+    sellerId: string,
+    query: string,
+    found: number,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    const q = normalizeSearchText(query).slice(0, MAX_QUERY_LOG_LENGTH)
+    if (q.length < 2) {
+      return
+    }
+    const now = new Date()
+    await sqlOf(sharedContext.manager).execute(
+      `INSERT INTO search_query_stat (id, seller_id, query, day, search_count, nohit_count, last_searched_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 1, ?, ?, now(), now())
+       ON CONFLICT (seller_id, query, day) DO UPDATE SET
+         search_count = search_query_stat.search_count + 1,
+         nohit_count = search_query_stat.nohit_count + EXCLUDED.nohit_count,
+         last_searched_at = EXCLUDED.last_searched_at,
+         updated_at = now()`,
+      [
+        `srchqs_${now.getTime().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+        sellerId,
+        q,
+        utcDay(now),
+        found > 0 ? 0 : 1,
+        now,
+      ]
+    )
+  }
+
+  /** Delete query statistics older than `days`. Returns rows removed. */
+  @InjectManager()
+  async pruneQueryStats(
+    days: number,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<number> {
+    const cutoff = utcDay(new Date(Date.now() - days * 86_400_000))
+    const res = (await sqlOf(sharedContext.manager).execute(
+      `DELETE FROM search_query_stat WHERE day < ? RETURNING id`,
+      [cutoff]
+    )) as unknown[]
+    return Array.isArray(res) ? res.length : 0
+  }
+
+  @InjectManager()
+  async getAnalytics(
+    sellerId: string,
+    limit = 25,
+    windowDays = 30,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<SearchAnalyticsResult> {
+    const since = utcDay(new Date(Date.now() - windowDays * 86_400_000))
+    const db = sqlOf(sharedContext.manager)
+    const popular = (await db.execute(
+      `SELECT query, SUM(search_count)::int AS count
+         FROM search_query_stat
+        WHERE seller_id = ? AND day >= ? AND deleted_at IS NULL
+        GROUP BY query
+       HAVING SUM(search_count) > SUM(nohit_count)
+        ORDER BY count DESC, query ASC
+        LIMIT ?`,
+      [sellerId, since, limit]
+    )) as { query: string; count: number }[]
+    const nohits = (await db.execute(
+      `SELECT query, SUM(nohit_count)::int AS count
+         FROM search_query_stat
+        WHERE seller_id = ? AND day >= ? AND deleted_at IS NULL
+        GROUP BY query
+       HAVING SUM(nohit_count) > 0
+        ORDER BY count DESC, query ASC
+        LIMIT ?`,
+      [sellerId, since, limit]
+    )) as { query: string; count: number }[]
+    const toEntries = (rows: { query: string; count: number }[]): SearchAnalyticsEntry[] =>
+      rows.map((r) => ({ query: String(r.query), count: Number(r.count) }))
+    return {
+      popular_queries: toEntries(popular),
+      nohits_queries: toEntries(nohits),
+      window_days: windowDays,
+    }
+  }
+
+  /** The store's own popular successful queries starting with `prefix`. */
+  @InjectManager()
+  async listPopularQueriesForPrefix(
+    sellerId: string,
+    prefix: string,
+    limit = 3,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<string[]> {
+    const p = normalizeSearchText(prefix).slice(0, MAX_QUERY_LOG_LENGTH)
+    const like = `${p.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+    const since = utcDay(new Date(Date.now() - 30 * 86_400_000))
+    const rows = (await sqlOf(sharedContext.manager).execute(
+      `SELECT query
+         FROM search_query_stat
+        WHERE seller_id = ? AND day >= ? AND query LIKE ? AND deleted_at IS NULL
+        GROUP BY query
+       HAVING SUM(search_count) > SUM(nohit_count)
+        ORDER BY SUM(search_count) DESC
+        LIMIT ?`,
+      [sellerId, since, like, limit]
+    )) as { query: string }[]
+    return rows.map((r) => String(r.query)).filter((q) => q !== p)
+  }
+
+  @InjectManager()
+  private async didYouMeanCandidates(
+    sellerId: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<{ query: string; count: number }[]> {
+    const cached = this.didYouMeanCache_.get(sellerId)
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.candidates
+    }
+    const since = utcDay(new Date(Date.now() - 90 * 86_400_000))
+    const rows = (await sqlOf(sharedContext.manager).execute(
+      `SELECT query, SUM(search_count - nohit_count)::int AS count
+         FROM search_query_stat
+        WHERE seller_id = ? AND day >= ? AND deleted_at IS NULL
+        GROUP BY query
+       HAVING SUM(search_count) > SUM(nohit_count)
+        ORDER BY count DESC
+        LIMIT 500`,
+      [sellerId, since]
+    )) as { query: string; count: number }[]
+    const candidates = rows.map((r) => ({ query: String(r.query), count: Number(r.count) }))
+    this.didYouMeanCache_.set(sellerId, {
+      candidates,
+      expiresAt: Date.now() + DID_YOU_MEAN_CACHE_TTL_MS,
+    })
+    return candidates
+  }
+
+  // ---------------------------------------------------------------------------
+  // Storefront search
+  // ---------------------------------------------------------------------------
+
+  private buildFilterClauses(
     input: SearchProductsInput,
-    branchStockCollection: string
-  ): string {
+    branchStockCollection: string,
+    omitKey?: keyof SearchProductFilters
+  ): string[] {
     const clauses: string[] = [
       `seller_id:=${escapeTypesenseFilterValue(input.seller_id)}`,
       `seller_status:=open`,
     ]
 
     const f = input.filters
-    if (f?.category_ids?.length) {
-      clauses.push(`category_ids:=${formatTypesenseFilterList(f.category_ids)}`)
+    const list = (key: keyof SearchProductFilters, field: string) => {
+      const values = f?.[key]
+      if (key !== omitKey && Array.isArray(values) && values.length) {
+        clauses.push(`${field}:=${formatTypesenseFilterList(values as string[])}`)
+      }
     }
-    if (f?.brands?.length) {
-      clauses.push(`brand:=${formatTypesenseFilterList(f.brands)}`)
-    }
-    if (f?.brand_ids?.length) {
-      clauses.push(`brand_id:=${formatTypesenseFilterList(f.brand_ids)}`)
-    }
-    if (f?.forms?.length) {
-      clauses.push(`form:=${formatTypesenseFilterList(f.forms)}`)
-    }
-    if (f?.therapeutic_classes?.length) {
-      clauses.push(
-        `therapeutic_class:=${formatTypesenseFilterList(f.therapeutic_classes)}`
-      )
-    }
-    if (f?.generic_categories?.length) {
-      clauses.push(
-        `generic_category:=${formatTypesenseFilterList(f.generic_categories)}`
-      )
-    }
-    if (f?.tags?.length) {
-      clauses.push(`tags:=${formatTypesenseFilterList(f.tags)}`)
-    }
-    if (f?.attributes?.length) {
-      clauses.push(`attributes_kv:=${formatTypesenseFilterList(f.attributes)}`)
-    }
+    list("category_ids", "category_ids")
+    list("brands", "brand")
+    list("brand_ids", "brand_id")
+    list("forms", "form")
+    list("therapeutic_classes", "therapeutic_class")
+    list("generic_categories", "generic_category")
+    list("tags", "tags")
+    list("attributes", "attributes_kv")
+
     if (typeof f?.price_min === "number" && Number.isFinite(f.price_min)) {
       clauses.push(`price_min:>=${f.price_min}`)
     }
@@ -581,16 +1046,16 @@ export default class SearchModuleService extends MedusaService({
 
     if (input.location_id) {
       const locFilter = `location_id:=${escapeTypesenseFilterValue(input.location_id)}`
-      if (f?.in_stock_only) {
-        clauses.push(`$${branchStockCollection}(${locFilter} && availability_rank:>0)`)
-      } else {
-        clauses.push(`$${branchStockCollection}(${locFilter})`)
-      }
+      clauses.push(
+        f?.in_stock_only
+          ? `$${branchStockCollection}(${locFilter} && availability_rank:>0)`
+          : `$${branchStockCollection}(${locFilter})`
+      )
     } else if (f?.in_stock_only) {
       clauses.push(`has_any_stock:=true`)
     }
 
-    return clauses.join(" && ")
+    return clauses
   }
 
   private buildSortExpression(
@@ -624,114 +1089,150 @@ export default class SearchModuleService extends MedusaService({
     }
   }
 
-  async searchProducts(input: SearchProductsInput): Promise<SearchProductsResult> {
-    const client = this.requireClient()
-    const cfg = this.resolveConfig()
-    const names = this.getCollectionNames()
-    await this.ensureCollections()
-
+  private buildSearches(
+    input: SearchProductsInput,
+    collections: { products: string; branchStock: string },
+    useLocation: boolean,
+    curation: { pinned: string[]; hidden: string[] }
+  ): { searches: TypesenseMultiSearchItem[]; facetFields: string[] } {
+    const effective: SearchProductsInput = useLocation ? input : { ...input, location_id: null }
     const queryText = (input.query ?? "").trim()
     const hasQuery = queryText.length > 0 && queryText !== "*"
     const page = Math.max(1, Math.floor(input.page ?? 1))
     const limit = Math.max(1, Math.min(100, Math.floor(input.limit ?? 20)))
     const sort: SearchSortOption = input.sort ?? "relevance"
+    const branch = collections.branchStock
 
-    const filterBy = this.buildFilterExpression(input, names.branchStock)
-    const sortBy = this.buildSortExpression(
-      sort,
-      hasQuery,
-      input.location_id,
-      names.branchStock
-    )
+    const includeFields = [
+      ...PRODUCT_HIT_FIELDS,
+      ...(effective.location_id ? [`$${branch}(stock_state,availability_rank)`] : []),
+    ].join(",")
 
-    const params: TypesenseSearchParams = {
+    const common = {
+      collection: collections.products,
       q: hasQuery ? queryText : "*",
       query_by: QUERY_BY,
       query_by_weights: QUERY_BY_WEIGHTS,
       num_typos: NUM_TYPOS,
       infix: INFIX,
-      filter_by: filterBy,
-      sort_by: sortBy,
-      facet_by: DEFAULT_FACET_BY,
+      drop_tokens_threshold: 1,
+      typo_tokens_threshold: 1,
+      enable_overrides: false,
+      enable_analytics: false,
+      filter_curated_hits: true,
+    }
+
+    // Disjunctive fields: their own counts come from a separate query below.
+    const selected = DISJUNCTIVE_FACETS.filter((d) => {
+      const v = input.filters?.[d.filterKey]
+      return Array.isArray(v) && v.length > 0
+    })
+    const selectedFields = new Set(selected.map((d) => d.field))
+    const mainFacetFields = [
+      ...DISJUNCTIVE_FACETS.map((d) => d.field).filter((f) => !selectedFields.has(f)),
+      ...STATIC_FACETS,
+    ]
+
+    const main: TypesenseMultiSearchItem = {
+      ...common,
+      filter_by: this.buildFilterClauses(effective, branch).join(" && "),
+      sort_by: this.buildSortExpression(sort, hasQuery, effective.location_id, branch),
+      facet_by: mainFacetFields.join(","),
       max_facet_values: 50,
       page,
       per_page: limit,
-      drop_tokens_threshold: 1,
-      typo_tokens_threshold: 1,
+      include_fields: includeFields,
       highlight_fields: "title,brand,composition",
-      synonym_sets: sellerSynonymSetName(input.seller_id, cfg.collectionPrefix),
-      curation_sets: sellerCurationSetName(input.seller_id, cfg.collectionPrefix),
-      analytics_tag: input.seller_id,
-      enable_analytics: hasQuery,
-    }
-    if (input.facet_query?.trim()) {
-      params.facet_query = input.facet_query.trim()
+      ...(input.facet_query?.trim() ? { facet_query: input.facet_query.trim() } : {}),
+      ...(hasQuery && curation.pinned.length
+        ? { pinned_hits: curation.pinned.map((id, i) => `${id}:${i + 1}`).join(",") }
+        : {}),
+      ...(hasQuery && curation.hidden.length ? { hidden_hits: curation.hidden.join(",") } : {}),
     }
 
-    let response = await this.executeSearchWithFallbackSets(
-      client,
-      names.productsAlias,
-      params
-    )
-
-    // If JOIN collection has no matching documents yet (e.g., before first stock sync),
-    // retry cleanly without the branch JOIN clause so search never breaks.
-    if (response.error && input.location_id) {
-      const noLocInput: SearchProductsInput = { ...input, location_id: null }
-      params.filter_by = this.buildFilterExpression(noLocInput, names.branchStock)
-      params.sort_by = this.buildSortExpression(sort, hasQuery, null, names.branchStock)
-      response = await this.executeSearchWithFallbackSets(
-        client,
-        names.productsAlias,
-        params
-      )
-    }
-
-    const products = (response.hits ?? []).map((h) =>
-      toProductHit(h, names.branchStock)
-    )
-    const count = response.found ?? 0
-    const facets: SearchFacetGroup[] = (response.facet_counts ?? []).map((f) => ({
-      field: f.field_name,
-      counts: (f.counts ?? []).map((c) => ({
-        value: c.value,
-        count: c.count,
-        ...(c.highlighted ? { highlighted: c.highlighted } : {}),
-      })),
+    const facetSearches: TypesenseMultiSearchItem[] = selected.map((d) => ({
+      ...common,
+      filter_by: this.buildFilterClauses(effective, branch, d.filterKey).join(" && "),
+      facet_by: d.field,
+      max_facet_values: 50,
+      per_page: 0,
+      ...(hasQuery && curation.hidden.length ? { hidden_hits: curation.hidden.join(",") } : {}),
     }))
 
-    // Zero-result recovery (FR-SRCH-005): return popular in-stock items + spell suggestion.
+    return { searches: [main, ...facetSearches], facetFields: selected.map((d) => d.field) }
+  }
+
+  async searchProducts(input: SearchProductsInput): Promise<SearchProductsResult> {
+    return this.healing(() => this.searchProductsImpl(input))
+  }
+
+  private async searchProductsImpl(input: SearchProductsInput): Promise<SearchProductsResult> {
+    const client = this.requireClient()
+    const collections = await this.ready()
+
+    const queryText = (input.query ?? "").trim()
+    const hasQuery = queryText.length > 0 && queryText !== "*"
+    const page = Math.max(1, Math.floor(input.page ?? 1))
+    const limit = Math.max(1, Math.min(100, Math.floor(input.limit ?? 20)))
+    const curation = hasQuery
+      ? resolveCuration(queryText, await this.getCurationRules(input.seller_id))
+      : { pinned: [], hidden: [] }
+
+    let useLocation = Boolean(input.location_id)
+    let built = this.buildSearches(input, collections, useLocation, curation)
+    let multi
+    try {
+      multi = await client.multiSearch(built.searches)
+    } catch (err) {
+      // A branch JOIN can fail while a re-index switches collections; search
+      // without the branch so the storefront keeps working.
+      if (!(useLocation && err instanceof TypesenseHttpError && err.status < 500)) {
+        throw err
+      }
+      useLocation = false
+      built = this.buildSearches(input, collections, useLocation, curation)
+      multi = await client.multiSearch(built.searches)
+    }
+
+    const [mainRes, ...facetResults] = multi.results
+    const branchForHits = useLocation ? collections.branchStock : null
+    const products = (mainRes.hits ?? []).map((h) =>
+      toProductHit(h as unknown as TypesenseSearchHit<SearchProductDocument>, branchForHits)
+    )
+    const count = mainRes.found ?? 0
+    const facets: SearchFacetGroup[] = [
+      ...toFacetGroups(mainRes),
+      ...facetResults.flatMap((r, i) => toFacetGroups(r, built.facetFields[i])),
+    ]
+
     let fallbackProducts: SearchProductHit[] | undefined
     let didYouMean: string | null | undefined
     if (count === 0 && hasQuery) {
-      const [popularRes, suggestQueryRes] = await Promise.allSettled([
-        client.search<SearchProductDocument>(names.productsAlias, {
-          q: "*",
-          query_by: "title",
-          filter_by: `seller_id:=${escapeTypesenseFilterValue(input.seller_id)} && seller_status:=open`,
-          sort_by: "has_any_stock:desc,popularity_score:desc",
-          per_page: 8,
-          enable_analytics: false,
-        }),
-        client.search<{ q: string; count: number }>(names.popularQueries, {
-          q: queryText,
-          query_by: "q",
-          per_page: 1,
-          enable_analytics: false,
-        }),
+      const [popularRes, candidatesRes] = await Promise.allSettled([
+        client.multiSearch([
+          {
+            collection: collections.products,
+            q: "*",
+            query_by: "title",
+            filter_by: `seller_id:=${escapeTypesenseFilterValue(input.seller_id)} && seller_status:=open`,
+            sort_by: "has_any_stock:desc,popularity_score:desc",
+            include_fields: PRODUCT_HIT_FIELDS.join(","),
+            per_page: 8,
+            enable_overrides: false,
+            enable_analytics: false,
+          },
+        ]),
+        this.didYouMeanCandidates(input.seller_id),
       ])
-
       if (popularRes.status === "fulfilled") {
-        fallbackProducts = (popularRes.value.hits ?? []).map((h) =>
-          toProductHit(h, names.branchStock)
+        fallbackProducts = (popularRes.value.results[0]?.hits ?? []).map((h) =>
+          toProductHit(h as unknown as TypesenseSearchHit<SearchProductDocument>, null)
         )
       }
-      if (suggestQueryRes.status === "fulfilled") {
-        const suggested = suggestQueryRes.value.hits?.[0]?.document?.q
-        if (suggested && suggested.toLowerCase() !== queryText.toLowerCase()) {
-          didYouMean = suggested
-        }
-      }
+      didYouMean =
+        candidatesRes.status === "fulfilled"
+          ? pickDidYouMean(queryText, candidatesRes.value)
+          : null
     }
 
     return {
@@ -740,7 +1241,7 @@ export default class SearchModuleService extends MedusaService({
       page,
       limit,
       total_pages: count > 0 ? Math.ceil(count / limit) : 0,
-      processing_time_ms: response.search_time_ms ?? 0,
+      processing_time_ms: mainRes.search_time_ms ?? 0,
       query: queryText,
       facets,
       ...(fallbackProducts ? { fallback_products: fallbackProducts } : {}),
@@ -749,104 +1250,84 @@ export default class SearchModuleService extends MedusaService({
     }
   }
 
-  /**
-   * Executes search and retries without `synonym_sets`/`curation_sets` if a
-   * seller hasn't created those sets yet (Typesense v29 returns 404 when a
-   * referenced set doesn't exist).
-   */
-  private async executeSearchWithFallbackSets(
-    client: TypesenseClient,
-    collectionName: string,
-    params: TypesenseSearchParams
-  ) {
-    try {
-      return await client.search<SearchProductDocument>(collectionName, params)
-    } catch (err) {
-      if (
-        err instanceof TypesenseHttpError &&
-        (err.status === 400 || err.status === 404) &&
-        (params.synonym_sets || params.curation_sets)
-      ) {
-        const cleanParams: TypesenseSearchParams = { ...params }
-        delete cleanParams.synonym_sets
-        delete cleanParams.curation_sets
-        return client.search<SearchProductDocument>(collectionName, cleanParams)
-      }
-      throw err
-    }
+  async suggest(
+    sellerId: string,
+    query: string,
+    locationId?: string | null
+  ): Promise<SearchSuggestResult> {
+    return this.healing(() => this.suggestImpl(sellerId, query, locationId))
   }
 
-  async suggest(
+  private async suggestImpl(
     sellerId: string,
     query: string,
     locationId?: string | null
   ): Promise<SearchSuggestResult> {
     const client = this.requireClient()
     const names = this.getCollectionNames()
-    await this.ensureCollections()
+    const collections = await this.ready()
 
     const q = query.trim()
     const sellerFilter = `seller_id:=${escapeTypesenseFilterValue(sellerId)}`
-    const productFilter = locationId
-      ? `${sellerFilter} && seller_status:=open && $${names.branchStock}(location_id:=${escapeTypesenseFilterValue(locationId)})`
-      : `${sellerFilter} && seller_status:=open`
-
-    const searches: TypesenseMultiSearchItem[] = [
-      {
-        collection: names.productsAlias,
-        q: q || "*",
-        query_by: "title,brand,aliases,composition,skus",
-        query_by_weights: "10,8,7,6,9",
-        num_typos: "2,2,1,2,0",
-        infix: "fallback,fallback,fallback,fallback,always",
-        filter_by: productFilter,
-        sort_by: locationId
-          ? `$${names.branchStock}(availability_rank:desc),_text_match:desc,popularity_score:desc`
+    const branch = collections.branchStock
+    const productSearch = (withLocation: boolean): TypesenseMultiSearchItem => ({
+      collection: collections.products,
+      q: q || "*",
+      query_by: "title,brand,aliases,synonym_terms,composition,skus",
+      query_by_weights: "10,8,7,7,6,9",
+      num_typos: "2,2,1,1,2,0",
+      infix: "fallback,fallback,fallback,off,fallback,always",
+      filter_by:
+        withLocation && locationId
+          ? `${sellerFilter} && seller_status:=open && $${branch}(location_id:=${escapeTypesenseFilterValue(locationId)})`
+          : `${sellerFilter} && seller_status:=open`,
+      sort_by:
+        withLocation && locationId
+          ? `$${branch}(availability_rank:desc),_text_match:desc,popularity_score:desc`
           : `has_any_stock:desc,_text_match:desc,popularity_score:desc`,
-        per_page: 5,
-        highlight_fields: "title,brand",
-        enable_analytics: false,
-      },
-      {
-        collection: names.suggestionEntities,
-        q: q || "*",
-        query_by: "name",
-        infix: "fallback",
-        filter_by: `${sellerFilter} && entity_type:=brand`,
-        sort_by: "_text_match:desc,product_count:desc",
-        per_page: 3,
-        enable_analytics: false,
-      },
-      {
-        collection: names.suggestionEntities,
-        q: q || "*",
-        query_by: "name",
-        infix: "fallback",
-        filter_by: `${sellerFilter} && entity_type:=category`,
-        sort_by: "_text_match:desc,product_count:desc",
-        per_page: 3,
-        enable_analytics: false,
-      },
-      {
-        collection: names.popularQueries,
-        q: q || "*",
-        query_by: "q",
-        sort_by: "_text_match:desc,count:desc",
-        per_page: 3,
-        enable_analytics: false,
-      },
-    ]
+      include_fields: [
+        ...PRODUCT_HIT_FIELDS,
+        ...(withLocation && locationId ? [`$${branch}(stock_state)`] : []),
+      ].join(","),
+      per_page: 5,
+      highlight_fields: "title,brand",
+      enable_overrides: false,
+      enable_analytics: false,
+    })
+    const entitySearch = (type: "brand" | "category"): TypesenseMultiSearchItem => ({
+      collection: names.suggestionEntities,
+      q: q || "*",
+      query_by: "name",
+      infix: "fallback",
+      filter_by: `${sellerFilter} && entity_type:=${type}`,
+      sort_by: "_text_match:desc,product_count:desc",
+      per_page: 3,
+      enable_overrides: false,
+      enable_analytics: false,
+    })
 
-    const multi = await client.multiSearch(searches)
-    const [prodRes, brandRes, catRes, popRes] = multi.results
+    let withLocation = Boolean(locationId)
+    let multi
+    try {
+      multi = await client.multiSearch([
+        productSearch(withLocation),
+        entitySearch("brand"),
+        entitySearch("category"),
+      ])
+    } catch (err) {
+      if (!(withLocation && err instanceof TypesenseHttpError && err.status < 500)) {
+        throw err
+      }
+      withLocation = false
+      multi = await client.multiSearch([
+        productSearch(false),
+        entitySearch("brand"),
+        entitySearch("category"),
+      ])
+    }
+    const [prodRes, brandRes, catRes] = multi.results
 
-    const products = (prodRes?.hits ?? []).map((h) =>
-      toProductHit(
-        h as unknown as TypesenseSearchHit<SearchProductDocument>,
-        names.branchStock
-      )
-    )
-    const brands = (brandRes?.hits ?? []).map((h) => {
+    const toEntity = (h: TypesenseSearchHit<Record<string, unknown>>) => {
       const d = h.document as unknown as SearchSuggestionEntityDocument
       return {
         id: d.entity_id,
@@ -854,88 +1335,25 @@ export default class SearchModuleService extends MedusaService({
         handle: d.handle,
         product_count: d.product_count ?? 0,
       }
-    })
-    const categories = (catRes?.hits ?? []).map((h) => {
-      const d = h.document as unknown as SearchSuggestionEntityDocument
-      return {
-        id: d.entity_id,
-        name: d.name,
-        handle: d.handle,
-        product_count: d.product_count ?? 0,
-      }
-    })
-    const popularQueries = (popRes?.hits ?? [])
-      .map((h) => String(h.document.q ?? "").trim())
-      .filter((term) => term.length > 0)
+    }
+
+    const popularQueries = q
+      ? await this.listPopularQueriesForPrefix(sellerId, q, 3).catch(() => [])
+      : []
 
     return {
       query: q,
       processing_time_ms: prodRes?.search_time_ms ?? 0,
-      products,
-      brands,
-      categories,
+      products: (prodRes?.hits ?? []).map((h) =>
+        toProductHit(
+          h as unknown as TypesenseSearchHit<SearchProductDocument>,
+          withLocation ? branch : null
+        )
+      ),
+      brands: (brandRes?.hits ?? []).map(toEntity),
+      categories: (catRes?.hits ?? []).map(toEntity),
       popular_queries: popularQueries,
       engine: "typesense",
-    }
-  }
-
-  async getAnalytics(
-    sellerId: string,
-    limit = 25
-  ): Promise<SearchAnalyticsResult> {
-    const client = this.getClient()
-    if (!client) {
-      return { popular_queries: [], nohits_queries: [] }
-    }
-    const names = this.getCollectionNames()
-    await this.ensureCollections()
-
-    const fetchBucket = async (collection: string) => {
-      try {
-        const res = await client.search<{ q: string; count: number }>(
-          collection,
-          {
-            q: "*",
-            query_by: "q",
-            filter_by: `analytics_tag:=${escapeTypesenseFilterValue(sellerId)}`,
-            sort_by: "count:desc",
-            per_page: limit,
-            enable_analytics: false,
-          }
-        )
-        if ((res.found ?? 0) > 0) {
-          return (res.hits ?? []).map((h) => ({
-            query: String(h.document.q ?? ""),
-            count: Number(h.document.count ?? 0),
-          }))
-        }
-        // Fallback when analytics_tag is not supported on older Typesense builds.
-        const allRes = await client.search<{ q: string; count: number }>(
-          collection,
-          {
-            q: "*",
-            query_by: "q",
-            sort_by: "count:desc",
-            per_page: limit,
-            enable_analytics: false,
-          }
-        )
-        return (allRes.hits ?? []).map((h) => ({
-          query: String(h.document.q ?? ""),
-          count: Number(h.document.count ?? 0),
-        }))
-      } catch {
-        return []
-      }
-    }
-
-    const [popular, nohits] = await Promise.all([
-      fetchBucket(names.popularQueries),
-      fetchBucket(names.nohitsQueries),
-    ])
-    return {
-      popular_queries: popular,
-      nohits_queries: nohits,
     }
   }
 
@@ -949,33 +1367,34 @@ export default class SearchModuleService extends MedusaService({
         engine: "typesense",
         host: null,
         active_products_collection: null,
+        active_branch_stock_collection: null,
         collections: [],
       }
     }
 
     const names = this.getCollectionNames()
     try {
-      const [health, cols, alias, metrics] = await Promise.all([
+      const [health, cols, active, metrics] = await Promise.all([
         client.health(),
-        client.listCollections().catch(() => []),
-        client.getAlias(names.productsAlias).catch(() => null),
+        client.listCollections().catch((): TypesenseCollectionResponse[] => []),
+        this.getActiveCollections(true).catch(() => null),
         client.metrics().catch((): Record<string, unknown> => ({})),
       ])
 
+      const own = cols.filter(
+        (c) =>
+          isOwnVersionedCollection(names, c.name) || c.name === names.suggestionEntities
+      )
       const memBytes = Number(metrics["typesense_memory_active_bytes"] ?? 0)
       return {
         enabled: true,
         healthy: Boolean(health.ok),
         engine: "typesense",
         host: cfg.host,
-        active_products_collection: alias?.collection_name ?? null,
-        collections: cols.map((c) => ({
-          name: c.name,
-          num_documents: c.num_documents,
-        })),
-        ...(Number.isFinite(memBytes) && memBytes > 0
-          ? { memory_used_bytes: memBytes }
-          : {}),
+        active_products_collection: active?.products ?? null,
+        active_branch_stock_collection: active?.branchStock ?? null,
+        collections: own.map((c) => ({ name: c.name, num_documents: c.num_documents })),
+        ...(Number.isFinite(memBytes) && memBytes > 0 ? { memory_used_bytes: memBytes } : {}),
       }
     } catch (err) {
       return {
@@ -984,6 +1403,7 @@ export default class SearchModuleService extends MedusaService({
         engine: "typesense",
         host: cfg.host,
         active_products_collection: null,
+        active_branch_stock_collection: null,
         collections: [],
         error: err instanceof Error ? err.message : "Typesense health check failed",
       }

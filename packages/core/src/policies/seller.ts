@@ -10,6 +10,7 @@ const resourceOperations: [string, string[]][] = [
   ["seller_member", ["read", "create", "update", "delete"]],
   ["integration", ["read", "update", "delete"]],
   ["refill_reminder", ["read", "update", "delete"]],
+  ["search", ["read", "update", "delete"]],
 ]
 
 const policies: PolicyDefinition[] = []

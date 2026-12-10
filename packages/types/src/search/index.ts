@@ -4,7 +4,29 @@ export const SearchEvents = {
   BRANCH_STOCK_CHANGED: "search.branch_stock.changed",
   SELLER_STATUS_CHANGED: "search.seller_status.changed",
   ENTITIES_CHANGED: "search.entities.changed",
+  /** Payload `{ seller_id }`: rebuild one store's documents in the background. */
+  SELLER_REINDEX_REQUESTED: "search.seller.reindex_requested",
+  /** Payload `{}`: full marketplace rebuild with a zero-downtime collection swap. */
+  FULL_REINDEX_REQUESTED: "search.full.reindex_requested",
 } as const
+
+/**
+ * Facet range buckets shared by the Typesense query and the Postgres fallback,
+ * so both engines return the same bucket labels. `max` is exclusive.
+ */
+export const SEARCH_PRICE_BUCKETS: { label: string; min: number; max: number }[] = [
+  { label: "0_200", min: 0, max: 200 },
+  { label: "200_500", min: 200, max: 500 },
+  { label: "500_1000", min: 500, max: 1000 },
+  { label: "1000_plus", min: 1000, max: 100000000 },
+]
+
+export const SEARCH_RATING_BUCKETS: { label: string; min: number; max: number }[] = [
+  { label: "4_5", min: 4, max: 6 },
+  { label: "3_4", min: 3, max: 4 },
+  { label: "2_3", min: 2, max: 3 },
+  { label: "0_2", min: 0, max: 2 },
+]
 
 export type SearchSortOption =
   | "relevance"
@@ -54,6 +76,13 @@ export interface SearchProductDocument {
   review_count: number
   popularity_score: number
   created_at: number
+  /**
+   * The store's own synonym terms that match this product, written at index
+   * time so one store's synonyms never change another store's results.
+   */
+  synonym_terms?: string[]
+  /** Unix seconds of the index run that wrote this document (stale sweeps). */
+  indexed_at?: number
 }
 
 export interface SearchBranchStockDocument {
@@ -158,6 +187,11 @@ export interface SearchProductsResult {
   fallback_products?: SearchProductHit[]
   did_you_mean?: string | null
   engine: "typesense" | "postgres_fallback"
+  /**
+   * True when results come from the Postgres fallback: relevance ranking is
+   * unavailable and only the first candidates are filtered.
+   */
+  degraded?: boolean
 }
 
 export interface SearchSuggestResult {
@@ -189,7 +223,6 @@ export interface SearchOverrideDTO {
   match_type: "exact" | "contains"
   pinned_product_ids: string[]
   hidden_product_ids: string[]
-  filter_by: string | null
   is_active: boolean
   created_at: Date
   updated_at: Date
@@ -203,6 +236,8 @@ export interface SearchAnalyticsEntry {
 export interface SearchAnalyticsResult {
   popular_queries: SearchAnalyticsEntry[]
   nohits_queries: SearchAnalyticsEntry[]
+  /** Days of history the lists cover. */
+  window_days: number
 }
 
 export interface SearchHealthResult {
@@ -211,6 +246,7 @@ export interface SearchHealthResult {
   engine: "typesense"
   host: string | null
   active_products_collection: string | null
+  active_branch_stock_collection: string | null
   collections: {
     name: string
     num_documents: number

@@ -1,14 +1,9 @@
 import { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { RemoteQueryFunction } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { MercurModules, SearchEvents } from "@mercurjs/types"
+import { ContainerRegistrationKeys, ProductEvents } from "@medusajs/framework/utils"
+import { SearchEvents } from "@mercurjs/types"
 
-import type { SearchModuleService } from "../modules/search"
-import {
-  chunkArray,
-  loadAndTransformSearchProducts,
-  partitionProductStatuses,
-} from "../workflows/search"
+import { enqueueSearchSync } from "../workflows/search"
 
 type ProductEventPayload = {
   id?: string
@@ -16,25 +11,33 @@ type ProductEventPayload = {
   variant_ids?: string[]
 }
 
-async function resolveProductIdsFromVariants(
+const DELETE_EVENTS = new Set<string>([
+  "product.deleted",
+  ProductEvents.PRODUCT_DELETED,
+  SearchEvents.PRODUCTS_DELETED,
+])
+
+const VARIANT_EVENTS = new Set<string>([
+  ProductEvents.PRODUCT_VARIANT_CREATED,
+  ProductEvents.PRODUCT_VARIANT_UPDATED,
+  ProductEvents.PRODUCT_VARIANT_DELETED,
+])
+
+/** Products in a renamed category or collection (their documents embed the name). */
+async function productIdsInGroup(
   query: RemoteQueryFunction,
-  variantIds: string[]
+  entity: "product_category" | "product_collection",
+  id: string
 ): Promise<string[]> {
-  if (!variantIds.length) {
-    return []
-  }
   const { data } = await query.graph({
-    entity: "variant",
-    fields: ["product_id"],
-    filters: { id: [...new Set(variantIds)] },
+    entity,
+    fields: ["products.id"],
+    filters: { id },
   })
-  return [
-    ...new Set(
-      (data as unknown as { product_id?: string | null }[])
-        .map((v) => v.product_id)
-        .filter((id): id is string => typeof id === "string" && id.length > 0)
-    ),
-  ]
+  const rows = data as unknown as { products?: { id?: string | null }[] | null }[]
+  return (rows[0]?.products ?? [])
+    .map((p) => p.id)
+    .filter((pid): pid is string => typeof pid === "string" && pid.length > 0)
 }
 
 export default async function searchProductEventsHandler({
@@ -42,64 +45,44 @@ export default async function searchProductEventsHandler({
   container,
 }: SubscriberArgs<ProductEventPayload>) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
-
-  let search: SearchModuleService
-  try {
-    search = container.resolve<SearchModuleService>(MercurModules.SEARCH)
-  } catch {
-    return
-  }
-
-  if (!search.isEnabled()) {
-    return
-  }
-
-  const query = container.resolve<RemoteQueryFunction>(ContainerRegistrationKeys.QUERY)
-  const rawIds = [
+  const ids = [
     ...(event.data?.id ? [event.data.id] : []),
     ...(Array.isArray(event.data?.ids) ? event.data.ids : []),
   ]
   const variantIds = Array.isArray(event.data?.variant_ids) ? event.data.variant_ids : []
 
   try {
-    const resolvedFromVariants = await resolveProductIdsFromVariants(query, variantIds)
-    const productIds = [...new Set([...rawIds, ...resolvedFromVariants].filter(Boolean))]
-    if (!productIds.length) {
+    if (event.name === ProductEvents.PRODUCT_CATEGORY_UPDATED && event.data?.id) {
+      const query = container.resolve<RemoteQueryFunction>(ContainerRegistrationKeys.QUERY)
+      enqueueSearchSync(
+        container,
+        "product",
+        await productIdsInGroup(query, "product_category", event.data.id)
+      )
       return
     }
-
-    const isDelete =
-      event.name === "product.deleted" ||
-      event.name === "product.product.deleted" ||
-      event.name === SearchEvents.PRODUCTS_DELETED
-
-    if (isDelete) {
-      for (const batch of chunkArray(productIds, 200)) {
-        await search.deleteProducts(batch)
-      }
+    if (event.name === ProductEvents.PRODUCT_COLLECTION_UPDATED && event.data?.id) {
+      const query = container.resolve<RemoteQueryFunction>(ContainerRegistrationKeys.QUERY)
+      enqueueSearchSync(
+        container,
+        "product",
+        await productIdsInGroup(query, "product_collection", event.data.id)
+      )
       return
     }
-
-    for (const batch of chunkArray(productIds, 200)) {
-      const { published, nonPublished } = await partitionProductStatuses(container, batch)
-      if (nonPublished.length) {
-        await search.deleteProducts(nonPublished)
-      }
-      if (published.length) {
-        const { productDocs, stockDocs } = await loadAndTransformSearchProducts(
-          container,
-          published
-        )
-        if (productDocs.length) {
-          await search.upsertProducts(productDocs)
-        }
-        if (stockDocs.length) {
-          await search.upsertBranchStock(stockDocs)
-        }
-      }
+    if (VARIANT_EVENTS.has(event.name)) {
+      // A deleted variant can't be looked up; the product event that follows covers it.
+      enqueueSearchSync(container, "variant", ids)
+      return
     }
+    if (DELETE_EVENTS.has(event.name)) {
+      enqueueSearchSync(container, "product_deleted", ids)
+      return
+    }
+    enqueueSearchSync(container, "product", ids)
+    enqueueSearchSync(container, "variant", variantIds)
   } catch (err) {
-    // Non-fatal: search sync failures must never roll back or break catalog/ERP workflows.
+    // Search must never break catalogue or ERP workflows.
     logger.warn(
       `Search sync failed for event ${event.name}: ${err instanceof Error ? err.message : String(err)}`
     )
@@ -108,12 +91,18 @@ export default async function searchProductEventsHandler({
 
 export const config: SubscriberConfig = {
   event: [
+    // Workflow events and the product module's own events (both fire).
     "product.created",
     "product.updated",
     "product.deleted",
-    "product.product.created",
-    "product.product.updated",
-    "product.product.deleted",
+    ProductEvents.PRODUCT_CREATED,
+    ProductEvents.PRODUCT_UPDATED,
+    ProductEvents.PRODUCT_DELETED,
+    ProductEvents.PRODUCT_VARIANT_CREATED,
+    ProductEvents.PRODUCT_VARIANT_UPDATED,
+    ProductEvents.PRODUCT_VARIANT_DELETED,
+    ProductEvents.PRODUCT_CATEGORY_UPDATED,
+    ProductEvents.PRODUCT_COLLECTION_UPDATED,
     SearchEvents.PRODUCTS_CHANGED,
     SearchEvents.PRODUCTS_DELETED,
   ],

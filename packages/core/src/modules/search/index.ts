@@ -11,3 +11,4 @@ export * from "./utils/schemas"
 export default Module(SEARCH_MODULE, {
   service: SearchModuleService,
 })
+export * from "./utils/text"

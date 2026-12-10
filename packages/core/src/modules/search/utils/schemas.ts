@@ -1,51 +1,89 @@
-import type { TypesenseCollectionSchema, TypesenseSynonymSetItem } from "./typesense-client"
+import type { TypesenseCollectionSchema, TypesenseFieldSchema } from "./typesense-client"
 
 export interface SearchCollectionNames {
+  /** Normalised prefix (`""` or e.g. `"stage_"`). Every name below starts with it. */
+  prefix: string
   productsAlias: string
+  /** First products collection; paired with the unversioned branch stock collection. */
   productsInitial: string
-  branchStock: string
+  /** Branch stock collection paired with `productsInitial`. */
+  legacyBranchStock: string
   suggestionEntities: string
-  popularQueries: string
-  nohitsQueries: string
-  popularRuleName: string
-  nohitsRuleName: string
+  /** Collections and rules created by earlier builds; removed on bootstrap. */
+  legacyAnalyticsCollections: string[]
+  legacyAnalyticsRules: string[]
+}
+
+export function normalizeCollectionPrefix(rawPrefix?: string): string {
+  const clean = (rawPrefix ?? "").trim().replace(/[^a-zA-Z0-9_-]/g, "")
+  return clean ? (clean.endsWith("_") ? clean : `${clean}_`) : ""
 }
 
 export function buildCollectionNames(rawPrefix?: string): SearchCollectionNames {
-  const clean = (rawPrefix ?? "")
-    .trim()
-    .replace(/[^a-zA-Z0-9_-]/g, "")
-  const prefix = clean ? (clean.endsWith("_") ? clean : `${clean}_`) : ""
-
+  const prefix = normalizeCollectionPrefix(rawPrefix)
   return {
+    prefix,
     productsAlias: `${prefix}products`,
     productsInitial: `${prefix}products_v1`,
-    branchStock: `${prefix}product_branch_stock`,
+    legacyBranchStock: `${prefix}product_branch_stock`,
     suggestionEntities: `${prefix}suggestions_entities`,
-    popularQueries: `${prefix}popular_queries`,
-    nohitsQueries: `${prefix}nohits_queries`,
-    popularRuleName: `${prefix}products_popular_queries`,
-    nohitsRuleName: `${prefix}products_nohits_queries`,
+    legacyAnalyticsCollections: [`${prefix}popular_queries`, `${prefix}nohits_queries`],
+    legacyAnalyticsRules: [
+      `${prefix}products_popular_queries`,
+      `${prefix}products_nohits_queries`,
+    ],
   }
 }
 
-export function sellerSynonymSetName(
-  sellerId: string,
-  rawPrefix?: string
-): string {
-  const clean = (rawPrefix ?? "").trim().replace(/[^a-zA-Z0-9_-]/g, "")
-  const prefix = clean ? (clean.endsWith("_") ? clean : `${clean}_`) : ""
-  return `${prefix}syn_${sellerId}`
+/** Name of a new products/branch-stock pair for a full re-index. */
+export function buildVersionedPair(
+  names: SearchCollectionNames,
+  version: number
+): { products: string; branchStock: string } {
+  return {
+    products: `${names.productsAlias}_v${version}`,
+    branchStock: `${names.prefix}product_branch_stock_v${version}`,
+  }
 }
 
-export function sellerCurationSetName(
-  sellerId: string,
-  rawPrefix?: string
+/**
+ * Branch stock collection paired with a products collection. Each products
+ * collection gets its own branch stock collection (the JOIN reference points at
+ * a concrete collection), so a re-index can build both before switching.
+ */
+export function branchStockCollectionFor(
+  names: SearchCollectionNames,
+  productsCollection: string
 ): string {
-  const clean = (rawPrefix ?? "").trim().replace(/[^a-zA-Z0-9_-]/g, "")
-  const prefix = clean ? (clean.endsWith("_") ? clean : `${clean}_`) : ""
-  return `${prefix}cur_${sellerId}`
+  if (productsCollection === names.productsInitial) {
+    return names.legacyBranchStock
+  }
+  const match = productsCollection.match(/_v(\d+)$/)
+  if (match && productsCollection === `${names.productsAlias}_v${match[1]}`) {
+    return `${names.prefix}product_branch_stock_v${match[1]}`
+  }
+  return names.legacyBranchStock
 }
+
+/** True for products or branch stock collections this prefix owns (any version). */
+export function isOwnVersionedCollection(
+  names: SearchCollectionNames,
+  collectionName: string
+): boolean {
+  const escape = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  const products = new RegExp(`^${escape(names.productsAlias)}_v\\d+$`)
+  const stock = new RegExp(`^${escape(names.prefix)}product_branch_stock(_v\\d+)?$`)
+  return products.test(collectionName) || stock.test(collectionName)
+}
+
+/**
+ * Fields added after the first release. `ensureCollections` PATCHes them onto
+ * an existing products collection so queries that name them keep working.
+ */
+export const PRODUCTS_SCHEMA_ADDED_FIELDS: TypesenseFieldSchema[] = [
+  { name: "synonym_terms", type: "string[]", optional: true },
+  { name: "indexed_at", type: "int64", optional: true },
+]
 
 export function buildProductsSchema(collectionName: string): TypesenseCollectionSchema {
   return {
@@ -95,6 +133,7 @@ export function buildProductsSchema(collectionName: string): TypesenseCollection
       { name: "review_count", type: "int32", sort: true },
       { name: "popularity_score", type: "int32", sort: true },
       { name: "created_at", type: "int64", sort: true },
+      ...PRODUCTS_SCHEMA_ADDED_FIELDS,
     ],
     default_sorting_field: "popularity_score",
     token_separators: ["-", "/", "(", ")", "+", "."],
@@ -141,30 +180,23 @@ export function buildSuggestionEntitiesSchema(
   }
 }
 
-export function buildAnalyticsQuerySchema(
-  collectionName: string
-): TypesenseCollectionSchema {
-  return {
-    name: collectionName,
-    fields: [
-      { name: "q", type: "string" },
-      { name: "count", type: "int32", sort: true },
-      { name: "analytics_tag", type: "string", optional: true, facet: true },
-    ],
-  }
-}
-
 /**
  * Default pharmacy & Indian wellness synonym presets (can be seeded for stores
  * whose industry is `pharmacy`, and edited via Vendor Panel).
  */
-export const DEFAULT_PHARMACY_SYNONYMS: TypesenseSynonymSetItem[] = [
+export interface SynonymPreset {
+  id: string
+  root?: string
+  synonyms: string[]
+}
+
+export const DEFAULT_PHARMACY_SYNONYMS: SynonymPreset[] = [
   { id: "pharma_tab", synonyms: ["tab", "tabs", "tablet", "tablets"] },
   { id: "pharma_cap", synonyms: ["cap", "caps", "capsule", "capsules"] },
   { id: "pharma_syp", synonyms: ["syp", "syrup", "syrups"] },
   { id: "pharma_crm", synonyms: ["crm", "cream", "creams"] },
   { id: "pharma_lot", synonyms: ["lot", "lotion", "lotions"] },
-  { id: "pharma_oint", synonyms: ["oint", "ointment", "gel"] },
+  { id: "pharma_oint", synonyms: ["oint", "ointment"] },
   { id: "pharma_sol", synonyms: ["sol", "solution"] },
   { id: "pharma_sf", synonyms: ["s/f", "sf", "sugar free", "sugarfree"] },
   { id: "pharma_vit", synonyms: ["vit", "vitamin", "vitamins"] },
