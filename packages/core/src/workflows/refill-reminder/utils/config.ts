@@ -17,7 +17,7 @@ export const REFILL_CONFIG_DEFAULTS: ConfigSettings = {
   cooldown_days: 14,
   lapse_after_days: 30,
   max_unanswered: 2,
-  single_purchase_mode: RefillSinglePurchaseMode.OFF,
+  single_purchase_mode: RefillSinglePurchaseMode.TWICE_THEN_ONCE_DAILY,
   single_purchase_min_quantity: 10,
   review_estimated: true,
   min_cycle_days: 7,

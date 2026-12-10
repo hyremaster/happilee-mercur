@@ -24,7 +24,7 @@ const RefillReminderConfig = model
     lapse_after_days: model.number().default(30),
     max_unanswered: model.number().default(2),
     /** Reminders for medicines bought once, from an assumed dose (off by default). */
-    single_purchase_mode: model.enum(RefillSinglePurchaseMode).default(RefillSinglePurchaseMode.OFF),
+    single_purchase_mode: model.enum(RefillSinglePurchaseMode).default(RefillSinglePurchaseMode.TWICE_THEN_ONCE_DAILY),
     single_purchase_min_quantity: model.number().default(10),
     /** Estimated reminders wait for staff approval before they can be sent. */
     review_estimated: model.boolean().default(true),

@@ -306,8 +306,13 @@ async function compute(
       .map((item) => ({ item, current: scheduleById.get(item.schedule_id) }))
       .filter(({ item, current }) => current && current.last_purchased_on > item.last_purchased_on)
     if (OPEN_STATUSES.includes(dispatch.status)) {
+      // None of its medicines has a schedule any more: e.g. reminders for
+      // customers who bought once were turned off after it was created.
+      const unscheduled = !(dispatch.items ?? []).some((item) => scheduleById.has(item.schedule_id))
       if (purchasesAfter.length) {
         cancellations.push({ id: dispatch.id, status: RefillDispatchStatus.CANCELLED, cancel_reason: "repurchased" })
+      } else if (unscheduled) {
+        cancellations.push({ id: dispatch.id, status: RefillDispatchStatus.CANCELLED, cancel_reason: "no_schedule" })
       } else {
         openPhones.add(dispatch.phone_e164)
       }
