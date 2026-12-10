@@ -88,6 +88,7 @@ import {
 } from "./models"
 import IntegrationProviderService from "./services/integration-provider-service"
 import {
+  countBillDaysByPhone,
   listReachableSaleLines,
   ReachableSaleLine,
   salesSummary,
@@ -829,6 +830,17 @@ class IntegrationModuleService extends MedusaService({
     @MedusaContext() sharedContext: Context = {}
   ): Promise<ReachableSaleLine[]> {
     return listReachableSaleLines(sqlOf(sharedContext.manager), scope, itemExternalIds, fromDate)
+  }
+
+  /** Days with a bill since `fromDate` (`YYYY-MM-DD`), per phone, for the given phones. */
+  @InjectManager()
+  async countBillDaysByPhone(
+    scope: CatalogScope,
+    phones: string[],
+    fromDate: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<Map<string, number>> {
+    return countBillDaysByPhone(sqlOf(sharedContext.manager), scope, phones, fromDate)
   }
 
   /** Coverage counts over staged bills since `fromDate` (`YYYY-MM-DD`). No personal data. */

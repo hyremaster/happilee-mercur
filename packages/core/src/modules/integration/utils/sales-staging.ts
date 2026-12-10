@@ -461,3 +461,28 @@ export async function listReachableSaleLines(
     quantity: Number(row.quantity),
   }))
 }
+
+/**
+ * Days with at least one bill since `fromDate` (`YYYY-MM-DD`), per phone, for
+ * the given phones. Phones with no bills are left out.
+ */
+export async function countBillDaysByPhone(
+  db: SqlExecutor,
+  scope: Scope,
+  phones: string[],
+  fromDate: string
+): Promise<Map<string, number>> {
+  if (!phones.length) {
+    return new Map()
+  }
+  const rows = (await db.execute(
+    `SELECT phone_e164, COUNT(DISTINCT bill_date) AS days
+      FROM integration_external_sale
+      WHERE seller_id = ? AND provider_id = ? AND deleted_at IS NULL
+        AND bill_date >= ?
+        AND phone_e164 IN (SELECT jsonb_array_elements_text(?::jsonb))
+      GROUP BY phone_e164`,
+    [scope.seller_id, scope.provider_id, fromDate, JSON.stringify(phones)]
+  )) as Record<string, unknown>[]
+  return new Map((Array.isArray(rows) ? rows : []).map((row) => [String(row.phone_e164), Number(row.days)]))
+}
