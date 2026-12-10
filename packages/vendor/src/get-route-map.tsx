@@ -1439,6 +1439,14 @@ export function getRouteMap({
                 lazy: () => import("./pages/settings/refill-reminders"),
               },
 
+              // SEARCH (Typesense analytics, synonyms, merchandising overrides; see @mercurjs/core search module)
+              {
+                path: "search",
+                errorElement: <ErrorBoundary />,
+                handle: { breadcrumb: () => t("searchSettings.domain") },
+                lazy: () => import("./pages/settings/search"),
+              },
+
               // INTEGRATIONS (provider-based, see @mercurjs/core integration module)
               {
                 path: "integrations",

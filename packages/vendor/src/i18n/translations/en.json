@@ -4414,5 +4414,8 @@
       "productIds": "Product IDs (comma-separated)",
       "active": "Active"
     }
+  },
+  "searchSettings": {
+    "domain": "Search"
   }
 }

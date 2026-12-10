@@ -12,6 +12,7 @@ import { SellerStatus } from "@mercurjs/types"
 import * as QueryConfig from "./query-config"
 import { StoreGetSellersParams, StoreGetSellerParams } from "./validators"
 import { StoreServiceabilityNotify } from "./[id]/serviceability/notify/validators"
+import { StoreSearchProductsBody } from "./[id]/products/search/validators"
 
 function applySellerOpenFilters(
   req: MedusaRequest,
@@ -32,6 +33,11 @@ function applySellerOpenFilters(
 }
 
 export const storeSellersMiddlewares: MiddlewareRoute[] = [
+  {
+    method: ["POST"],
+    matcher: "/store/sellers/:id/products/search",
+    middlewares: [validateAndTransformBody(StoreSearchProductsBody)],
+  },
   {
     method: ["GET"],
     matcher: "/store/sellers/:id/pages/:slug",
