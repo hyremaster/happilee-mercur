@@ -1,8 +1,9 @@
 import { model } from "@medusajs/framework/utils"
 
 /**
- * Per-seller merchandising override (curation/pinning rule) persisted in Postgres
- * and synced to Typesense `overrides`.
+ * Per-seller merchandising rule (pin/hide products for a query). Applied per
+ * request with Typesense `pinned_hits`/`hidden_hits` scoped to the store, never
+ * stored collection-wide, so it can't affect another store's results.
  */
 const SearchOverride = model
   .define("search_override", {
@@ -13,6 +14,7 @@ const SearchOverride = model
     match_type: model.text().default("exact"),
     pinned_product_ids: model.json(),
     hidden_product_ids: model.json(),
+    /** Deprecated: no longer accepted or applied (raw filters were a cross-store risk). */
     filter_by: model.text().nullable(),
     is_active: model.boolean().default(true),
   })

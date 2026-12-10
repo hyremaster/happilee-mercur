@@ -19,6 +19,7 @@ import {
 import { hasTaxConflict, projectPricesPage, resolvePriceTarget } from "../utils/project-prices"
 import { projectItemsPage } from "../utils/project-products"
 import { loadTaxonomyContext, projectTaxonomyPage } from "../utils/project-taxonomy"
+import { emitSearchChanges } from "../../search/utils/emit-search-changes"
 import { syncLockKey } from "../utils/sync-lock"
 
 export type ProjectIntegrationProductsStepInput = {
@@ -100,6 +101,8 @@ export const projectIntegrationProductsStep = createStep(
       }
       let error: string | null = null
 
+      const touchedPriceVariantIds = new Set<string>()
+      const touchedTaxonomyProductIds = new Set<string>()
       try {
         // Fails a disabled or removed connection, like the other streams.
         await service.requireConnectionInput(input.seller_id, input.provider_id)
@@ -133,8 +136,6 @@ export const projectIntegrationProductsStep = createStep(
               `A tax region above 0% uses currency ${target.currency_code}, which isn't tax-inclusive: tax would go on top of the synced prices of store ${input.seller_id}, above MRP. See D-045.`
             )
         }
-        const touchedPriceVariantIds = new Set<string>()
-        const touchedTaxonomyProductIds = new Set<string>()
 
         let afterPrice = ""
         remaining = input.max_items ?? Number.POSITIVE_INFINITY
@@ -188,28 +189,6 @@ export const projectIntegrationProductsStep = createStep(
             .catch(() => undefined)
         }
 
-        // Notify search index asynchronously in batches (non-fatal).
-        if (touchedPriceVariantIds.size || touchedTaxonomyProductIds.size) {
-          const eventBus = container.resolve<IEventBusModuleService>(Modules.EVENT_BUS)
-          await eventBus
-            .emit({
-              name: SearchEvents.PRODUCTS_CHANGED,
-              data: {
-                ids: [...touchedTaxonomyProductIds],
-                variant_ids: [...touchedPriceVariantIds],
-              },
-            })
-            .catch(() => undefined)
-          if (touchedTaxonomyProductIds.size) {
-            await eventBus
-              .emit({
-                name: SearchEvents.ENTITIES_CHANGED,
-                data: { seller_id: input.seller_id },
-              })
-              .catch(() => undefined)
-          }
-        }
-
         if (counts.failed && !counts.created && !counts.updated && !counts.unpublished) {
           error = "No products could be updated. Please try again later or contact support."
         } else if (counts.prices_failed && !counts.priced && !counts.held) {
@@ -222,6 +201,18 @@ export const projectIntegrationProductsStep = createStep(
           .error(
             `Product projection failed for store ${input.seller_id} / ${input.provider_id}: ${toSyncRunLogMessage(e)}`
           )
+      }
+
+      // Tell search what changed, also when the run stopped part-way.
+      await emitSearchChanges(container, SearchEvents.PRODUCTS_CHANGED, {
+        ids: [...touchedTaxonomyProductIds],
+        variant_ids: [...touchedPriceVariantIds],
+      })
+      if (touchedTaxonomyProductIds.size) {
+        await container
+          .resolve<IEventBusModuleService>(Modules.EVENT_BUS)
+          .emit({ name: SearchEvents.ENTITIES_CHANGED, data: { seller_id: input.seller_id } })
+          .catch(() => undefined)
       }
 
       const finished = await service.updateIntegrationSyncRuns({

@@ -15,6 +15,8 @@ import {
 } from "@mercurjs/types"
 
 import type { BrandModuleService } from "../../../modules/brand"
+import type { SearchModuleService } from "../../../modules/search"
+import { computeSynonymTerms } from "../../../modules/search/utils/text"
 import {
   isVariantAvailable,
   VariantAvailabilityState,
@@ -160,19 +162,27 @@ function extractPricing(variants: RawProductRow["variants"]): {
   priceMax: number
   mrpMin: number | undefined
   discountPct: number
-} {
+} | null {
   const salePrices: number[] = []
   const mrpPrices: number[] = []
+  let discountPct = 0
+
+  const track = (sale: number, mrp: number | null) => {
+    salePrices.push(sale)
+    if (mrp !== null && mrp > sale) {
+      mrpPrices.push(mrp)
+      // Discount per variant: the best real saving one variant offers.
+      const pct = Math.round(((mrp - sale) / mrp) * 100)
+      discountPct = Math.max(discountPct, Math.max(0, Math.min(99, pct)))
+    }
+  }
 
   for (const v of variants ?? []) {
     const calc = asPositiveNumber(v.calculated_price?.calculated_amount)
     const orig = asPositiveNumber(v.calculated_price?.original_amount)
 
     if (calc !== null) {
-      salePrices.push(calc)
-      if (orig !== null && orig >= calc) {
-        mrpPrices.push(orig)
-      }
+      track(calc, orig)
       continue
     }
 
@@ -184,26 +194,21 @@ function extractPricing(variants: RawProductRow["variants"]): {
     if (inrPrices.length) {
       const minV = Math.min(...inrPrices)
       const maxV = Math.max(...inrPrices)
-      salePrices.push(minV)
-      if (maxV > minV) {
-        mrpPrices.push(maxV)
-      }
+      track(minV, maxV > minV ? maxV : null)
     }
   }
 
+  // No sellable price: the product can't be bought, so it isn't indexed.
   if (!salePrices.length) {
-    return { priceMin: 0, priceMax: 0, mrpMin: undefined, discountPct: 0 }
+    return null
   }
 
-  const priceMin = Math.min(...salePrices)
-  const priceMax = Math.max(...salePrices)
-  const mrpMin = mrpPrices.length ? Math.min(...mrpPrices) : undefined
-  const discountPct =
-    mrpMin !== undefined && mrpMin > priceMin && mrpMin > 0
-      ? Math.max(0, Math.min(99, Math.round(((mrpMin - priceMin) / mrpMin) * 100)))
-      : 0
-
-  return { priceMin, priceMax, mrpMin, discountPct }
+  return {
+    priceMin: Math.min(...salePrices),
+    priceMax: Math.max(...salePrices),
+    mrpMin: mrpPrices.length ? Math.min(...mrpPrices) : undefined,
+    discountPct,
+  }
 }
 
 function toStockRank(state: SearchStockState): number {
@@ -326,16 +331,24 @@ export async function partitionProductStatuses(
   }
 }
 
-export async function loadAndTransformSearchProducts(
-  container: MedusaContainer,
-  productIds: string[]
-): Promise<{
+export interface TransformedSearchProducts {
   productDocs: SearchProductDocument[]
   stockDocs: SearchBranchStockDocument[]
-}> {
+  /**
+   * Requested ids that produced no document (not published, no store, no
+   * price). Callers remove these from the index so stale copies don't linger.
+   */
+  skippedIds: string[]
+}
+
+export async function loadAndTransformSearchProducts(
+  container: MedusaContainer,
+  productIds: string[],
+  options: { indexedAt?: number } = {}
+): Promise<TransformedSearchProducts> {
   const uniqueIds = [...new Set(productIds.filter(Boolean))]
   if (!uniqueIds.length) {
-    return { productDocs: [], stockDocs: [] }
+    return { productDocs: [], stockDocs: [], skippedIds: [] }
   }
 
   const query = container.resolve<RemoteQueryFunction>(ContainerRegistrationKeys.QUERY)
@@ -354,7 +367,7 @@ export async function loadAndTransformSearchProducts(
 
   const products = data as unknown as RawProductRow[]
   if (!products.length) {
-    return { productDocs: [], stockDocs: [] }
+    return { productDocs: [], stockDocs: [], skippedIds: uniqueIds }
   }
 
   await applyStoreHandles(
@@ -376,6 +389,10 @@ export async function loadAndTransformSearchProducts(
       branchIdsBySeller.set(sellerId, await listSellerBranchIds(container, sellerId))
     })
   )
+
+  // Each store's own synonyms, applied to its own documents only.
+  const search = container.resolve<SearchModuleService>(MercurModules.SEARCH)
+  const synonymGroupsBySeller = await search.listSynonymGroupsBySeller(sellerIds)
 
   // Batch-load all inventory levels for all variants across all relevant branches.
   const allInventoryItemIds = [
@@ -409,13 +426,17 @@ export async function loadAndTransformSearchProducts(
     }
   }
 
-  const nowSec = Math.floor(Date.now() / 1000)
+  const nowSec = options.indexedAt ?? Math.floor(Date.now() / 1000)
   const productDocs: SearchProductDocument[] = []
   const stockDocs: SearchBranchStockDocument[] = []
 
   for (const product of products) {
     const sellerId = asNonEmpty(product.seller?.id)
     if (!sellerId) {
+      continue
+    }
+    const pricing = extractPricing(product.variants)
+    if (!pricing) {
       continue
     }
 
@@ -460,7 +481,7 @@ export async function loadAndTransformSearchProducts(
     const brandId = asNonEmpty(activeBrand?.id)
     const brandHandle = asNonEmpty(activeBrand?.handle)
 
-    const { priceMin, priceMax, mrpMin, discountPct } = extractPricing(product.variants)
+    const { priceMin, priceMax, mrpMin, discountPct } = pricing
 
     const branchIds = branchIdsBySeller.get(sellerId) ?? []
     const { docs: prodStockDocs, hasAnyStock } = computeProductBranchStock(
@@ -505,6 +526,19 @@ export async function loadAndTransformSearchProducts(
       .filter((s): s is string => Boolean(s))
 
     const aliases = extractAliases(product.metadata)
+    const synonymTerms = computeSynonymTerms(
+      [
+        asNonEmpty(product.title) ?? "",
+        brandName ?? "",
+        composition ?? "",
+        form ?? "",
+        ...aliases,
+        ...categoryNames,
+        ...tags,
+        ...variantTitles,
+      ],
+      synonymGroupsBySeller.get(sellerId) ?? []
+    )
     const createdAtMs = product.created_at ? new Date(product.created_at).getTime() : Date.now()
     const createdAtSec = Number.isFinite(createdAtMs)
       ? Math.floor(createdAtMs / 1000)
@@ -521,6 +555,7 @@ export async function loadAndTransformSearchProducts(
       ...(asNonEmpty(product.subtitle) ? { subtitle: asNonEmpty(product.subtitle) } : {}),
       ...(asNonEmpty(product.description) ? { description: asNonEmpty(product.description) } : {}),
       ...(aliases.length ? { aliases } : {}),
+      ...(synonymTerms.length ? { synonym_terms: synonymTerms } : {}),
       ...(brandId ? { brand_id: brandId } : {}),
       ...(brandName ? { brand: brandName } : {}),
       ...(brandHandle ? { brand_handle: brandHandle } : {}),
@@ -551,11 +586,17 @@ export async function loadAndTransformSearchProducts(
       review_count: 0,
       popularity_score: hasAnyStock ? 10 : 1,
       created_at: createdAtSec,
+      indexed_at: nowSec,
     }
     productDocs.push(doc)
   }
 
-  return { productDocs, stockDocs }
+  const indexed = new Set(productDocs.map((d) => d.id))
+  return {
+    productDocs,
+    stockDocs,
+    skippedIds: uniqueIds.filter((id) => !indexed.has(id)),
+  }
 }
 
 /**
@@ -565,10 +606,14 @@ export async function loadAndTransformSearchProducts(
 export async function loadBranchStockDocumentsForProducts(
   container: MedusaContainer,
   productIds: string[]
-): Promise<SearchBranchStockDocument[]> {
+): Promise<{
+  stockDocs: SearchBranchStockDocument[]
+  /** Product-level `has_any_stock` to patch onto existing product documents. */
+  productStock: { id: string; has_any_stock: boolean; popularity_score: number }[]
+}> {
   const uniqueIds = [...new Set(productIds.filter(Boolean))]
   if (!uniqueIds.length) {
-    return []
+    return { stockDocs: [], productStock: [] }
   }
 
   const query = container.resolve<RemoteQueryFunction>(ContainerRegistrationKeys.QUERY)
@@ -593,7 +638,7 @@ export async function loadBranchStockDocumentsForProducts(
 
   const products = data as unknown as RawProductRow[]
   if (!products.length) {
-    return []
+    return { stockDocs: [], productStock: [] }
   }
 
   const sellerIds = [
@@ -640,11 +685,12 @@ export async function loadBranchStockDocumentsForProducts(
 
   const nowSec = Math.floor(Date.now() / 1000)
   const stockDocs: SearchBranchStockDocument[] = []
+  const productStock: { id: string; has_any_stock: boolean; popularity_score: number }[] = []
   for (const product of products) {
     const sellerId = asNonEmpty(product.seller?.id)
     if (!sellerId) continue
     const branchIds = branchIdsBySeller.get(sellerId) ?? []
-    const { docs } = computeProductBranchStock(
+    const { docs, hasAnyStock } = computeProductBranchStock(
       product,
       sellerId,
       branchIds,
@@ -652,8 +698,13 @@ export async function loadBranchStockDocumentsForProducts(
       nowSec
     )
     stockDocs.push(...docs)
+    productStock.push({
+      id: product.id,
+      has_any_stock: hasAnyStock,
+      popularity_score: hasAnyStock ? 10 : 1,
+    })
   }
-  return stockDocs
+  return { stockDocs, productStock }
 }
 
 /**

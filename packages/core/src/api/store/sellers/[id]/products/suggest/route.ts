@@ -34,10 +34,10 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
   }
 
   const rawQuery = req.query as Record<string, unknown>
-  const q = typeof rawQuery.q === "string" ? rawQuery.q.slice(0, 120) : ""
+  const q = typeof rawQuery.q === "string" ? rawQuery.q.trim().slice(0, 120) : ""
   const locationId =
     typeof rawQuery.location_id === "string" && rawQuery.location_id.trim()
-      ? rawQuery.location_id.trim()
+      ? rawQuery.location_id.trim().slice(0, 100)
       : null
 
   if (locationId) {
@@ -53,6 +53,7 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
   const search = req.scope.resolve<SearchModuleService>(MercurModules.SEARCH)
   if (!search.isEnabled()) {
     res.setHeader("X-Search-Fallback", "postgres")
+    res.setHeader("X-Search-Degraded", "1")
     const fallback = await fallbackSuggest(req.scope, sellerId, q, locationId)
     return res.json(fallback)
   }
@@ -65,6 +66,7 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
       `Typesense suggest failed for seller ${sellerId}, falling back to Postgres: ${err instanceof Error ? err.message : String(err)}`
     )
     res.setHeader("X-Search-Fallback", "postgres")
+    res.setHeader("X-Search-Degraded", "1")
     const fallback = await fallbackSuggest(req.scope, sellerId, q, locationId)
     return res.json(fallback)
   }
