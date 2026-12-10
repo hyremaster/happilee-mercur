@@ -4124,7 +4124,8 @@
         "snoozed": "snoozed",
         "cooldown": "reminded recently",
         "open_reminder": "reminder already waiting",
-        "cancelled_by_staff": "cancelled by staff"
+        "cancelled_by_staff": "cancelled by staff",
+        "lapsed": "overdue too long"
       }
     },
     "review": {
@@ -4157,7 +4158,8 @@
         "delivered": "Delivered",
         "read": "Read",
         "failed": "Failed",
-        "cancelled": "Cancelled"
+        "cancelled": "Cancelled",
+        "review": "Needs approval"
       },
       "cancel": "Cancel reminder",
       "cancelTitle": "Cancel this reminder?",
@@ -4165,7 +4167,11 @@
       "cancelled": "Reminder cancelled",
       "sentAt": "Sent {{when}}",
       "restore": "Restore",
-      "restored": "Reminder restored"
+      "restored": "Reminder restored",
+      "cycleEstimated_one": "Estimated {{count}} day, bought once on {{last}}",
+      "cycleEstimated_other": "Estimated {{count}} days, bought once on {{last}}",
+      "approve": "Approve",
+      "approved": "Reminder approved"
     },
     "settings": {
       "header": "Settings",
@@ -4178,6 +4184,7 @@
         "lead_days": "Remind days before due",
         "consolidation_days": "Group refills due within (days)",
         "cooldown_days": "Days between reminders to a customer",
+        "lapse_after_days": "Stop reminding when overdue by (days)",
         "min_cycle_days": "Shortest refill interval (days)",
         "max_cycle_days": "Longest refill interval (days)",
         "lookback_days": "Bills to look back over (days)",
@@ -4185,7 +4192,10 @@
         "window_start": "Send from",
         "window_end": "Send until",
         "messaging_provider": "Send reminders through",
-        "template": "Template ID"
+        "template": "Template ID",
+        "single_purchase_mode": "Remind customers who bought once",
+        "single_purchase_min_quantity": "Fewest days of supply bought (tablets: tablets bought)",
+        "estimated_template": "Template ID for estimated reminders"
       },
       "halted": "Sending stopped: {{reason}}. Fix it in your messaging account, then resume.",
       "resume": "Resume sending",
@@ -4194,7 +4204,17 @@
       "connectMessaging": "Connect Happilee WhatsApp under Integrations to send reminders.",
       "templateHint": "Placeholders: customer_name, store_name, last_purchase_date, refill_due_date.",
       "wholeNumbers": "Use whole numbers.",
-      "saved": "Settings saved"
+      "saved": "Settings saved",
+      "singlePurchase": "Customers who bought once",
+      "singlePurchaseHint": "With no second purchase to learn from, the refill date is estimated from the amount bought, at an assumed dose: tablets and capsules, inhaler capsules (rotacaps) and insulin (15 units a day as one day).",
+      "singlePurchaseModes": {
+        "off": "Off",
+        "twice_then_once_daily": "At 2 a day, then 1 a day (insulin: 30, then 15 units)",
+        "once_daily_then_later": "At 1 a day, then 1.5 times that (insulin: 15 units a day)"
+      },
+      "reviewEstimated": "Approve estimated reminders",
+      "reviewEstimatedHint": "Estimated reminders wait for staff to approve them before they are sent.",
+      "estimatedTemplateHint": "Optional softer wording for estimated reminders, such as \"Need a refill? Reply to order\". Empty: the main template."
     },
     "items": {
       "header": "Chronic medicines",

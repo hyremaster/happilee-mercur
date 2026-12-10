@@ -29,6 +29,17 @@ export interface IntegrationConnectionInput {
  * a static `identifier`, packaged with `ModuleProvider("integration", { services })`
  * and registered in medusa-config under the `integration` module.
  */
+/**
+ * How an item is dosed, so a billed quantity can be turned into days of use.
+ * `tablet`: the quantity counts single tablets or capsules. `inhaler_capsule`:
+ * dry-powder capsules sold in packs (a small quantity counts packs).
+ * `insulin`: the quantity counts pens, cartridges or vials.
+ */
+export type IntegrationItemDoseForm =
+  | { kind: "tablet" }
+  | { kind: "inhaler_capsule"; doses_per_pack: number }
+  | { kind: "insulin"; units_per_pack: number }
+
 export interface IIntegrationProvider {
   getDefinition(): IntegrationProviderDefinition
 
@@ -121,6 +132,17 @@ export interface IIntegrationProvider {
   getControlledClass?(item: {
     attributes?: Record<string, unknown> | null
   }): "narcotic_psychiatric" | "scheduled" | null
+
+  /**
+   * Optional: how an item is dosed (see `IntegrationItemDoseForm`), from the
+   * provider's own categories and the item name. Null when unknown. Refill
+   * reminders estimate a refill date from a single purchase only for items
+   * with a dose form.
+   */
+  getDoseForm?(item: {
+    name?: string | null
+    attributes?: Record<string, unknown> | null
+  }): IntegrationItemDoseForm | null
 
   /**
    * Optional (capability `messaging`): send a pre-approved template message.

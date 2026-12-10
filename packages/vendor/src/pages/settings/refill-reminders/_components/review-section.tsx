@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import {
   RefillReminder,
+  useApproveRefillReminder,
   useCancelRefillReminder,
   useRefillReminders,
   useRestoreRefillReminder,
@@ -11,10 +12,10 @@ import {
 
 const PAGE_SIZE = 50;
 const STATUSES = ["open", "sent", "cancelled", "all"] as const;
-const OPEN = ["dry_run", "pending", "sending"];
+const OPEN = ["dry_run", "review", "pending", "sending"];
 
 const statusColor = (status: string): "orange" | "blue" | "green" | "red" | "grey" =>
-  status === "dry_run"
+  status === "dry_run" || status === "review"
     ? "orange"
     : status === "pending" || status === "sending"
       ? "blue"
@@ -43,6 +44,7 @@ export const ReviewSection = () => {
   });
   const cancel = useCancelRefillReminder();
   const restore = useRestoreRefillReminder();
+  const approve = useApproveRefillReminder();
 
   if (isError) {
     throw error;
@@ -65,6 +67,12 @@ export const ReviewSection = () => {
       });
     }
   };
+
+  const onApprove = (reminder: RefillReminder) =>
+    approve.mutate(reminder.id, {
+      onSuccess: () => toast.success(t("refillReminders.review.approved")),
+      onError: (e: Error) => toast.error(e.message),
+    });
 
   const onRestore = (reminder: RefillReminder) =>
     restore.mutate(reminder.id, {
@@ -165,7 +173,9 @@ export const ReviewSection = () => {
                           {t(
                             item.confidence === "repeat"
                               ? "refillReminders.review.cycleRepeat"
-                              : "refillReminders.review.cycleDefault",
+                              : item.confidence === "estimated"
+                                ? "refillReminders.review.cycleEstimated"
+                                : "refillReminders.review.cycleDefault",
                             { count: item.cycle_days, last: item.last_purchased_on }
                           )}
                         </Text>
@@ -193,6 +203,17 @@ export const ReviewSection = () => {
                   </div>
                 </Table.Cell>
                 <Table.Cell className="text-right">
+                  {reminder.status === "review" && (
+                    <Button
+                      size="small"
+                      variant="secondary"
+                      isLoading={approve.isPending && approve.variables === reminder.id}
+                      onClick={() => onApprove(reminder)}
+                      data-testid={`refill-approve-${reminder.id}`}
+                    >
+                      {t("refillReminders.review.approve")}
+                    </Button>
+                  )}
                   {OPEN.includes(reminder.status) && (
                     <Button size="small" variant="transparent" onClick={() => onCancel(reminder)}>
                       {t("refillReminders.review.cancel")}

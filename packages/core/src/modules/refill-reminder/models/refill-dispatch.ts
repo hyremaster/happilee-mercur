@@ -38,7 +38,7 @@ const RefillDispatch = model
       name: "IDX_refill_dispatch_open_unique",
       on: ["seller_id", "phone_e164"],
       unique: true,
-      where: "deleted_at IS NULL AND status IN ('dry_run', 'pending', 'sending')",
+      where: "deleted_at IS NULL AND status IN ('dry_run', 'review', 'pending', 'sending')",
     },
     {
       name: "IDX_refill_dispatch_seller_status",

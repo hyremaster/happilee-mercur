@@ -16,7 +16,8 @@ export const OverviewSection = () => {
     throw error;
   }
 
-  const toReview = (data?.reminders.dry_run ?? 0) + (data?.reminders.pending ?? 0);
+  const toReview =
+    (data?.reminders.dry_run ?? 0) + (data?.reminders.review ?? 0) + (data?.reminders.pending ?? 0);
   const stats = data
     ? [
         {
