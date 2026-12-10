@@ -1,5 +1,5 @@
 import { model } from "@medusajs/framework/utils"
-import { RefillConsentMode } from "@mercurjs/types"
+import { RefillConsentMode, RefillSinglePurchaseMode } from "@mercurjs/types"
 
 /**
  * A store's refill reminder settings (one row per store, created on first
@@ -20,7 +20,14 @@ const RefillReminderConfig = model
     lead_days: model.number().default(3),
     consolidation_days: model.number().default(4),
     cooldown_days: model.number().default(14),
+    /** Schedules overdue longer than this aren't reminded until the customer buys again (0: no limit). */
+    lapse_after_days: model.number().default(30),
     max_unanswered: model.number().default(2),
+    /** Reminders for medicines bought once, from an assumed dose (off by default). */
+    single_purchase_mode: model.enum(RefillSinglePurchaseMode).default(RefillSinglePurchaseMode.TWICE_THEN_ONCE_DAILY),
+    single_purchase_min_quantity: model.number().default(10),
+    /** Estimated reminders wait for staff approval before they can be sent. */
+    review_estimated: model.boolean().default(true),
     min_cycle_days: model.number().default(7),
     max_cycle_days: model.number().default(100),
     lookback_days: model.number().default(180),
@@ -33,6 +40,8 @@ const RefillReminderConfig = model
     /** The messaging integration reminders are sent through (e.g. WhatsApp). */
     messaging_provider_id: model.text().nullable(),
     template_name: model.text().nullable(),
+    /** Template for estimated reminders (softer wording). Null: `template_name`. */
+    estimated_template_name: model.text().nullable(),
     template_language: model.text().default("en"),
     /** Set when sending stops itself (e.g. the provider refuses the template). */
     halted_reason: model.text().nullable(),

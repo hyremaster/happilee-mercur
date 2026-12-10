@@ -6,6 +6,18 @@ export enum RefillConsentMode {
   OPT_IN = "opt_in",
 }
 
+/**
+ * Reminders for a medicine bought once (no second purchase to learn from):
+ * the billed tablets are assumed to last at two dose rates, one reminder each.
+ */
+export enum RefillSinglePurchaseMode {
+  OFF = "off",
+  /** First reminder as if two a day, second as if one a day. */
+  TWICE_THEN_ONCE_DAILY = "twice_then_once_daily",
+  /** First reminder as if one a day, second at one and a half times that. */
+  ONCE_DAILY_THEN_LATER = "once_daily_then_later",
+}
+
 /** Why an item on the chronic list stays off unless a pharmacist allows it. */
 export enum RefillItemFlag {
   NARCOTIC_PSYCHIATRIC = "narcotic_psychiatric",
@@ -27,7 +39,13 @@ export interface RefillReminderConfigDTO {
   lead_days: number
   consolidation_days: number
   cooldown_days: number
+  lapse_after_days: number
   max_unanswered: number
+  single_purchase_mode: RefillSinglePurchaseMode
+  /** Fewest tablets on a single purchase for an estimated reminder. */
+  single_purchase_min_quantity: number
+  /** Estimated reminders wait for staff approval before they can be sent. */
+  review_estimated: boolean
   min_cycle_days: number
   max_cycle_days: number
   lookback_days: number
@@ -38,6 +56,8 @@ export interface RefillReminderConfigDTO {
   excluded_location_ids: string[]
   messaging_provider_id: string | null
   template_name: string | null
+  /** Template for reminders estimated from a single purchase. Null: `template_name`. */
+  estimated_template_name: string | null
   template_language: string
   halted_reason: string | null
   last_run: Record<string, unknown> | null
@@ -72,11 +92,15 @@ export enum RefillScheduleConfidence {
   REPEAT = "repeat",
   /** One purchase and the item's default interval. */
   DEFAULT = "default",
+  /** One purchase of tablets and an assumed dose (single-purchase reminders). */
+  ESTIMATED = "estimated",
 }
 
 export enum RefillDispatchStatus {
   /** Computed in dry run: never sent. */
   DRY_RUN = "dry_run",
+  /** Waiting for staff to approve before it can be sent (estimated reminders). */
+  REVIEW = "review",
   PENDING = "pending",
   SENDING = "sending",
   SENT = "sent",

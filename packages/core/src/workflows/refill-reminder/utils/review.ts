@@ -5,6 +5,7 @@ import type IntegrationModuleService from "../../../modules/integration/service"
 
 export const OPEN_DISPATCH_STATUSES = [
   RefillDispatchStatus.DRY_RUN,
+  RefillDispatchStatus.REVIEW,
   RefillDispatchStatus.PENDING,
   RefillDispatchStatus.SENDING,
 ]

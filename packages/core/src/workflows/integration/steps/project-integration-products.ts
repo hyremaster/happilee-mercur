@@ -1,4 +1,4 @@
-import { ILockingModule } from "@medusajs/framework/types"
+import { IEventBusModuleService, ILockingModule } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import {
@@ -7,6 +7,7 @@ import {
   IntegrationSyncStream,
   IntegrationSyncTrigger,
   MercurModules,
+  SearchEvents,
 } from "@mercurjs/types"
 
 import type IntegrationModuleService from "../../../modules/integration/service"
@@ -18,6 +19,7 @@ import {
 import { hasTaxConflict, projectPricesPage, resolvePriceTarget } from "../utils/project-prices"
 import { projectItemsPage } from "../utils/project-products"
 import { loadTaxonomyContext, projectTaxonomyPage } from "../utils/project-taxonomy"
+import { emitSearchChanges } from "../../search/utils/emit-search-changes"
 import { syncLockKey } from "../utils/sync-lock"
 
 export type ProjectIntegrationProductsStepInput = {
@@ -99,6 +101,8 @@ export const projectIntegrationProductsStep = createStep(
       }
       let error: string | null = null
 
+      const touchedPriceVariantIds = new Set<string>()
+      const touchedTaxonomyProductIds = new Set<string>()
       try {
         // Fails a disabled or removed connection, like the other streams.
         await service.requireConnectionInput(input.seller_id, input.provider_id)
@@ -132,6 +136,7 @@ export const projectIntegrationProductsStep = createStep(
               `A tax region above 0% uses currency ${target.currency_code}, which isn't tax-inclusive: tax would go on top of the synced prices of store ${input.seller_id}, above MRP. See D-045.`
             )
         }
+
         let afterPrice = ""
         remaining = input.max_items ?? Number.POSITIVE_INFINITY
         while (remaining > 0) {
@@ -143,6 +148,13 @@ export const projectIntegrationProductsStep = createStep(
           const page = await projectPricesPage(container, service, scope, target, items)
           for (const [name, value] of Object.entries(page)) {
             counts[name] += value
+          }
+          if ((page.priced ?? 0) > 0 || (page.held ?? 0) > 0) {
+            for (const item of items) {
+              if (item.variant_id) {
+                touchedPriceVariantIds.add(item.variant_id)
+              }
+            }
           }
           afterPrice = items[items.length - 1].external_id
           await locking
@@ -164,6 +176,13 @@ export const projectIntegrationProductsStep = createStep(
           for (const [name, value] of Object.entries(page)) {
             counts[name] += value
           }
+          if ((page.taxonomy_updated ?? 0) > 0) {
+            for (const item of items) {
+              if (item.product_id) {
+                touchedTaxonomyProductIds.add(item.product_id)
+              }
+            }
+          }
           afterTaxonomy = items[items.length - 1].external_id
           await locking
             .acquire(key, { ownerId, expire: LOCK_EXPIRE_SECONDS })
@@ -182,6 +201,18 @@ export const projectIntegrationProductsStep = createStep(
           .error(
             `Product projection failed for store ${input.seller_id} / ${input.provider_id}: ${toSyncRunLogMessage(e)}`
           )
+      }
+
+      // Tell search what changed, also when the run stopped part-way.
+      await emitSearchChanges(container, SearchEvents.PRODUCTS_CHANGED, {
+        ids: [...touchedTaxonomyProductIds],
+        variant_ids: [...touchedPriceVariantIds],
+      })
+      if (touchedTaxonomyProductIds.size) {
+        await container
+          .resolve<IEventBusModuleService>(Modules.EVENT_BUS)
+          .emit({ name: SearchEvents.ENTITIES_CHANGED, data: { seller_id: input.seller_id } })
+          .catch(() => undefined)
       }
 
       const finished = await service.updateIntegrationSyncRuns({

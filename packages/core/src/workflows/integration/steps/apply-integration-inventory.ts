@@ -7,6 +7,7 @@ import {
   IntegrationSyncStream,
   IntegrationSyncTrigger,
   MercurModules,
+  SearchEvents,
 } from "@mercurjs/types"
 
 import type IntegrationModuleService from "../../../modules/integration/service"
@@ -16,6 +17,7 @@ import {
   toSyncRunLogMessage,
 } from "../../../modules/integration/utils/integration-error"
 import { projectInventoryPage, toDefaultBuffer } from "../utils/project-inventory"
+import { emitSearchChanges } from "../../search/utils/emit-search-changes"
 import { syncLockKey } from "../utils/sync-lock"
 
 export type ApplyIntegrationInventoryStepInput = {
@@ -83,6 +85,7 @@ export const applyIntegrationInventoryStep = createStep(
       const counts: Record<string, number> = { created: 0, updated: 0, failed: 0 }
       let error: string | null = null
 
+      const touchedVariantIds = new Set<string>()
       try {
         // Fails a disabled or removed connection, like the other streams.
         const connection = await service.requireConnectionInput(input.seller_id, input.provider_id)
@@ -97,6 +100,13 @@ export const applyIntegrationInventoryStep = createStep(
           const page = await projectInventoryPage(container, service, scope, changes)
           for (const [name, value] of Object.entries(page)) {
             counts[name] += value
+          }
+          if ((page.created ?? 0) > 0 || (page.updated ?? 0) > 0) {
+            for (const change of changes) {
+              if (change.variant_id) {
+                touchedVariantIds.add(change.variant_id)
+              }
+            }
           }
           after = changes[changes.length - 1].id
           await locking
@@ -115,6 +125,11 @@ export const applyIntegrationInventoryStep = createStep(
             `Inventory sync failed for store ${input.seller_id} / ${input.provider_id}: ${toSyncRunLogMessage(e)}`
           )
       }
+
+      // Tell search what changed, also when the run stopped part-way.
+      await emitSearchChanges(container, SearchEvents.BRANCH_STOCK_CHANGED, {
+        variant_ids: [...touchedVariantIds],
+      })
 
       const finished = await service.updateIntegrationSyncRuns({
         id: run.id,

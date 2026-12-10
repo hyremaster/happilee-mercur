@@ -458,6 +458,10 @@ export type Routes = {
             };
         };
         members: typeof import("../../src/api/admin/members/route");
+        search: {
+            health: typeof import("../../src/api/admin/search/health/route");
+            reindex: typeof import("../../src/api/admin/search/reindex/route");
+        };
         subscriptionPlans: typeof import("../../src/api/admin/subscription-plans/route") & {
             $id: typeof import("../../src/api/admin/subscription-plans/[id]/route") & {
                 overrides: typeof import("../../src/api/admin/subscription-plans/[id]/overrides/route") & {
@@ -572,6 +576,11 @@ export type Routes = {
                 paymentProviders: typeof import("../../src/api/store/sellers/[id]/payment-providers/route");
                 products: typeof import("../../src/api/store/sellers/[id]/products/route") & {
                     $handle: typeof import("../../src/api/store/sellers/[id]/products/[handle]/route");
+                    search: typeof import("../../src/api/store/sellers/[id]/products/search/route");
+                    suggest: typeof import("../../src/api/store/sellers/[id]/products/suggest/route");
+                };
+                search: {
+                    picks: typeof import("../../src/api/store/sellers/[id]/search/picks/route");
                 };
                 serviceability: typeof import("../../src/api/store/sellers/[id]/serviceability/route") & {
                     notify: typeof import("../../src/api/store/sellers/[id]/serviceability/notify/route");
@@ -863,6 +872,7 @@ export type Routes = {
             config: typeof import("../../src/api/vendor/refill-reminders/config/route");
             dispatches: typeof import("../../src/api/vendor/refill-reminders/dispatches/route") & {
                 $id: {
+                    approve: typeof import("../../src/api/vendor/refill-reminders/dispatches/[id]/approve/route");
                     cancel: typeof import("../../src/api/vendor/refill-reminders/dispatches/[id]/cancel/route");
                     restore: typeof import("../../src/api/vendor/refill-reminders/dispatches/[id]/restore/route");
                 };
@@ -872,6 +882,22 @@ export type Routes = {
                 import: typeof import("../../src/api/vendor/refill-reminders/items/import/route");
             };
             overview: typeof import("../../src/api/vendor/refill-reminders/overview/route");
+        };
+        search: {
+            analytics: typeof import("../../src/api/vendor/search/analytics/route");
+            overrides: typeof import("../../src/api/vendor/search/overrides/route") & {
+                $id: typeof import("../../src/api/vendor/search/overrides/[id]/route");
+            };
+            reindex: typeof import("../../src/api/vendor/search/reindex/route");
+            synonyms: typeof import("../../src/api/vendor/search/synonyms/route") & {
+                $id: typeof import("../../src/api/vendor/search/synonyms/[id]/route");
+                seedPharmacy: typeof import("../../src/api/vendor/search/synonyms/seed-pharmacy/route");
+            };
+            trending: typeof import("../../src/api/vendor/search/trending/route") & {
+                terms: typeof import("../../src/api/vendor/search/trending/terms/route") & {
+                    $id: typeof import("../../src/api/vendor/search/trending/terms/[id]/route");
+                };
+            };
         };
         storeOnboarding: typeof import("../../src/api/vendor/store-onboarding/route") & {
             $id: typeof import("../../src/api/vendor/store-onboarding/[id]/route") & {
