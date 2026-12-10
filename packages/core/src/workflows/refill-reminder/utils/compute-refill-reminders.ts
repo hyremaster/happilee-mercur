@@ -18,6 +18,7 @@ import {
   daysBetween,
   DoseForm,
   estimatedStageCycle,
+  MERGE_DAYS,
   SinglePurchaseEstimate,
 } from "../../../modules/refill-reminder/utils/cadence"
 import type RefillReminderModuleService from "../../../modules/refill-reminder/service"
@@ -57,6 +58,17 @@ const DAYS_PER_UNIT: Record<Exclude<RefillSinglePurchaseMode, RefillSinglePurcha
   [RefillSinglePurchaseMode.ONCE_DAILY_THEN_LATER]: [1, 1.5],
 }
 const CHUNK = 1000
+/**
+ * An estimate is a guess: when its date is this many days gone with no
+ * purchase, the customer most likely buys elsewhere or stopped. Repeat buyers
+ * lapse after the store's own limit.
+ */
+const ESTIMATED_LAPSE_DAYS = 14
+/**
+ * Bills on more than this share of the lookback days: a business, clinic or
+ * staff phone, not one household.
+ */
+const BUSINESS_BILL_DAY_SHARE = 1 / 3
 
 /**
  * A provider's dose form as days of supply: a typical day is 1 tablet or
@@ -295,6 +307,44 @@ async function compute(
   const scheduleById = new Map(schedules.map((s) => [s.id, s]))
   result.schedules = schedules.length
 
+  // The newest purchase of each medicine on a phone, whichever customer code
+  // it was billed to: one person often has two codes, so an older schedule on
+  // the same phone is covered by a newer refill. Bills within a week of a
+  // refill's first are part of it, not a new one.
+  const medicineOf = (phone: string, groupKey: string) => `${phone}\u0000${groupKey}`
+  const groupOf = new Map(items.map((item) => [item.item_external_id, item.group_key ?? item.item_external_id]))
+  const latestBought = new Map<string, string>()
+  const noteBought = (phone: string, groupKey: string, date: string) => {
+    const key = medicineOf(phone, groupKey)
+    if ((latestBought.get(key) ?? "") < date) {
+      latestBought.set(key, date)
+    }
+  }
+  for (const line of lines) {
+    noteBought(line.phone_e164, groupOf.get(line.item_external_id) ?? line.item_external_id, line.bill_date)
+  }
+  for (const s of schedules) {
+    noteBought(s.phone_e164, s.group_key, s.last_purchased_on)
+  }
+  const boughtAgainAfter = (phone: string, groupKey: string, since: string) => {
+    const latest = latestBought.get(medicineOf(phone, groupKey))
+    return latest && daysBetween(since, latest) >= MERGE_DAYS ? latest : null
+  }
+  const superseded = (s: ScheduleRow) => boughtAgainAfter(s.phone_e164, s.group_key, s.last_purchased_on) !== null
+
+  // Long overdue: the customer has likely stopped, switched or buys elsewhere.
+  // Not reminded until they buy again. 0 turns this off.
+  const lapsedBefore = config.lapse_after_days > 0 ? addDaysTo(today, -config.lapse_after_days) : null
+  const estimateLapsedBefore =
+    config.lapse_after_days > 0 ? addDaysTo(today, -Math.min(config.lapse_after_days, ESTIMATED_LAPSE_DAYS)) : null
+  const lapsed = (s: ScheduleRow) => {
+    const before = s.confidence === "estimated" ? estimateLapsedBefore : lapsedBefore
+    return before !== null && s.next_due_on < before
+  }
+
+  const dueBy = addDaysTo(today, config.lead_days)
+  const includeBy = addDaysTo(dueBy, config.consolidation_days)
+
   // 2. Close earlier reminders.
   const dispatches = (await refill.listRefillDispatches(
     { seller_id: input.seller_id, status: [...OPEN_STATUSES, ...SENT_STATUSES] },
@@ -307,8 +357,12 @@ async function compute(
   const conversions: Record<string, unknown>[] = []
   for (const dispatch of dispatches) {
     const purchasesAfter = (dispatch.items ?? [])
-      .map((item) => ({ item, current: scheduleById.get(item.schedule_id) }))
-      .filter(({ item, current }) => current && current.last_purchased_on > item.last_purchased_on)
+      .map((item) => {
+        const ownSchedule = scheduleById.get(item.schedule_id)?.last_purchased_on ?? ""
+        const anyCode = boughtAgainAfter(dispatch.phone_e164, item.group_key, item.last_purchased_on) ?? ""
+        return { item, boughtOn: ownSchedule > anyCode ? ownSchedule : anyCode }
+      })
+      .filter(({ item, boughtOn }) => boughtOn > item.last_purchased_on)
     if (OPEN_STATUSES.includes(dispatch.status)) {
       // None of its medicines has a schedule any more: e.g. reminders for
       // customers who bought once were turned off after it was created.
@@ -321,6 +375,23 @@ async function compute(
         cancellations.push({ id: dispatch.id, status: RefillDispatchStatus.CANCELLED, cancel_reason: "trial_run_ended" })
       } else if (unscheduled) {
         cancellations.push({ id: dispatch.id, status: RefillDispatchStatus.CANCELLED, cancel_reason: "no_schedule" })
+      } else if (
+        dispatch.status !== RefillDispatchStatus.SENDING &&
+        (dispatch.items ?? []).every((item) => {
+          const current = scheduleById.get(item.schedule_id)
+          return !current || lapsed(current)
+        })
+      ) {
+        // Every medicine is overdue too long now (e.g. waiting since before a
+        // shorter limit): the customer has likely moved on. Don't send it.
+        cancellations.push({ id: dispatch.id, status: RefillDispatchStatus.CANCELLED, cancel_reason: "lapsed" })
+      } else if (
+        dispatch.status !== RefillDispatchStatus.SENDING &&
+        (dispatch.items ?? []).every((item) => (scheduleById.get(item.schedule_id)?.next_due_on ?? "") > includeBy)
+      ) {
+        // No medicine is due any more (e.g. the estimated dose changed): it
+        // would arrive early. A new one is made when they are due.
+        cancellations.push({ id: dispatch.id, status: RefillDispatchStatus.CANCELLED, cancel_reason: "not_due" })
       } else {
         if (dispatch.status === RefillDispatchStatus.REVIEW && !config.review_estimated && !config.dry_run) {
           // Review is off now: release it as the Approve button would, rather
@@ -338,7 +409,7 @@ async function compute(
       }
       if (!dispatch.converted_at) {
         const converted = purchasesAfter
-          .map(({ current }) => (current as ScheduleRow).last_purchased_on)
+          .map(({ boughtOn }) => boughtOn)
           .filter((date) => date >= sentOn && daysBetween(sentOn, date) <= CONVERSION_DAYS)
           .sort()[0]
         if (converted) {
@@ -379,19 +450,22 @@ async function compute(
       p,
     ])
   )
-  const dueBy = addDaysTo(today, config.lead_days)
-  const includeBy = addDaysTo(dueBy, config.consolidation_days)
-  // Long overdue: the customer has likely stopped, switched or buys elsewhere.
-  // Not reminded until they buy again. 0 turns this off.
-  const lapsedBefore = config.lapse_after_days > 0 ? addDaysTo(today, -config.lapse_after_days) : null
-  const lapsed = (s: ScheduleRow) => lapsedBefore !== null && s.next_due_on < lapsedBefore
   const byPhone = new Map<string, ScheduleRow[]>()
   for (const s of schedules) {
-    if (s.status !== RefillScheduleStatus.ACTIVE || (s.snoozed_until && s.snoozed_until > today)) {
+    if (s.status !== RefillScheduleStatus.ACTIVE || (s.snoozed_until && s.snoozed_until > today) || superseded(s)) {
       continue
     }
     byPhone.set(s.phone_e164, [...(byPhone.get(s.phone_e164) ?? []), s])
   }
+
+  const duePhones = [...byPhone].filter(([, list]) => list.some((s) => s.next_due_on <= dueBy)).map(([phone]) => phone)
+  const billDays = new Map<string, number>()
+  const lookbackFrom = addDaysTo(today, -config.lookback_days)
+  for (let i = 0; i < duePhones.length; i += CHUNK) {
+    const counts = await integration.countBillDaysByPhone(scope, duePhones.slice(i, i + CHUNK), lookbackFrom)
+    counts.forEach((days, phone) => billDays.set(phone, days))
+  }
+  const business = (phone: string) => (billDays.get(phone) ?? 0) > config.lookback_days * BUSINESS_BILL_DAY_SHARE
 
   const skipUpdates: Record<string, unknown>[] = []
   const newDispatches: Record<string, unknown>[] = []
@@ -406,7 +480,9 @@ async function compute(
     const reason =
       preference?.status === RefillPreferenceStatus.OPTED_OUT
         ? "opted_out"
-        : preference?.is_unreachable
+        : business(phone)
+          ? "business_phone"
+          : preference?.is_unreachable
           ? "unreachable"
           : config.consent_mode === RefillConsentMode.OPT_IN && preference?.status !== RefillPreferenceStatus.OPTED_IN
             ? "not_opted_in"
