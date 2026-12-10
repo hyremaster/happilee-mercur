@@ -14,11 +14,17 @@ export const SearchEvents = {
  * Facet range buckets shared by the Typesense query and the Postgres fallback,
  * so both engines return the same bucket labels. `max` is exclusive.
  */
+/**
+ * Price ranges for the price facet and the `price_ranges` filter. `min` is
+ * inclusive and `max` exclusive, in rupees; the bounds match the storefront's
+ * ranges (Under 250, 250-500, 500-1,000, 1,000-2,500, Above 2,500).
+ */
 export const SEARCH_PRICE_BUCKETS: { label: string; min: number; max: number }[] = [
-  { label: "0_200", min: 0, max: 200 },
-  { label: "200_500", min: 200, max: 500 },
-  { label: "500_1000", min: 500, max: 1000 },
-  { label: "1000_plus", min: 1000, max: 100000000 },
+  { label: "under_250", min: 0, max: 250 },
+  { label: "250_500", min: 250, max: 500.01 },
+  { label: "500_1000", min: 500.01, max: 1000.01 },
+  { label: "1000_2500", min: 1000.01, max: 2500.01 },
+  { label: "above_2500", min: 2500.01, max: 100000000 },
 ]
 
 export const SEARCH_RATING_BUCKETS: { label: string; min: number; max: number }[] = [
@@ -118,6 +124,8 @@ export interface SearchProductFilters {
   tags?: string[]
   /** Attribute filters in `AttributeName:Value` format (matches `attributes_kv`). */
   attributes?: string[]
+  /** Labels from `SEARCH_PRICE_BUCKETS`; several are OR-ed. */
+  price_ranges?: string[]
   price_min?: number
   price_max?: number
   discount_min?: number
@@ -200,6 +208,11 @@ export interface SearchSuggestResult {
   products: SearchProductHit[]
   brands: { id: string; name: string; handle: string; product_count: number }[]
   categories: { id: string; name: string; handle: string; product_count: number }[]
+  /**
+   * Empty query: the store's trending terms (vendor pins first, then terms
+   * shoppers picked products for). Typed query: trending terms that start
+   * with it. Always product text, never raw shopper input.
+   */
   popular_queries: string[]
   engine: "typesense" | "postgres_fallback"
 }
@@ -238,6 +251,65 @@ export interface SearchAnalyticsResult {
   nohits_queries: SearchAnalyticsEntry[]
   /** Days of history the lists cover. */
   window_days: number
+}
+
+/** What the shopper did with a product found by search. */
+export type SearchPickAction = "click" | "add_to_cart"
+
+/** One search pick, sent by the storefront (anonymous session, no customer link). */
+export interface SearchPickInput {
+  seller_id: string
+  /** Anonymous random id kept by the browser; stored only as a hash. */
+  session_id: string
+  query: string
+  product_id: string
+  action: SearchPickAction
+  /** Override the time (tests and backfills). */
+  at?: Date
+}
+
+export interface SearchPickResult {
+  recorded: boolean
+  /** The clean term the pick counted toward, from the product's own text. */
+  label: string | null
+}
+
+export type SearchTrendingMode = "pinned" | "hidden"
+
+export interface SearchTrendingTermDTO {
+  id: string
+  seller_id: string
+  label: string
+  term_key: string
+  mode: SearchTrendingMode
+  rank: number
+  created_at: string | Date
+}
+
+/** Why an automatic term is left out of the trending list. */
+export type SearchTrendingExclusion = "hidden" | "sensitive" | "too_few_shoppers" | "too_few_days"
+
+export interface SearchTrendingCandidate {
+  term_key: string
+  label: string
+  /** Different shoppers who picked a product for this term in the window. */
+  shoppers: number
+  /** Different days it was picked on. */
+  days: number
+  /** Recency-weighted shopper-days. */
+  score: number
+  excluded: SearchTrendingExclusion | null
+}
+
+export interface SearchTrendingOverview {
+  /** The list the storefront shows: pinned terms, then automatic ones. */
+  trending: string[]
+  pinned: SearchTrendingTermDTO[]
+  hidden: SearchTrendingTermDTO[]
+  candidates: SearchTrendingCandidate[]
+  window_days: number
+  min_shoppers: number
+  min_days: number
 }
 
 export interface SearchHealthResult {

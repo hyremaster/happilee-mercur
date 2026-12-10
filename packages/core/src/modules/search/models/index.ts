@@ -1,3 +1,5 @@
 export { default as SearchSynonym } from "./search-synonym"
 export { default as SearchOverride } from "./search-override"
 export { default as SearchQueryStat } from "./search-query-stat"
+export { default as SearchTrendSignal } from "./search-trend-signal"
+export { default as SearchTrendingTerm } from "./search-trending-term"

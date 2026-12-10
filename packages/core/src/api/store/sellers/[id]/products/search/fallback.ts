@@ -1,6 +1,7 @@
 import { MedusaContainer, RemoteQueryFunction } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, ProductStatus } from "@medusajs/framework/utils"
 import {
+  MercurModules,
   SEARCH_PRICE_BUCKETS,
   SEARCH_RATING_BUCKETS,
   SearchFacetGroup,
@@ -13,6 +14,7 @@ import {
   SearchSuggestResult,
 } from "@mercurjs/types"
 
+import type { SearchModuleService } from "../../../../../../modules/search"
 import {
   chunkArray,
   loadAndTransformSearchProducts,
@@ -62,6 +64,12 @@ function matches(c: Candidate, input: SearchProductsInput, omit?: keyof SearchPr
       const have = field.values(d)
       if (!(wanted as string[]).some((w) => have.includes(w))) return false
     }
+  }
+  if (omit !== "price_ranges" && f?.price_ranges?.length) {
+    const inRange = SEARCH_PRICE_BUCKETS.some(
+      (b) => f.price_ranges?.includes(b.label) && d.price_min >= b.min && d.price_min < b.max
+    )
+    if (!inRange) return false
   }
   if (typeof f?.price_min === "number" && d.price_min < f.price_min) return false
   if (typeof f?.price_max === "number" && d.price_min > f.price_max) return false
@@ -125,19 +133,22 @@ function buildFacets(candidates: Candidate[], input: SearchProductsInput): Searc
   const matched = candidates.filter((c) => matches(c, input))
   const range = (
     field: string,
+    pool: Candidate[],
     buckets: { label: string; min: number; max: number }[],
     pick: (d: SearchProductDocument) => number
   ) => {
     const counts = buckets
       .map((b) => ({
         value: b.label,
-        count: matched.filter((c) => pick(c.doc) >= b.min && pick(c.doc) < b.max).length,
+        count: pool.filter((c) => pick(c.doc) >= b.min && pick(c.doc) < b.max).length,
       }))
       .filter((b) => b.count > 0)
     if (counts.length) groups.push({ field, counts })
   }
-  range("price_min", SEARCH_PRICE_BUCKETS, (d) => d.price_min)
-  range("rating", SEARCH_RATING_BUCKETS, (d) => d.rating)
+  // Price ranges are multi-select: the chosen ranges don't narrow their own counts.
+  const priceRangePool = candidates.filter((c) => matches(c, input, "price_ranges"))
+  range("price_min", priceRangePool, SEARCH_PRICE_BUCKETS, (d) => d.price_min)
+  range("rating", matched, SEARCH_RATING_BUCKETS, (d) => d.rating)
 
   const discounts = new Map<string, number>()
   for (const c of matched) {
@@ -286,13 +297,19 @@ export async function fallbackSuggest(
     limit: 5,
     location_id: locationId,
   })
+  // Trending terms live in Postgres, so they still work while Typesense is down.
+  const search = container.resolve<SearchModuleService>(MercurModules.SEARCH)
+  const popular = await (q
+    ? search.listTrendingForPrefix(sellerId, q, 3)
+    : search.listTrending(sellerId)
+  ).catch(() => [])
   return {
     query: q,
     processing_time_ms: res.processing_time_ms,
     products: res.products,
     brands: [],
     categories: [],
-    popular_queries: [],
+    popular_queries: popular,
     engine: "postgres_fallback",
   }
 }

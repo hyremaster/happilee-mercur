@@ -579,6 +579,9 @@ export type Routes = {
                     search: typeof import("../../src/api/store/sellers/[id]/products/search/route");
                     suggest: typeof import("../../src/api/store/sellers/[id]/products/suggest/route");
                 };
+                search: {
+                    picks: typeof import("../../src/api/store/sellers/[id]/search/picks/route");
+                };
                 serviceability: typeof import("../../src/api/store/sellers/[id]/serviceability/route") & {
                     notify: typeof import("../../src/api/store/sellers/[id]/serviceability/notify/route");
                 };
@@ -889,6 +892,11 @@ export type Routes = {
             synonyms: typeof import("../../src/api/vendor/search/synonyms/route") & {
                 $id: typeof import("../../src/api/vendor/search/synonyms/[id]/route");
                 seedPharmacy: typeof import("../../src/api/vendor/search/synonyms/seed-pharmacy/route");
+            };
+            trending: typeof import("../../src/api/vendor/search/trending/route") & {
+                terms: typeof import("../../src/api/vendor/search/trending/terms/route") & {
+                    $id: typeof import("../../src/api/vendor/search/trending/terms/[id]/route");
+                };
             };
         };
         storeOnboarding: typeof import("../../src/api/vendor/store-onboarding/route") & {

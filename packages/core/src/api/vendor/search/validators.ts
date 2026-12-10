@@ -64,3 +64,28 @@ export const VendorSearchAnalyticsQuery = z.object({
 })
 
 export type VendorSearchAnalyticsQueryType = z.infer<typeof VendorSearchAnalyticsQuery>
+
+const trendingLabel = z.string().trim().min(2).max(40)
+
+/** Pin a term to the trending list, or hide it. Saving an existing term switches its mode. */
+export const VendorUpsertTrendingTerm = z
+  .object({
+    label: trendingLabel,
+    mode: z.enum(["pinned", "hidden"]),
+  })
+  .strict()
+
+export type VendorUpsertTrendingTermType = z.infer<typeof VendorUpsertTrendingTerm>
+
+export const VendorUpdateTrendingTerm = z
+  .object({
+    label: trendingLabel.optional(),
+    mode: z.enum(["pinned", "hidden"]).optional(),
+    rank: z.number().int().min(0).max(10_000).optional(),
+  })
+  .strict()
+  .refine((d) => d.label !== undefined || d.mode !== undefined || d.rank !== undefined, {
+    message: "Nothing to update.",
+  })
+
+export type VendorUpdateTrendingTermType = z.infer<typeof VendorUpdateTrendingTerm>
