@@ -38,6 +38,8 @@ export type RefillComputeResult = {
   created: number
   cancelled: number
   converted: number
+  /** Reminders held for review, released to the sender because review is off now. */
+  released: number
   skipped_by_reason: Record<string, number>
 }
 
@@ -143,6 +145,7 @@ async function compute(
     created: 0,
     cancelled: 0,
     converted: 0,
+    released: 0,
     skipped_by_reason: {},
   }
 
@@ -300,6 +303,7 @@ async function compute(
   const openPhones = new Set<string>()
   const cooldownPhones = new Set<string>()
   const cancellations: Record<string, unknown>[] = []
+  const releases: Record<string, unknown>[] = []
   const conversions: Record<string, unknown>[] = []
   for (const dispatch of dispatches) {
     const purchasesAfter = (dispatch.items ?? [])
@@ -318,6 +322,11 @@ async function compute(
       } else if (unscheduled) {
         cancellations.push({ id: dispatch.id, status: RefillDispatchStatus.CANCELLED, cancel_reason: "no_schedule" })
       } else {
+        if (dispatch.status === RefillDispatchStatus.REVIEW && !config.review_estimated && !config.dry_run) {
+          // Review is off now: release it as the Approve button would, rather
+          // than leave it waiting for an approval nobody is asked for.
+          releases.push({ id: dispatch.id, status: RefillDispatchStatus.PENDING, next_attempt_at: null })
+        }
         openPhones.add(dispatch.phone_e164)
       }
       continue
@@ -344,8 +353,12 @@ async function compute(
   if (conversions.length) {
     await refill.updateRefillDispatches(conversions)
   }
+  if (releases.length) {
+    await refill.updateRefillDispatches(releases)
+  }
   result.cancelled = cancellations.length
   result.converted = conversions.length
+  result.released = releases.length
 
   // A reminder staff cancelled stays cancelled for that purchase: its items
   // come back only once the customer has bought them again.
