@@ -7,6 +7,7 @@ import {
   checkAreaSenseLocation,
 } from "../../../api/vendor/store-onboarding/area-sense/client"
 import type MarketplaceProfileModuleService from "../../../modules/marketplace-profile/service"
+import { resolveCustomerCoordinates } from "./pincode-centroids"
 
 export const NOT_DELIVERABLE_MESSAGE = "Delivery is not available to this pincode."
 
@@ -17,8 +18,8 @@ export type CustomerLocation = {
 }
 
 export type BranchServiceability =
-  | { deliverable: true; location_id: string | null }
-  | { deliverable: false; location_id: null; reason: string }
+  | { deliverable: true; location_id: string | null; location_name: string | null }
+  | { deliverable: false; location_id: null; location_name: null; reason: string }
 
 type Coords = { latitude: number; longitude: number }
 
@@ -94,10 +95,11 @@ export async function findServingBranches(
   }
 
   const [profile] = await service.listStoreProfiles({ seller_id: sellerId })
-  const hasCoords = location.latitude !== undefined && location.longitude !== undefined
+  const resolved = resolveCustomerCoordinates(location)
+  const hasCoords = resolved.latitude !== undefined && resolved.longitude !== undefined
   const inputs: AreaSenseLocationInput[] = areas.map((area) => ({
     area_id: area.area_sense_id,
-    ...(hasCoords ? { latitude: location.latitude, longitude: location.longitude } : {}),
+    ...(hasCoords ? { latitude: resolved.latitude, longitude: resolved.longitude } : {}),
     ...(location.postal_code ? { zipcode: location.postal_code } : {}),
   }))
   const results = await checkAreaSenseLocation(inputs, {
@@ -123,7 +125,7 @@ export async function findServingBranches(
       .filter((d) => typeof d.latitude === "number" && typeof d.longitude === "number")
       .map((d) => [d.stock_location_id, { latitude: d.latitude as number, longitude: d.longitude as number }])
   )
-  const customer = { latitude: location.latitude as number, longitude: location.longitude as number }
+  const customer = { latitude: resolved.latitude as number, longitude: resolved.longitude as number }
   const distance = (branchId: string) => {
     const coords = coordsOf.get(branchId)
     return coords ? distanceKm(customer, coords) : Infinity
@@ -147,9 +149,20 @@ export async function findServingBranch(
   location: CustomerLocation
 ): Promise<BranchServiceability> {
   const serving = await findServingBranches(container, sellerId, location)
-  return serving.deliverable
-    ? { deliverable: true, location_id: serving.branches[0] ?? null }
-    : { deliverable: false, location_id: null, reason: serving.reason }
+  if (!serving.deliverable) {
+    return { deliverable: false, location_id: null, location_name: null, reason: serving.reason }
+  }
+  const locationId = serving.branches[0] ?? null
+  let locationName: string | null = null
+  if (locationId) {
+    const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+      entity: "stock_location",
+      fields: ["id", "name"],
+      filters: { id: locationId },
+    })
+    locationName = (data as { name?: string | null }[])[0]?.name ?? null
+  }
+  return { deliverable: true, location_id: locationId, location_name: locationName }
 }
 
 /** The customer location on a cart's shipping address, if it has one. */

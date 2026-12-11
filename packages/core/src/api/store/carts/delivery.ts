@@ -10,6 +10,7 @@ import {
   AreaSenseLocationInput,
   checkAreaSenseLocation,
 } from "../../vendor/store-onboarding/area-sense/client"
+import { resolveCustomerCoordinates } from "../../../workflows/marketplace-profile/utils/pincode-centroids"
 
 /** Per-seller delivery verdict for a cart's shipping location. */
 export type SellerDeliveryResult = {
@@ -178,7 +179,12 @@ export async function checkCartDeliveryAvailability(
 
   const location: CartDeliveryLocation = { latitude, longitude, postal_code: postalCode }
 
-  const hasCoords = latitude !== undefined && longitude !== undefined
+  const resolved = resolveCustomerCoordinates({
+    postal_code: postalCode,
+    latitude,
+    longitude,
+  })
+  const hasCoords = resolved.latitude !== undefined && resolved.longitude !== undefined
   const hasZip = !!postalCode
 
   const cartSellerIds = Array.from(
@@ -262,7 +268,7 @@ export async function checkCartDeliveryAvailability(
       // may have either kind of area, and the address usually carries both.
       const areas: AreaSenseLocationInput[] = areaIds.map((area_id) => ({
         area_id,
-        ...(hasCoords ? { latitude, longitude } : {}),
+        ...(hasCoords ? { latitude: resolved.latitude, longitude: resolved.longitude } : {}),
         ...(hasZip ? { zipcode: postalCode as string } : {}),
       }))
 
