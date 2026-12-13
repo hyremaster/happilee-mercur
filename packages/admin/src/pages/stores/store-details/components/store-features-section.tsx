@@ -55,6 +55,11 @@ const FEATURE_META: { key: StoreFeatureKey; label: string; hint: string }[] = [
     label: "ERP / POS Integrations",
     hint: "External catalogue, inventory, and sales sync",
   },
+  {
+    key: StoreFeatureKey.REFILL_REMINDERS,
+    label: "Refill Reminders",
+    hint: "Chronic medicine refill cadence, review queue, and WhatsApp reminders",
+  },
 ];
 
 export const StoreFeaturesSection = ({ sellerId }: { sellerId: string }) => {

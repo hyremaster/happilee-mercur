@@ -8,6 +8,7 @@ export enum StoreFeatureKey {
   DELIVERY_CHARGE_RULES = "delivery_charge_rules",
   PRODUCT_SALE_RULES = "product_sale_rules",
   ERP_INTEGRATIONS = "erp_integrations",
+  REFILL_REMINDERS = "refill_reminders",
 }
 
 export type StoreFeatureMap = Record<StoreFeatureKey, boolean>
@@ -34,6 +35,7 @@ const ALL_OFF: StoreFeatureMap = {
   [StoreFeatureKey.DELIVERY_CHARGE_RULES]: false,
   [StoreFeatureKey.PRODUCT_SALE_RULES]: false,
   [StoreFeatureKey.ERP_INTEGRATIONS]: false,
+  [StoreFeatureKey.REFILL_REMINDERS]: false,
 }
 
 export const INDUSTRY_DEFAULT_FEATURES: Record<StoreIndustry, StoreFeatureMap> = {
@@ -45,6 +47,7 @@ export const INDUSTRY_DEFAULT_FEATURES: Record<StoreIndustry, StoreFeatureMap> =
     [StoreFeatureKey.DELIVERY_CHARGE_RULES]: true,
     [StoreFeatureKey.PRODUCT_SALE_RULES]: true,
     [StoreFeatureKey.ERP_INTEGRATIONS]: true,
+    [StoreFeatureKey.REFILL_REMINDERS]: true,
   },
   [StoreIndustry.BEAUTY]: {
     ...ALL_OFF,
