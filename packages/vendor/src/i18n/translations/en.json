@@ -4198,7 +4198,8 @@
         "template": "Template ID",
         "single_purchase_mode": "Remind customers who bought once",
         "single_purchase_min_quantity": "Fewest days of supply bought (tablets: tablets bought)",
-        "estimated_template": "Template ID for estimated reminders"
+        "estimated_template": "Template ID for estimated reminders",
+        "alert_phones": "Alert WhatsApp numbers"
       },
       "halted": "Sending stopped: {{reason}}. Fix it in your messaging account, then resume.",
       "resume": "Resume sending",
@@ -4206,6 +4207,7 @@
       "noMessaging": "Not set",
       "connectMessaging": "Connect Happilee WhatsApp under Integrations to send reminders.",
       "templateHint": "Placeholders: customer_name, store_name, last_purchase_date, refill_due_date.",
+      "alertPhonesHint": "Comma separated, with country code (e.g. +919000000000). These numbers get a WhatsApp alert when sending pauses itself, for example when WhatsApp moves the template to Marketing.",
       "wholeNumbers": "Use whole numbers.",
       "saved": "Settings saved",
       "singlePurchase": "Customers who bought once",

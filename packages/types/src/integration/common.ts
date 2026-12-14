@@ -125,6 +125,12 @@ export interface MessagingBroadcast {
   recipients: MessagingBroadcastRecipient[]
   /** Comma-separated contact tags, for providers that keep contacts. */
   tags?: string
+  /**
+   * Template categories the broadcast may go out as (e.g. `["UTILITY"]`). A
+   * provider that can tell refuses the broadcast when the template's current
+   * category isn't listed, with `halt` and `template_category`.
+   */
+  allowed_categories?: string[]
 }
 
 export interface MessagingBroadcastResult {
@@ -154,6 +160,8 @@ export interface MessagingSendFailure extends Error {
    * request failed, so it may be sending. Never resend.
    */
   broadcast_id?: string
+  /** Broadcasts only: refused because the template is now this category (see `allowed_categories`). */
+  template_category?: string
 }
 
 export type MessagingDeliveryStatus = "sent" | "delivered" | "read" | "failed"

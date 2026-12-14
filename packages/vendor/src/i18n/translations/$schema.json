@@ -13986,9 +13986,12 @@
                 },
                 "estimated_template": {
                   "type": "string"
+                },
+                "alert_phones": {
+                  "type": "string"
                 }
               },
-              "required": ["lead_days", "consolidation_days", "cooldown_days", "lapse_after_days", "min_cycle_days", "max_cycle_days", "lookback_days", "daily_send_cap", "window_start", "window_end", "messaging_provider", "template", "single_purchase_mode", "single_purchase_min_quantity", "estimated_template"],
+              "required": ["lead_days", "consolidation_days", "cooldown_days", "lapse_after_days", "min_cycle_days", "max_cycle_days", "lookback_days", "daily_send_cap", "window_start", "window_end", "messaging_provider", "template", "single_purchase_mode", "single_purchase_min_quantity", "estimated_template", "alert_phones"],
               "additionalProperties": false
             },
             "halted": {
@@ -14007,6 +14010,9 @@
               "type": "string"
             },
             "templateHint": {
+              "type": "string"
+            },
+            "alertPhonesHint": {
               "type": "string"
             },
             "wholeNumbers": {
@@ -14047,7 +14053,7 @@
               "type": "string"
             }
           },
-          "required": ["header", "hint", "enabled", "enabledHint", "dryRun", "dryRunHint", "fields", "halted", "resume", "resumed", "noMessaging", "connectMessaging", "templateHint", "wholeNumbers", "saved", "singlePurchase", "singlePurchaseHint", "singlePurchaseModes", "reviewEstimated", "reviewEstimatedHint", "estimatedTemplateHint"],
+          "required": ["header", "hint", "enabled", "enabledHint", "dryRun", "dryRunHint", "fields", "halted", "resume", "resumed", "noMessaging", "connectMessaging", "templateHint", "alertPhonesHint", "wholeNumbers", "saved", "singlePurchase", "singlePurchaseHint", "singlePurchaseModes", "reviewEstimated", "reviewEstimatedHint", "estimatedTemplateHint"],
           "additionalProperties": false
         },
         "domain": {
