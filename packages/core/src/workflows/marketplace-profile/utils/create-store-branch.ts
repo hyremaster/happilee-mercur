@@ -12,6 +12,7 @@ import { syncStoreFulfillmentOptionsWorkflow } from "../workflows/sync-store-ful
 import {
   LocationDeliveryAreaInput,
   refreshStoreProfileCommerceRollup,
+  SerializedDeliveryArea,
   syncLocationDeliveryAreas,
 } from "./location-delivery-areas"
 
@@ -45,12 +46,7 @@ export type CreatedStoreBranch = {
   longitude: number | null
   commerce_type: StoreCommerceType | null
   fulfillment_methods: StoreFulfillmentMethod[] | null
-  delivery_areas: Array<{
-    id: string
-    area_sense_id: string
-    area_name: string
-    stock_location_id: string | null
-  }>
+  delivery_areas: SerializedDeliveryArea[]
 }
 
 /**
@@ -152,11 +148,6 @@ export async function createStoreBranch(
     fulfillment_methods:
       ((detail as { fulfillment_methods?: StoreFulfillmentMethod[] | null })
         .fulfillment_methods ?? null),
-    delivery_areas: savedAreas.map((a) => ({
-      id: a.id,
-      area_sense_id: a.area_sense_id,
-      area_name: a.area_name,
-      stock_location_id: a.stock_location_id ?? null,
-    })),
+    delivery_areas: savedAreas,
   }
 }

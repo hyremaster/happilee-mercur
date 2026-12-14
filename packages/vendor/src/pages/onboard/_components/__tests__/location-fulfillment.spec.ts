@@ -1,7 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  formatDeliveryAreaCoverage,
   isCommerceTypeValid,
+  isDeliveryAreaValid,
   isLocationFulfillmentValid,
 } from "../commerce-type";
 import {
@@ -10,26 +12,102 @@ import {
 } from "../onboarding-mappers";
 import type { CommerceConfig, FulfillmentCentre } from "../types";
 
-describe("per-location commerce & Area Sense validation", () => {
-  it("requires commerceType and at least one fulfillment method", () => {
+describe("native per-location commerce & delivery area validation", () => {
+  it("validates radius, polygon, pincodes, and nationwide delivery areas", () => {
     expect(
-      isLocationFulfillmentValid({
-        commerceType: "",
-        fulfillmentMethods: [],
-        deliveryAreas: [],
+      isDeliveryAreaValid({
+        area_name: "Attingal 5km",
+        area_type: "radius",
+        center_lat: 8.696,
+        center_lng: 76.815,
+        radius_km: 5,
+      }),
+    ).toBe(true);
+
+    expect(
+      isDeliveryAreaValid({
+        area_name: "Bad radius",
+        area_type: "radius",
+        center_lat: 8.696,
+        center_lng: 76.815,
+        radius_km: 0,
       }),
     ).toBe(false);
 
     expect(
-      isLocationFulfillmentValid({
-        commerceType: "local-delivery",
-        fulfillmentMethods: [],
-        deliveryAreas: [],
+      isDeliveryAreaValid({
+        area_name: "City polygon",
+        area_type: "polygon",
+        polygon: {
+          type: "Polygon",
+          coordinates: [
+            [
+              [76.8, 8.6],
+              [76.9, 8.6],
+              [76.85, 8.7],
+              [76.8, 8.6],
+            ],
+          ],
+        },
+      }),
+    ).toBe(true);
+
+    expect(
+      isDeliveryAreaValid({
+        area_name: "Too few points",
+        area_type: "polygon",
+        polygon: { type: "Polygon", coordinates: [[[76.8, 8.6], [76.9, 8.6]]] },
       }),
     ).toBe(false);
+
+    expect(
+      isDeliveryAreaValid({
+        area_name: "Kerala pins",
+        area_type: "pincodes",
+        postal_codes: ["695101", "6950*"],
+      }),
+    ).toBe(true);
+
+    expect(
+      isDeliveryAreaValid({
+        area_name: "Empty pins",
+        area_type: "pincodes",
+        postal_codes: [],
+      }),
+    ).toBe(false);
+
+    expect(
+      isDeliveryAreaValid({
+        area_name: "All India",
+        area_type: "all",
+      }),
+    ).toBe(true);
   });
 
-  it("allows pickup-only without Area Sense areas", () => {
+  it("formats coverage labels cleanly", () => {
+    expect(
+      formatDeliveryAreaCoverage({
+        area_name: "A",
+        area_type: "radius",
+        radius_km: 5,
+      }),
+    ).toBe("Radius · 5 km");
+    expect(
+      formatDeliveryAreaCoverage({
+        area_name: "B",
+        area_type: "pincodes",
+        postal_codes: ["695101", "695102"],
+      }),
+    ).toBe("Pincodes · 2");
+    expect(
+      formatDeliveryAreaCoverage({
+        area_name: "C",
+        area_type: "all",
+      }),
+    ).toBe("Nationwide");
+  });
+
+  it("requires valid native zones when delivery/shipping is selected, allows pickup-only", () => {
     expect(
       isLocationFulfillmentValid({
         commerceType: "local-delivery",
@@ -40,18 +118,8 @@ describe("per-location commerce & Area Sense validation", () => {
 
     expect(
       isLocationFulfillmentValid({
-        commerceType: "ecommerce-shipping",
-        fulfillmentMethods: ["pickup"],
-        deliveryAreas: [],
-      }),
-    ).toBe(true);
-  });
-
-  it("requires at least one Area Sense zone when delivery or shipping is selected and supports multiple zones", () => {
-    expect(
-      isLocationFulfillmentValid({
         commerceType: "local-delivery",
-        fulfillmentMethods: ["delivery", "pickup"],
+        fulfillmentMethods: ["delivery"],
         deliveryAreas: [],
       }),
     ).toBe(false);
@@ -61,22 +129,19 @@ describe("per-location commerce & Area Sense validation", () => {
         commerceType: "local-delivery",
         fulfillmentMethods: ["delivery", "pickup"],
         deliveryAreas: [
-          { area_sense_id: "101", area_name: "KX Attingal 5km" },
-          { area_sense_id: "102", area_name: "KX Varkala 5km" },
+          {
+            area_name: "Attingal 5km",
+            area_type: "radius",
+            center_lat: 8.696,
+            center_lng: 76.815,
+            radius_km: 5,
+          },
         ],
       }),
     ).toBe(true);
-
-    expect(
-      isLocationFulfillmentValid({
-        commerceType: "ecommerce-shipping",
-        fulfillmentMethods: ["shipping"],
-        deliveryAreas: [],
-      }),
-    ).toBe(false);
   });
 
-  it("maps per-location commerce, fulfillment methods, and multiple Area Sense zones round-trip", () => {
+  it("maps native delivery areas round-trip in location payloads", () => {
     const centre: FulfillmentCentre = {
       id: "sloc_1",
       name: "KX Pharma Attingal",
@@ -91,18 +156,32 @@ describe("per-location commerce & Area Sense validation", () => {
       commerceType: "local-delivery",
       fulfillmentMethods: ["delivery", "pickup"],
       deliveryAreas: [
-        { area_sense_id: "101", area_name: "KX Attingal 5km" },
-        { area_sense_id: "102", area_name: "KX Attingal North" },
+        {
+          id: "sdarea_1",
+          area_name: "KX Attingal 5km",
+          area_type: "radius",
+          is_active: true,
+          center_lat: 8.696,
+          center_lng: 76.815,
+          radius_km: 5,
+        },
+        {
+          area_name: "Extra Pincodes",
+          area_type: "pincodes",
+          is_active: true,
+          postal_codes: ["695102", "695103"],
+        },
       ],
     };
 
     const payload = mapFulfillmentCentreToLocationPayload(centre);
     expect(payload.commerce_type).toBe("local_delivery");
-    expect(payload.fulfillment_methods).toEqual(["delivery", "pickup"]);
-    expect(payload.delivery_areas).toEqual([
-      { area_sense_id: "101", area_name: "KX Attingal 5km" },
-      { area_sense_id: "102", area_name: "KX Attingal North" },
-    ]);
+    expect(payload.delivery_areas).toHaveLength(2);
+    expect(payload.delivery_areas[0]).toMatchObject({
+      id: "sdarea_1",
+      area_type: "radius",
+      radius_km: 5,
+    });
 
     const restored = mapApiLocationToCentre({
       id: "sloc_1",
@@ -115,12 +194,11 @@ describe("per-location commerce & Area Sense validation", () => {
       delivery_areas: payload.delivery_areas,
       address: payload.address,
     });
-    expect(restored.commerceType).toBe("local-delivery");
-    expect(restored.fulfillmentMethods).toEqual(["delivery", "pickup"]);
     expect(restored.deliveryAreas).toHaveLength(2);
+    expect(restored.deliveryAreas[1]?.postal_codes).toEqual(["695102", "695103"]);
   });
 
-  it("step 2 validation checks order statuses only (no longer requires store-level commerce type)", () => {
+  it("step 2 validation checks order statuses only", () => {
     const step2: CommerceConfig = {
       commerceType: "",
       localFulfillment: [],

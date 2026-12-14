@@ -1,22 +1,11 @@
 /**
  * Environment-aware configuration for the vendor panel.
- *
- * Combines:
- * - runtime environment detection (hostname of the current vendor host)
- * - optional Vite env override (`VITE_AREA_SENSE_APP_URL`)
  */
 
 export type AppEnvironment = "development" | "staging" | "production";
 
-const AREA_SENSE_APP_PATH = "/my-apps/area-sense";
 const MY_APPS_PATH = "/my-apps";
 const LOCAL_SESSION_EXPIRED_PATH = "/login?reason=Unauthorized";
-
-export const AREA_SENSE_APP_URLS: Record<AppEnvironment, string> = {
-  development: `https://dev-app.happilee.io${AREA_SENSE_APP_PATH}`,
-  staging: `https://stage-app.happilee.io${AREA_SENSE_APP_PATH}`,
-  production: `https://app.happilee.io${AREA_SENSE_APP_PATH}`,
-};
 
 /** Happilee My Apps hub for each deployment (session-expired redirect target). */
 export const MY_APPS_URLS: Record<AppEnvironment, string> = {
@@ -42,21 +31,7 @@ const LOCAL_VENDOR_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
 export type EnvironmentConfigOptions = {
   hostname?: string;
-  /** Explicit override; when omitted, reads `import.meta.env.VITE_AREA_SENSE_APP_URL`. */
-  areaSenseAppUrl?: string | null;
 };
-
-function readViteAreaSenseAppUrl(): string | undefined {
-  try {
-    const value = import.meta.env?.VITE_AREA_SENSE_APP_URL;
-    if (typeof value === "string" && value.trim().length > 0) {
-      return value.trim();
-    }
-  } catch {
-    // import.meta.env may be unavailable outside Vite (e.g. unit tests).
-  }
-  return undefined;
-}
 
 function resolveHostname(hostname?: string): string {
   if (hostname !== undefined) {
@@ -99,23 +74,4 @@ export function redirectOnSessionExpired(
   options: Pick<EnvironmentConfigOptions, "hostname"> = {},
 ): void {
   window.location.href = getSessionExpiredRedirectUrl(options);
-}
-
-/**
- * Area Sense deep-link for the current deployment.
- * Precedence: explicit/Vite override → hostname map → production default.
- */
-export function getAreaSenseAppUrl(
-  options: EnvironmentConfigOptions = {},
-): string {
-  const override =
-    options.areaSenseAppUrl !== undefined
-      ? options.areaSenseAppUrl
-      : readViteAreaSenseAppUrl();
-
-  if (typeof override === "string" && override.trim().length > 0) {
-    return override.trim();
-  }
-
-  return AREA_SENSE_APP_URLS[detectAppEnvironment(options.hostname)];
 }

@@ -1784,13 +1784,13 @@
     "domain": "Locations & Shipping",
     "deliveryAreas": {
       "header": "Delivery areas",
-      "hint": "Customers enter their pincode; the branch of the delivery area that covers it serves the order and shows its stock.",
-      "empty": "No delivery areas yet. Add an Area Sense zone above or inside a location.",
+      "hint": "Define radius circles, custom map polygons, or serviceable pincodes for each branch.",
+      "empty": "No delivery areas yet. Click Add area above or configure zones inside a location.",
       "branch": "Branch",
       "noBranch": "No branch",
       "saved": "Delivery area updated",
       "add": "Add area",
-      "areaLabel": "Area Sense zone",
+      "areaLabel": "Delivery zone",
       "added": "Delivery area added",
       "removed": "Delivery area removed"
     },

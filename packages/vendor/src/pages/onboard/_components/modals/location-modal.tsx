@@ -120,8 +120,6 @@ type LocationModalProps = {
   onOpenChange: (open: boolean) => void;
   mode: "add" | "edit";
   centre?: FulfillmentCentre | null;
-  /** Map of `area_sense_id -> branchName` for areas already owned by sibling locations. */
-  assignedElsewhere?: Record<string, string>;
   onSave: (centre: FulfillmentCentre) => void | Promise<void>;
   isSaving?: boolean;
 };
@@ -193,7 +191,6 @@ export const LocationModal = ({
   onOpenChange,
   mode,
   centre,
-  assignedElsewhere,
   onSave,
   isSaving = false,
 }: LocationModalProps) => {
@@ -829,7 +826,8 @@ export const LocationModal = ({
           commerceType={commerceType}
           fulfillmentMethods={fulfillmentMethods}
           deliveryAreas={deliveryAreas}
-          assignedElsewhere={assignedElsewhere}
+          defaultCenter={center}
+          defaultName={name.trim()}
           onChange={(patch) => {
             if (patch.commerceType !== undefined) {
               setCommerceType(patch.commerceType);

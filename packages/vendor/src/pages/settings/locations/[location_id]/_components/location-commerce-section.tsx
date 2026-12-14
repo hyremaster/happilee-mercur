@@ -11,12 +11,20 @@ import {
 } from "@pages/onboard/_components/shared/location-fulfillment-fields";
 import type {
   CommerceType,
+  DeliveryAreaType,
   LocationDeliveryArea,
 } from "@pages/onboard/_components/types";
 import {
   getStoreLocations,
   updateStoreLocation,
 } from "@/services/storeServices";
+
+const VALID_TYPES = new Set<DeliveryAreaType>([
+  "radius",
+  "polygon",
+  "pincodes",
+  "all",
+]);
 
 const fromApiCommerceType = (value?: string | null): CommerceType => {
   if (value === "local_delivery") return "local-delivery";
@@ -32,7 +40,7 @@ const toApiCommerceType = (value: CommerceType): string | null => {
 
 /**
  * Per-location commerce model, fulfillment methods (Delivery/Shipping & Pick-up),
- * and Area Sense delivery areas on the Location detail page.
+ * and native delivery areas on the Location detail page.
  */
 export const LocationCommerceSection = ({
   locationId,
@@ -53,17 +61,6 @@ export const LocationCommerceSection = ({
     [data, locationId],
   );
 
-  const assignedElsewhere = useMemo(() => {
-    const map: Record<string, string> = {};
-    for (const loc of data?.locations ?? []) {
-      if (loc.id === locationId) continue;
-      for (const area of loc.delivery_areas ?? []) {
-        map[area.area_sense_id] = loc.name ?? "another location";
-      }
-    }
-    return map;
-  }, [data, locationId]);
-
   const [commerceType, setCommerceType] = useState<CommerceType>("");
   const [fulfillmentMethods, setFulfillmentMethods] = useState<string[]>([]);
   const [deliveryAreas, setDeliveryAreas] = useState<LocationDeliveryArea[]>([]);
@@ -75,8 +72,18 @@ export const LocationCommerceSection = ({
     setFulfillmentMethods([...(currentLocation.fulfillment_methods ?? [])]);
     setDeliveryAreas(
       (currentLocation.delivery_areas ?? []).map((a) => ({
-        area_sense_id: a.area_sense_id,
+        id: a.id,
         area_name: a.area_name,
+        area_type:
+          a.area_type && VALID_TYPES.has(a.area_type as DeliveryAreaType)
+            ? (a.area_type as DeliveryAreaType)
+            : "radius",
+        is_active: a.is_active !== false,
+        center_lat: a.center_lat ?? null,
+        center_lng: a.center_lng ?? null,
+        radius_km: a.radius_km ?? null,
+        polygon: a.polygon ?? null,
+        postal_codes: a.postal_codes ?? null,
       })),
     );
     setIsDirty(false);
@@ -117,14 +124,20 @@ export const LocationCommerceSection = ({
     deliveryAreas,
   });
 
+  const defaultCenter =
+    typeof currentLocation?.latitude === "number" &&
+    typeof currentLocation?.longitude === "number"
+      ? { lat: currentLocation.latitude, lng: currentLocation.longitude }
+      : null;
+
   return (
     <Container className="divide-y p-0">
       <div className="flex items-center justify-between gap-4 px-6 py-4">
         <div className="flex flex-col gap-y-1">
           <Heading level="h2">Commerce type &amp; delivery areas</Heading>
           <Text size="small" className="text-ui-fg-subtle">
-            Configure how this location fulfills orders and which Area Sense
-            delivery areas it covers.
+            Configure how this location fulfills orders and define its native
+            delivery zones (radius, polygon, or pincodes).
           </Text>
         </div>
         <Button
@@ -147,7 +160,8 @@ export const LocationCommerceSection = ({
             commerceType={commerceType}
             fulfillmentMethods={fulfillmentMethods}
             deliveryAreas={deliveryAreas}
-            assignedElsewhere={assignedElsewhere}
+            defaultCenter={defaultCenter}
+            defaultName={currentLocation?.name ?? ""}
             onChange={(patch) => {
               if (patch.commerceType !== undefined) {
                 setCommerceType(patch.commerceType);

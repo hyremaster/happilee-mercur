@@ -1,9 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-  AREA_SENSE_APP_URLS,
   detectAppEnvironment,
-  getAreaSenseAppUrl,
   getSessionExpiredRedirectUrl,
   isLocalVendorHost,
   MY_APPS_URLS,
@@ -61,37 +59,5 @@ describe("getSessionExpiredRedirectUrl", () => {
         hostname: "stage-vendor-ecom.happilee.io",
       }),
     ).toBe(MY_APPS_URLS.staging);
-  });
-});
-
-describe("getAreaSenseAppUrl", () => {
-  test("redirects local and ramish.dev to Happilee dev Area Sense", () => {
-    expect(getAreaSenseAppUrl({ hostname: "localhost", areaSenseAppUrl: null })).toBe(
-      AREA_SENSE_APP_URLS.development,
-    );
-    expect(
-      getAreaSenseAppUrl({
-        hostname: "vendor-ecom.ramish.dev",
-        areaSenseAppUrl: null,
-      }),
-    ).toBe("https://dev-app.happilee.io/my-apps/area-sense");
-  });
-
-  test("redirects stage vendor to Happilee stage Area Sense", () => {
-    expect(
-      getAreaSenseAppUrl({
-        hostname: "stage-vendor-ecom.happilee.io",
-        areaSenseAppUrl: null,
-      }),
-    ).toBe("https://stage-app.happilee.io/my-apps/area-sense");
-  });
-
-  test("prefers explicit env override over hostname mapping", () => {
-    expect(
-      getAreaSenseAppUrl({
-        hostname: "stage-vendor-ecom.happilee.io",
-        areaSenseAppUrl: "https://custom.example/area-sense",
-      }),
-    ).toBe("https://custom.example/area-sense");
   });
 });

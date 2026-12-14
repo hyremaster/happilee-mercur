@@ -5,6 +5,7 @@ import {
 } from "@medusajs/medusa/api/utils/validators"
 import {
   StoreCommerceType,
+  StoreDeliveryAreaType,
   StoreFulfillmentMethod,
   StoreIndustry,
   StoreOrderStatusType,
@@ -230,11 +231,77 @@ export const VendorGetStoreLocationsParams = createFindParams({
   limit: 50,
 })
 
-const locationDeliveryAreaSchema = z.object({
-  area_sense_id: z.string().min(1),
-  area_name: z.string().min(1),
+const geoJsonPolygonSchema = z.object({
+  type: z.literal("Polygon"),
+  coordinates: z
+    .array(
+      z
+        .array(
+          z.tuple([
+            z.number().min(-180).max(180),
+            z.number().min(-90).max(90),
+          ])
+        )
+        .min(3)
+    )
+    .min(1),
+})
+
+const nativeDeliveryAreaBaseSchema = z.object({
+  id: z.string().optional(),
+  area_name: z.preprocess(
+    (val: unknown) => (typeof val === "string" ? val.trim() : val),
+    z.string().min(1)
+  ),
+  area_type: z.nativeEnum(StoreDeliveryAreaType),
+  is_active: z.boolean().optional(),
+  center_lat: z.number().min(-90).max(90).nullish(),
+  center_lng: z.number().min(-180).max(180).nullish(),
+  radius_km: z.number().positive().max(500).nullish(),
+  polygon: geoJsonPolygonSchema.nullish(),
+  postal_codes: z.array(z.string().trim().min(1).max(20)).nullish(),
   metadata: z.record(z.unknown()).nullable().optional(),
 })
+
+function validateNativeDeliveryAreaGeometry(
+  data: z.infer<typeof nativeDeliveryAreaBaseSchema>,
+  ctx: z.RefinementCtx
+) {
+  if (data.area_type === StoreDeliveryAreaType.RADIUS) {
+    if (
+      typeof data.center_lat !== "number" ||
+      typeof data.center_lng !== "number" ||
+      typeof data.radius_km !== "number" ||
+      data.radius_km <= 0
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Radius areas require center_lat, center_lng, and radius_km > 0.",
+        path: ["radius_km"],
+      })
+    }
+  } else if (data.area_type === StoreDeliveryAreaType.POLYGON) {
+    if (!data.polygon?.coordinates?.[0] || data.polygon.coordinates[0].length < 3) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Polygon areas require at least 3 boundary coordinates.",
+        path: ["polygon"],
+      })
+    }
+  } else if (data.area_type === StoreDeliveryAreaType.PINCODES) {
+    if (!data.postal_codes || data.postal_codes.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Pincode areas require at least one postal code.",
+        path: ["postal_codes"],
+      })
+    }
+  }
+}
+
+const locationDeliveryAreaSchema = nativeDeliveryAreaBaseSchema.superRefine(
+  validateNativeDeliveryAreaGeometry
+)
 
 // POST /vendor/store-onboarding/:id/locations
 export type VendorCreateStoreLocationType = z.infer<
@@ -300,35 +367,52 @@ export const VendorUpdateStoreLocation = z.object({
   within12h_capacity: z.number().int().min(0).nullable().optional(),
 })
 
-// ---- Area Sense delivery areas (wizard step 2) ----------------------------
+// ---- Native delivery areas ------------------------------------------------
 
-// GET /vendor/store-onboarding/area-sense/areas — proxy query params.
-export type VendorGetAreaSenseParamsType = z.infer<typeof VendorGetAreaSenseParams>
-export const VendorGetAreaSenseParams = z.object({
-  search: z.string().optional(),
-})
+// POST /vendor/store-onboarding/:id/delivery-areas — create a single native area.
+export type VendorCreateDeliveryAreaType = z.infer<
+  typeof VendorCreateDeliveryArea
+>
+export const VendorCreateDeliveryArea = nativeDeliveryAreaBaseSchema
+  .extend({
+    stock_location_id: z.string().nullable().optional(),
+  })
+  .superRefine(validateNativeDeliveryAreaGeometry)
 
-// POST /vendor/store-onboarding/:id/delivery-areas — replace saved areas.
-export type VendorSaveDeliveryAreasType = z.infer<typeof VendorSaveDeliveryAreas>
-export const VendorSaveDeliveryAreas = z.object({
-  areas: z.array(
-    z.object({
-      area_sense_id: z.string(),
-      area_name: z.string(),
-      /** The branch that delivers here. Left out: an area saved before keeps its branch. */
-      stock_location_id: z.string().nullable().optional(),
-      metadata: z.record(z.unknown()).nullable().optional(),
-    })
-  ),
-})
-
-export type VendorUpdateDeliveryAreaType = z.infer<typeof VendorUpdateDeliveryArea>
+// POST /vendor/store-onboarding/:id/delivery-areas/:area_id — partial update.
+export type VendorUpdateDeliveryAreaType = z.infer<
+  typeof VendorUpdateDeliveryArea
+>
 export const VendorUpdateDeliveryArea = z.object({
+  area_name: z.preprocess(
+    (val: unknown) => (typeof val === "string" ? val.trim() : val),
+    z.string().min(1).optional()
+  ),
+  area_type: z.nativeEnum(StoreDeliveryAreaType).optional(),
+  is_active: z.boolean().optional(),
+  center_lat: z.number().min(-90).max(90).nullish(),
+  center_lng: z.number().min(-180).max(180).nullish(),
+  radius_km: z.number().positive().max(500).nullish(),
+  polygon: geoJsonPolygonSchema.nullish(),
+  postal_codes: z.array(z.string().trim().min(1).max(20)).nullish(),
   stock_location_id: z.string().nullable().optional(),
-  /** When supplied for an area not yet saved on the store, creates it (upsert). */
-  area_name: z.string().min(1).optional(),
   metadata: z.record(z.unknown()).nullable().optional(),
 })
+
+// POST /vendor/store-onboarding/:id/delivery-areas/test — live coverage check.
+export type VendorTestDeliveryAreaType = z.infer<typeof VendorTestDeliveryArea>
+export const VendorTestDeliveryArea = z
+  .object({
+    postal_code: z.string().trim().min(1).optional(),
+    latitude: z.number().min(-90).max(90).optional(),
+    longitude: z.number().min(-180).max(180).optional(),
+  })
+  .refine(
+    (v) =>
+      Boolean(v.postal_code) ||
+      (v.latitude !== undefined && v.longitude !== undefined),
+    { message: "Provide postal_code or both latitude and longitude." }
+  )
 
 export type VendorUpdateStoreType = z.infer<typeof VendorUpdateStore>
 export const VendorUpdateStore = z.object({

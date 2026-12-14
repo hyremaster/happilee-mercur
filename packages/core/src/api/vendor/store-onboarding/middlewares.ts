@@ -22,9 +22,9 @@ import {
   VendorCreateDraft,
   VendorSaveDraftStep,
   VendorSubmitDraft,
-  VendorGetAreaSenseParams,
-  VendorSaveDeliveryAreas,
+  VendorCreateDeliveryArea,
   VendorUpdateDeliveryArea,
+  VendorTestDeliveryArea,
   VendorCreatePaymentGateway,
   VendorUpdatePaymentGateway,
 } from "./validators"
@@ -53,13 +53,7 @@ export const vendorStoreOnboardingMiddlewares: MiddlewareRoute[] = [
       ),
     ],
   },
-  // GET /vendor/store-onboarding/area-sense/areas — proxy available areas
-  {
-    method: ["GET"],
-    matcher: "/vendor/store-onboarding/area-sense/areas",
-    middlewares: [validateAndTransformQuery(VendorGetAreaSenseParams, {})],
-  },
-  // GET/POST /vendor/store-onboarding/:id/delivery-areas — list/replace areas
+  // GET/POST /vendor/store-onboarding/:id/delivery-areas — list/create native areas
   {
     method: ["GET"],
     matcher: "/vendor/store-onboarding/:id/delivery-areas",
@@ -68,9 +62,15 @@ export const vendorStoreOnboardingMiddlewares: MiddlewareRoute[] = [
   {
     method: ["POST"],
     matcher: "/vendor/store-onboarding/:id/delivery-areas",
-    middlewares: [validateAndTransformBody(VendorSaveDeliveryAreas)],
+    middlewares: [validateAndTransformBody(VendorCreateDeliveryArea)],
   },
-  // POST /vendor/store-onboarding/:id/delivery-areas/:area_sense_id — set its branch
+  // POST /vendor/store-onboarding/:id/delivery-areas-test — live coverage preview
+  {
+    method: ["POST"],
+    matcher: "/vendor/store-onboarding/:id/delivery-areas-test",
+    middlewares: [validateAndTransformBody(VendorTestDeliveryArea)],
+  },
+  // POST /vendor/store-onboarding/:id/delivery-areas/:area_sense_id — update area
   {
     method: ["POST"],
     matcher: "/vendor/store-onboarding/:id/delivery-areas/:area_sense_id",

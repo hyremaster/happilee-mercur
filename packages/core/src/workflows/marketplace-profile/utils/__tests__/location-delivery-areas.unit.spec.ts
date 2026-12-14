@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test"
-import { MercurModules, StoreCommerceType, StoreFulfillmentMethod } from "@mercurjs/types"
+import {
+  MercurModules,
+  StoreCommerceType,
+  StoreDeliveryAreaType,
+  StoreFulfillmentMethod,
+} from "@mercurjs/types"
 
 import {
   deleteLocationDeliveryAreas,
@@ -10,8 +15,14 @@ import {
 type AreaRow = {
   id: string
   seller_id: string
-  area_sense_id: string
   area_name: string
+  area_type: string | null
+  is_active: boolean
+  center_lat: number | null
+  center_lng: number | null
+  radius_km: number | null
+  polygon: unknown
+  postal_codes: string[] | null
   stock_location_id: string | null
   metadata: Record<string, unknown> | null
 }
@@ -32,11 +43,7 @@ function makeMockContainer(initialAreas: AreaRow[]) {
       fulfillment_methods: null,
     },
   ]
-  const details: Array<{
-    stock_location_id: string
-    commerce_type: string | null
-    fulfillment_methods: string[] | null
-  }> = [
+  const details = [
     {
       stock_location_id: "sloc_1",
       commerce_type: StoreCommerceType.LOCAL_DELIVERY,
@@ -75,7 +82,11 @@ function makeMockContainer(initialAreas: AreaRow[]) {
     async listStoreProfiles(filter: { seller_id: string }) {
       return profiles.filter((p) => p.seller_id === filter.seller_id)
     },
-    async updateStoreProfiles(patch: { id: string; commerce_type?: string | null; fulfillment_methods?: string[] | null }) {
+    async updateStoreProfiles(patch: {
+      id: string
+      commerce_type?: string | null
+      fulfillment_methods?: string[] | null
+    }) {
       const p = profiles.find((row) => row.id === patch.id)
       if (p) Object.assign(p, patch)
       return p
@@ -104,57 +115,96 @@ function makeMockContainer(initialAreas: AreaRow[]) {
   return { container, getRows: () => rows, getProfile: () => profiles[0] }
 }
 
-describe("location-delivery-areas", () => {
-  it("syncs areas for one location without touching another location's areas", async () => {
+describe("location-delivery-areas (native)", () => {
+  it("syncs areas for one location (update, create, delete) without touching sibling locations", async () => {
     const { container, getRows } = makeMockContainer([
       {
-        id: "a1",
+        id: "sdarea_1",
         seller_id: "sel_1",
-        area_sense_id: "101",
         area_name: "Attingal 5km",
+        area_type: "radius",
+        is_active: true,
+        center_lat: 8.696,
+        center_lng: 76.815,
+        radius_km: 5,
+        polygon: null,
+        postal_codes: null,
         stock_location_id: "sloc_1",
         metadata: null,
       },
       {
-        id: "a2",
+        id: "sdarea_2",
         seller_id: "sel_1",
-        area_sense_id: "102",
+        area_name: "Attingal Old",
+        area_type: "pincodes",
+        is_active: true,
+        center_lat: null,
+        center_lng: null,
+        radius_km: null,
+        polygon: null,
+        postal_codes: ["695101"],
+        stock_location_id: "sloc_1",
+        metadata: null,
+      },
+      {
+        id: "sdarea_sibling",
+        seller_id: "sel_1",
         area_name: "Varkala 5km",
+        area_type: "radius",
+        is_active: true,
+        center_lat: 8.737,
+        center_lng: 76.716,
+        radius_km: 5,
+        polygon: null,
+        postal_codes: null,
         stock_location_id: "sloc_2",
         metadata: null,
       },
+    ])
+
+    const result = await syncLocationDeliveryAreas(container, "sel_1", "sloc_1", [
       {
-        id: "a3",
-        seller_id: "sel_1",
-        area_sense_id: "103",
-        area_name: "Unassigned Zone",
-        stock_location_id: null,
-        metadata: null,
+        id: "sdarea_1",
+        area_name: "Attingal 7km",
+        area_type: StoreDeliveryAreaType.RADIUS,
+        center_lat: 8.696,
+        center_lng: 76.815,
+        radius_km: 7,
+      },
+      {
+        area_name: "Extra Pincodes",
+        area_type: StoreDeliveryAreaType.PINCODES,
+        postal_codes: [" 695102 ", "695102", "695103"],
       },
     ])
 
-    // Replace sloc_1's areas with [103 (claimed from unassigned), 104 (brand new)]
-    const result = await syncLocationDeliveryAreas(container, "sel_1", "sloc_1", [
-      { area_sense_id: "103", area_name: "Unassigned Zone" },
-      { area_sense_id: "104", area_name: "Attingal East" },
+    expect(result).toHaveLength(2)
+    expect(result.find((r) => r.id === "sdarea_1")?.radius_km).toBe(7)
+    expect(result.find((r) => r.area_name === "Extra Pincodes")?.postal_codes).toEqual([
+      "695102",
+      "695103",
     ])
-
-    expect(result.map((r) => r.area_sense_id).sort()).toEqual(["103", "104"])
-    // sloc_2's area (102) MUST stay untouched; sloc_1's removed area (101) is deleted.
-    expect(getRows().map((r) => [r.area_sense_id, r.stock_location_id])).toEqual([
-      ["102", "sloc_2"],
-      ["103", "sloc_1"],
-      ["104", "sloc_1"],
+    // Sibling area stays untouched; removed sloc_1 area (sdarea_2) is deleted.
+    expect(getRows().map((r) => [r.id, r.stock_location_id])).toEqual([
+      ["sdarea_1", "sloc_1"],
+      ["sdarea_sibling", "sloc_2"],
+      ["sdarea_new_1", "sloc_1"],
     ])
   })
 
-  it("rejects assigning an Area Sense zone already owned by another location", async () => {
+  it("rejects modifying an area id owned by another location", async () => {
     const { container } = makeMockContainer([
       {
-        id: "a2",
+        id: "sdarea_sibling",
         seller_id: "sel_1",
-        area_sense_id: "102",
         area_name: "Varkala 5km",
+        area_type: "radius",
+        is_active: true,
+        center_lat: 8.737,
+        center_lng: 76.716,
+        radius_km: 5,
+        polygon: null,
+        postal_codes: null,
         stock_location_id: "sloc_2",
         metadata: null,
       },
@@ -162,33 +212,49 @@ describe("location-delivery-areas", () => {
 
     await expect(
       syncLocationDeliveryAreas(container, "sel_1", "sloc_1", [
-        { area_sense_id: "102", area_name: "Varkala 5km" },
+        {
+          id: "sdarea_sibling",
+          area_name: "Hijacked",
+          area_type: StoreDeliveryAreaType.ALL,
+        },
       ])
-    ).rejects.toThrow(/already assigned to another location/)
+    ).rejects.toThrow(/belongs to another location/)
   })
 
   it("deletes only areas belonging to a deleted location", async () => {
     const { container, getRows } = makeMockContainer([
       {
-        id: "a1",
+        id: "sdarea_1",
         seller_id: "sel_1",
-        area_sense_id: "101",
         area_name: "Attingal 5km",
+        area_type: "radius",
+        is_active: true,
+        center_lat: 8.696,
+        center_lng: 76.815,
+        radius_km: 5,
+        polygon: null,
+        postal_codes: null,
         stock_location_id: "sloc_1",
         metadata: null,
       },
       {
-        id: "a2",
+        id: "sdarea_2",
         seller_id: "sel_1",
-        area_sense_id: "102",
         area_name: "Varkala 5km",
+        area_type: "radius",
+        is_active: true,
+        center_lat: 8.737,
+        center_lng: 76.716,
+        radius_km: 5,
+        polygon: null,
+        postal_codes: null,
         stock_location_id: "sloc_2",
         metadata: null,
       },
     ])
 
     await deleteLocationDeliveryAreas(container, "sel_1", "sloc_1")
-    expect(getRows().map((r) => r.area_sense_id)).toEqual(["102"])
+    expect(getRows().map((r) => r.id)).toEqual(["sdarea_2"])
   })
 
   it("rolls up per-location commerce_type and fulfillment_methods onto store_profile", async () => {

@@ -7,6 +7,10 @@ import { MercurModules } from "@mercurjs/types"
 
 import type MarketplaceProfileModuleService from "../../../../../modules/marketplace-profile/service"
 import { createStoreBranch } from "../../../../../workflows/marketplace-profile/utils/create-store-branch"
+import {
+  SerializedDeliveryArea,
+  serializeDeliveryArea,
+} from "../../../../../workflows/marketplace-profile/utils/location-delivery-areas"
 import { refetchStockLocation } from "../../../stock-locations/helpers"
 import { assertStoreOwnership } from "../../helpers"
 import { vendorStoreLocationFields } from "../../query-config"
@@ -68,24 +72,11 @@ export const GET = async (
   ])
   const profile = profiles[0]
   const detailByLocation = new Map(details.map((d) => [d.stock_location_id, d]))
-  const areasByLocation = new Map<
-    string,
-    Array<{
-      id: string
-      area_sense_id: string
-      area_name: string
-      stock_location_id: string | null
-    }>
-  >()
+  const areasByLocation = new Map<string, SerializedDeliveryArea[]>()
   for (const area of deliveryAreas) {
     if (!area.stock_location_id) continue
     const list = areasByLocation.get(area.stock_location_id) ?? []
-    list.push({
-      id: area.id,
-      area_sense_id: area.area_sense_id,
-      area_name: area.area_name,
-      stock_location_id: area.stock_location_id,
-    })
+    list.push(serializeDeliveryArea(area as unknown as Record<string, unknown>))
     areasByLocation.set(area.stock_location_id, list)
   }
 

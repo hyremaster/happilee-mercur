@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Button, Heading, Input, Text, toast } from "@medusajs/ui"
-import { useMutation, useQuery } from "@tanstack/react-query"
-import { useMemo, useState } from "react"
+import { useMutation } from "@tanstack/react-query"
+import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import * as zod from "zod"
@@ -26,10 +26,7 @@ import type {
   CommerceType,
   LocationDeliveryArea,
 } from "@pages/onboard/_components/types"
-import {
-  createStoreLocation,
-  getStoreLocations,
-} from "@/services/storeServices"
+import { createStoreLocation } from "@/services/storeServices"
 
 const toApiCommerceType = (commerceType: CommerceType): string | null => {
   if (commerceType === "local-delivery") return "local_delivery"
@@ -60,22 +57,6 @@ export const CreateLocationForm = () => {
   const [commerceType, setCommerceType] = useState<CommerceType>("")
   const [fulfillmentMethods, setFulfillmentMethods] = useState<string[]>([])
   const [deliveryAreas, setDeliveryAreas] = useState<LocationDeliveryArea[]>([])
-
-  const { data: existingLocationsData } = useQuery({
-    queryKey: ["store-onboarding-locations", sellerId ?? ""],
-    enabled: !!sellerId,
-    queryFn: () => getStoreLocations(sellerId!),
-  })
-
-  const assignedElsewhere = useMemo(() => {
-    const map: Record<string, string> = {}
-    for (const loc of existingLocationsData?.locations ?? []) {
-      for (const a of loc.delivery_areas ?? []) {
-        map[a.area_sense_id] = loc.name ?? "another branch"
-      }
-    }
-    return map
-  }, [existingLocationsData])
 
   const form = useForm<zod.infer<typeof CreateLocationSchema>>({
     defaultValues: {
@@ -338,7 +319,7 @@ export const CreateLocationForm = () => {
                   commerceType={commerceType}
                   fulfillmentMethods={fulfillmentMethods}
                   deliveryAreas={deliveryAreas}
-                  assignedElsewhere={assignedElsewhere}
+                  defaultName={form.watch("name")?.trim()}
                   onChange={(patch) => {
                     if (patch.commerceType !== undefined) {
                       setCommerceType(patch.commerceType)
