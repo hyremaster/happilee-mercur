@@ -13,9 +13,13 @@ jest.mock("@mercurjs/core/workflows", () => ({
 
 type Setup = {
   completedOnRecheck?: boolean
+  upiCheckout?: boolean
 }
 
-function buildContainer({ completedOnRecheck = false }: Setup = {}) {
+function buildContainer({
+  completedOnRecheck = false,
+  upiCheckout = false,
+}: Setup = {}) {
   const cart = {
     id: "cart_1",
     completed_at: null,
@@ -52,6 +56,9 @@ function buildContainer({ completedOnRecheck = false }: Setup = {}) {
 
   const registry: Record<string, unknown> = {
     query,
+    upi_payment: {
+      listUpiCheckouts: jest.fn(async () => (upiCheckout ? [{}] : [])),
+    },
     __pg_connection__: {
       raw: jest.fn(async () => ({
         rows: [{ credentials: { key_id: "key", key_secret: "secret" } }],
@@ -89,6 +96,12 @@ describe("reconcile-razorpay-payments", () => {
     await reconcileRazorpayPayments(
       buildContainer({ completedOnRecheck: true })
     )
+
+    expect(run).not.toHaveBeenCalled()
+  })
+
+  it("leaves a UPI intent cart to the UPI job", async () => {
+    await reconcileRazorpayPayments(buildContainer({ upiCheckout: true }))
 
     expect(run).not.toHaveBeenCalled()
   })

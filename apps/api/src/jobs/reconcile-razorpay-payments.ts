@@ -4,6 +4,11 @@ import {
   assertPaymentSessionSeller,
   completeCartWithSplitOrdersWorkflow,
 } from "@mercurjs/core/workflows"
+import { MercurModules } from "@mercurjs/types"
+
+type UpiCheckoutLookup = {
+  listUpiCheckouts: (filters: { cart_id: string }) => Promise<unknown[]>
+}
 
 // Minimal shape of the shared knex connection we use for a raw credential read.
 type PgConnection = {
@@ -119,6 +124,15 @@ export default async function reconcileRazorpayPayments(
         !!s.data?.seller_id
     )
     if (!session?.data?.order_id || !session.data.seller_id) {
+      continue
+    }
+
+    // UPI intent carts have their own job, which checks what was paid; this
+    // one would complete them without those checks.
+    const upiCheckouts = await container
+      .resolve<UpiCheckoutLookup>(MercurModules.UPI_PAYMENT)
+      .listUpiCheckouts({ cart_id: cart.id })
+    if (upiCheckouts.length) {
       continue
     }
 

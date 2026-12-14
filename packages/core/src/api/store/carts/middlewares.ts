@@ -1,4 +1,5 @@
 import {
+  authenticate,
   MedusaNextFunction,
   MedusaRequest,
   MedusaResponse,
@@ -8,7 +9,11 @@ import {
 import { MedusaError } from "@medusajs/framework/utils"
 import { MiddlewareRoute } from "@medusajs/medusa"
 
+import { attachStoreSellerContext } from "../../utils/store-seller-context-middleware"
+import { enforceStoreSessionScope } from "../../utils/store-session-scope-middleware"
 import { rejectForeignStoreLineItem, stampCartStore } from "./store-scope"
+import { StoreCreateUpiIntent } from "./[id]/upi-intent/validators"
+import { storeCartUpiFreezeMiddlewares } from "./upi-freeze"
 import { storeCompleteCartQueryConfig } from "./[id]/complete/query-config"
 import { StoreCompleteCartParams } from "./[id]/complete/validators"
 import { StoreHoldDeliverySlot } from "./[id]/delivery-slot/validators"
@@ -81,7 +86,33 @@ const requireShippingGeoMetadata = (
   }
 }
 
+// The store-session check needs the authenticated customer, so it follows auth.
+const upiCustomer = [
+  authenticate("customer", ["session", "bearer"]),
+  attachStoreSellerContext,
+  enforceStoreSessionScope,
+]
+
 export const storeCartsMiddlewares: MiddlewareRoute[] = [
+  ...storeCartUpiFreezeMiddlewares,
+  {
+    method: ["POST"],
+    matcher: "/store/carts/:id/upi-intent",
+    middlewares: [
+      ...upiCustomer,
+      validateAndTransformBody(StoreCreateUpiIntent),
+    ],
+  },
+  {
+    method: ["GET"],
+    matcher: "/store/carts/:id/upi-intent/status",
+    middlewares: upiCustomer,
+  },
+  {
+    method: ["POST"],
+    matcher: "/store/carts/:id/upi-intent/cancel",
+    middlewares: upiCustomer,
+  },
   {
     // Create + update: a shipping address is optional (the storefront may set
     // it later at checkout), but when one IS provided it must carry geo coords.

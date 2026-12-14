@@ -448,6 +448,7 @@ export type Routes = {
                 terminate: typeof import("../../src/api/admin/sellers/[id]/terminate/route");
                 unsuspend: typeof import("../../src/api/admin/sellers/[id]/unsuspend/route");
                 unterminate: typeof import("../../src/api/admin/sellers/[id]/unterminate/route");
+                upiIntent: typeof import("../../src/api/admin/sellers/[id]/upi-intent/route");
             };
         };
         attributes: typeof import("../../src/api/admin/attributes/route") & {
@@ -467,6 +468,11 @@ export type Routes = {
                 overrides: typeof import("../../src/api/admin/subscription-plans/[id]/overrides/route") & {
                     $overrideId: typeof import("../../src/api/admin/subscription-plans/[id]/overrides/[override_id]/route");
                 };
+            };
+        };
+        upiCheckouts: typeof import("../../src/api/admin/upi-checkouts/route") & {
+            $cartId: {
+                retry: typeof import("../../src/api/admin/upi-checkouts/[cart_id]/retry/route");
             };
         };
     };
@@ -499,6 +505,10 @@ export type Routes = {
                 deliverySlot: typeof import("../../src/api/store/carts/[id]/delivery-slot/route");
                 deliverySlots: typeof import("../../src/api/store/carts/[id]/delivery-slots/route");
                 fulfilmentCheck: typeof import("../../src/api/store/carts/[id]/fulfilment-check/route");
+                upiIntent: typeof import("../../src/api/store/carts/[id]/upi-intent/route") & {
+                    cancel: typeof import("../../src/api/store/carts/[id]/upi-intent/cancel/route");
+                    status: typeof import("../../src/api/store/carts/[id]/upi-intent/status/route");
+                };
             };
         };
         collections: typeof import("@medusajs/medusa/api/store/collections/route") & {
@@ -901,6 +911,7 @@ export type Routes = {
         };
         storeOnboarding: typeof import("../../src/api/vendor/store-onboarding/route") & {
             $id: typeof import("../../src/api/vendor/store-onboarding/[id]/route") & {
+                deliveryAreasTest: typeof import("../../src/api/vendor/store-onboarding/[id]/delivery-areas-test/route");
                 deliveryAreas: typeof import("../../src/api/vendor/store-onboarding/[id]/delivery-areas/route") & {
                     $areaSenseId: typeof import("../../src/api/vendor/store-onboarding/[id]/delivery-areas/[area_sense_id]/route");
                 };
@@ -911,9 +922,6 @@ export type Routes = {
                 paymentGateways: typeof import("../../src/api/vendor/store-onboarding/[id]/payment-gateways/route") & {
                     $gatewayId: typeof import("../../src/api/vendor/store-onboarding/[id]/payment-gateways/[gateway_id]/route");
                 };
-            };
-            areaSense: {
-                areas: typeof import("../../src/api/vendor/store-onboarding/area-sense/areas/route");
             };
             checkHandle: typeof import("../../src/api/vendor/store-onboarding/check-handle/route");
             defaultStatuses: typeof import("../../src/api/vendor/store-onboarding/default-statuses/route");
@@ -931,6 +939,7 @@ export type Routes = {
     };
     hooks: {
         payout: typeof import("../../src/api/hooks/payout/route");
+        razorpayUpi: typeof import("../../src/api/hooks/razorpay-upi/route");
     };
     sso: typeof import("../../src/api/sso/route");
 };
