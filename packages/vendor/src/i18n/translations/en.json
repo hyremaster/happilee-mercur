@@ -1785,10 +1785,14 @@
     "deliveryAreas": {
       "header": "Delivery areas",
       "hint": "Customers enter their pincode; the branch of the delivery area that covers it serves the order and shows its stock.",
-      "empty": "No delivery areas yet. Add them in your store setup.",
+      "empty": "No delivery areas yet. Add an Area Sense zone above or inside a location.",
       "branch": "Branch",
       "noBranch": "No branch",
-      "saved": "Delivery area updated"
+      "saved": "Delivery area updated",
+      "add": "Add area",
+      "areaLabel": "Area Sense zone",
+      "added": "Delivery area added",
+      "removed": "Delivery area removed"
     },
     "deliveryRequests": {
       "header": "Requested areas",

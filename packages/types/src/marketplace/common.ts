@@ -258,6 +258,8 @@ export interface StoreLocationDetailDTO {
   is_active: boolean
   latitude: number | null
   longitude: number | null
+  commerce_type?: string | null
+  fulfillment_methods?: string[] | null
   metadata: Record<string, unknown> | null
   created_at: Date
   updated_at: Date
@@ -269,6 +271,8 @@ export interface CreateStoreLocationDetailDTO {
   is_active?: boolean
   latitude?: number | null
   longitude?: number | null
+  commerce_type?: StoreCommerceType | null
+  fulfillment_methods?: StoreFulfillmentMethod[] | null
   metadata?: Record<string, unknown> | null
 }
 
@@ -277,6 +281,8 @@ export interface UpdateStoreLocationDetailDTO {
   is_active?: boolean
   latitude?: number | null
   longitude?: number | null
+  commerce_type?: StoreCommerceType | null
+  fulfillment_methods?: StoreFulfillmentMethod[] | null
   metadata?: Record<string, unknown> | null
 }
 
@@ -368,6 +374,7 @@ export interface StoreDeliveryAreaDTO {
   seller_id: string
   area_sense_id: string
   area_name: string
+  stock_location_id?: string | null
   metadata: Record<string, unknown> | null
   created_at: Date
   updated_at: Date
@@ -378,12 +385,14 @@ export interface CreateStoreDeliveryAreaDTO {
   seller_id: string
   area_sense_id: string
   area_name: string
+  stock_location_id?: string | null
   metadata?: Record<string, unknown> | null
 }
 
 export interface UpdateStoreDeliveryAreaDTO {
   area_sense_id?: string
   area_name?: string
+  stock_location_id?: string | null
   metadata?: Record<string, unknown> | null
 }
 

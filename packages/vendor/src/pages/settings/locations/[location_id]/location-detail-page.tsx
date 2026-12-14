@@ -8,6 +8,7 @@ import { TwoColumnPage } from "@components/layout/pages";
 import { useStockLocation } from "@hooks/api/stock-locations";
 import { useStoreFeatures } from "@hooks/api/store-features";
 
+import { LocationCommerceSection } from "./_components/location-commerce-section";
 import { LocationGeneralSection } from "./_components/location-general-section";
 import { LocationDeliverySlotsSection } from "./_components/location-delivery-slots-section";
 import LocationsFulfillmentProvidersSection from "./_components/location-fulfillment-providers-section";
@@ -51,6 +52,7 @@ const Root = ({ children }: { children?: ReactNode }) => {
         <TwoColumnPage data={location} hasOutlet>
           <TwoColumnPage.Main>
             <LocationGeneralSection location={location} />
+            <LocationCommerceSection locationId={location.id} />
             {isEnabled(StoreFeatureKey.DELIVERY_SLOTS) && (
               <LocationDeliverySlotsSection locationId={location.id} />
             )}

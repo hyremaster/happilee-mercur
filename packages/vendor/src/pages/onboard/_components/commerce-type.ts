@@ -1,7 +1,27 @@
-import type { CommerceConfig, OrderStatusConfig } from "./types";
+import type {
+  CommerceConfig,
+  CommerceType,
+  LocationDeliveryArea,
+  OrderStatusConfig,
+} from "./types";
 
 export const ORDER_STATUS_DISPLAY_NAME_REQUIRED_MESSAGE =
   "Display name is required for enabled order statuses";
+
+export function isLocationFulfillmentValid(value: {
+  commerceType: CommerceType;
+  fulfillmentMethods: string[];
+  deliveryAreas: LocationDeliveryArea[];
+}): boolean {
+  if (!value.commerceType) return false;
+  if (value.fulfillmentMethods.length === 0) return false;
+  const needsArea =
+    value.commerceType === "local-delivery"
+      ? value.fulfillmentMethods.includes("delivery")
+      : value.fulfillmentMethods.includes("shipping");
+  if (needsArea && value.deliveryAreas.length === 0) return false;
+  return true;
+}
 
 export function getOrderStatusDisplayNameError(
   status: OrderStatusConfig,
@@ -18,22 +38,6 @@ export function getOrderStatusDisplayNameError(
 }
 
 export function isCommerceTypeValid(data: CommerceConfig) {
-  if (!data.commerceType) return false;
-
-  const fulfillment =
-    data.commerceType === "local-delivery"
-      ? data.localFulfillment
-      : data.ecomFulfillment;
-
-  if (fulfillment.length === 0) return false;
-
-  const needsArea =
-    data.commerceType === "local-delivery"
-      ? data.localFulfillment.includes("delivery")
-      : data.ecomFulfillment.includes("shipping");
-
-  if (needsArea && !data.deliveryArea) return false;
-
   if (data.orderStatuses.length === 0) return false;
 
   const hasInvalidActiveDisplayName = data.orderStatuses.some(

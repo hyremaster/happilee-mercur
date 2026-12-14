@@ -723,23 +723,29 @@ export const OnboardPage = () => {
           }));
           toast.success("Location added");
         } else {
-          await updateStoreLocation({
+          const { location } = await updateStoreLocation({
             locationId: centre.id,
             payload,
           });
+          const saved = mapApiLocationToCentre(location);
 
           updateState((prev) => ({
             fulfillmentCentres: replaceFulfillmentCentre(
               prev.fulfillmentCentres,
-              centre,
+              saved,
             ),
           }));
           toast.success("Location updated");
         }
 
         setLocationModal(null);
-      } catch {
-        toast.error("Failed to save location. Please try again.");
+      } catch (error) {
+        toast.error(
+          getApiErrorMessage(
+            error,
+            "Failed to save location. Please try again.",
+          ),
+        );
         throw new Error("Failed to save location");
       }
 
@@ -916,6 +922,17 @@ export const OnboardPage = () => {
           centre={
             locationModal.mode === "edit" ? locationModal.centre : undefined
           }
+          assignedElsewhere={Object.fromEntries(
+            state.fulfillmentCentres
+              .filter(
+                (entry) =>
+                  locationModal.mode !== "edit" ||
+                  entry.id !== locationModal.centre.id,
+              )
+              .flatMap((entry) =>
+                entry.deliveryAreas.map((a) => [a.area_sense_id, entry.name]),
+              ),
+          )}
           onOpenChange={(open) => {
             if (!open) setLocationModal(null);
           }}

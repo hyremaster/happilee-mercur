@@ -35,6 +35,11 @@ export type CommerceConfig = {
   orderStatuses: OrderStatusConfig[];
 };
 
+export type LocationDeliveryArea = {
+  area_sense_id: string;
+  area_name: string;
+};
+
 export type FulfillmentCentre = {
   id: string;
   name: string;
@@ -46,6 +51,9 @@ export type FulfillmentCentre = {
   active: boolean;
   lat?: number;
   lng?: number;
+  commerceType: CommerceType;
+  fulfillmentMethods: string[];
+  deliveryAreas: LocationDeliveryArea[];
 };
 
 export type OnlinePaymentMethodCredentials = {

@@ -21,8 +21,8 @@ export const WIZARD_STEPS: Omit<StepDef, "state">[] = [
     icon: Building02,
   },
   {
-    title: "Commerce type",
-    description: "Orders & fulfillment",
+    title: "Order statuses",
+    description: "Order lifecycle",
     icon: Package,
   },
   {
@@ -140,9 +140,9 @@ export const STEP_HEADINGS = [
   },
   {
     step: "Step 2/4",
-    title: "Commerce type",
+    title: "Order statuses",
     description:
-      "How do you fulfill customer orders? Pick the model that fits your business.",
+      "Customize the order statuses your customers and team see throughout fulfillment.",
   },
   {
     step: "Step 3/4",

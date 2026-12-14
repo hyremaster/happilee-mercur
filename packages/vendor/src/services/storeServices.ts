@@ -76,8 +76,10 @@ export type StoreProfile = {
 };
 
 export type StoreDeliveryArea = {
+  id?: string;
   area_sense_id: string;
   area_name: string;
+  stock_location_id?: string | null;
   metadata?: Record<string, unknown> | null;
 };
 
@@ -121,6 +123,9 @@ export type StoreLocationRow = {
   is_active: boolean;
   latitude: number | null;
   longitude: number | null;
+  commerce_type?: string | null;
+  fulfillment_methods?: string[] | null;
+  delivery_areas?: StoreDeliveryArea[] | null;
   address?: StoreAddress | null;
 };
 
@@ -144,6 +149,12 @@ export type CreateStoreLocationPayload = {
   is_active?: boolean;
   latitude?: number | null;
   longitude?: number | null;
+  commerce_type?: string | null;
+  fulfillment_methods?: string[] | null;
+  delivery_areas?: Array<{
+    area_sense_id: string;
+    area_name: string;
+  }>;
 };
 
 export type UpdateStoreLocationPayload = Partial<CreateStoreLocationPayload>;

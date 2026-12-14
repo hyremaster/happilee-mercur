@@ -89,6 +89,8 @@ export type CreateStoreFulfillmentOptionsInput = {
   currency_code: string
   country_code?: string | null
   fulfillment_methods?: string[] | null
+  /** Optional per-location fulfillment methods; falls back to `fulfillment_methods`. */
+  location_fulfillment_methods?: Record<string, string[] | null | undefined>
   location_ids: string[]
 }
 
@@ -319,8 +321,6 @@ export const createStoreFulfillmentOptionsStep = createStep(
       })
     }
 
-    const kinds = resolveKinds(input.fulfillment_methods)
-
     const fulfillmentModule = container.resolve<IFulfillmentModuleService>(
       Modules.FULFILLMENT
     )
@@ -378,6 +378,12 @@ export const createStoreFulfillmentOptionsStep = createStep(
     }
 
     for (const locationId of input.location_ids) {
+      const kinds = resolveKinds(
+        input.location_fulfillment_methods &&
+          locationId in input.location_fulfillment_methods
+          ? input.location_fulfillment_methods[locationId]
+          : input.fulfillment_methods
+      )
       let location = await readLocation(locationId)
 
       // Manual fulfillment provider, linked once per location.

@@ -151,6 +151,64 @@ export const POST = async (
     happileeApiKey = identityKey?.happilee_api_key ?? null
   }
 
+  const parsedLocations = locations.map((l) => {
+    const rawAreas = Array.isArray(l.delivery_areas)
+      ? (l.delivery_areas as Record<string, unknown>[])
+          .map((a) => ({
+            area_sense_id: asString(a.area_sense_id) ?? "",
+            area_name: asString(a.area_name) ?? "",
+            metadata:
+              (a.metadata as Record<string, unknown> | undefined) ?? null,
+          }))
+          .filter((a) => a.area_sense_id && a.area_name)
+      : []
+
+    return {
+      name: asString(l.name) ?? "",
+      address: asObject(l.address),
+      is_active: typeof l.is_active === "boolean" ? l.is_active : true,
+      latitude: typeof l.latitude === "number" ? l.latitude : null,
+      longitude: typeof l.longitude === "number" ? l.longitude : null,
+      commerce_type:
+        (asString(l.commerce_type) as StoreCommerceType | undefined) ?? null,
+      fulfillment_methods: Array.isArray(l.fulfillment_methods)
+        ? (l.fulfillment_methods.filter(
+            (m): m is StoreFulfillmentMethod => typeof m === "string"
+          ) as StoreFulfillmentMethod[])
+        : null,
+      delivery_areas: rawAreas.length ? rawAreas : null,
+    }
+  })
+
+  // Roll up store-level commerce_type & fulfillment_methods from per-location
+  // configs when not set directly on step 2 (backward-compatible with older drafts).
+  const rolledCommerceTypes = new Set(
+    parsedLocations
+      .map((l) => l.commerce_type)
+      .filter((ct): ct is StoreCommerceType => !!ct)
+  )
+  const rolledCommerceType: StoreCommerceType | null =
+    (commerce.commerce_type as StoreCommerceType | undefined) ??
+    (rolledCommerceTypes.has(StoreCommerceType.LOCAL_DELIVERY)
+      ? StoreCommerceType.LOCAL_DELIVERY
+      : rolledCommerceTypes.has(StoreCommerceType.ECOMMERCE_SHIPPING)
+        ? StoreCommerceType.ECOMMERCE_SHIPPING
+        : null)
+
+  const rolledMethods = new Set<StoreFulfillmentMethod>()
+  for (const loc of parsedLocations) {
+    for (const m of loc.fulfillment_methods ?? []) {
+      rolledMethods.add(m)
+    }
+  }
+  const rolledFulfillmentMethods: StoreFulfillmentMethod[] | null =
+    Array.isArray(commerce.fulfillment_methods) &&
+    commerce.fulfillment_methods.length > 0
+      ? (commerce.fulfillment_methods as StoreFulfillmentMethod[])
+      : rolledMethods.size > 0
+        ? [...rolledMethods]
+        : null
+
   const { result } = await submitStoreDraftWorkflow(req.scope).run({
     input: {
       draft_id: draft.id,
@@ -173,11 +231,8 @@ export const POST = async (
       owner_handle: ownerHandle,
       store_profile: {
         industry: (business.industry as StoreIndustry | undefined) ?? null,
-        commerce_type:
-          (commerce.commerce_type as StoreCommerceType | undefined) ?? null,
-        fulfillment_methods:
-          (commerce.fulfillment_methods as StoreFulfillmentMethod[] | undefined) ??
-          null,
+        commerce_type: rolledCommerceType,
+        fulfillment_methods: rolledFulfillmentMethods,
         storefront_template:
           (storefront.storefront_template as string | undefined) ?? null,
         // Secret seeded server-side from the SSO token (dedicated draft column,
@@ -204,13 +259,7 @@ export const POST = async (
             rank?: number
           }[])
         : null,
-      locations: locations.map((l) => ({
-        name: asString(l.name) ?? "",
-        address: asObject(l.address),
-        is_active: typeof l.is_active === "boolean" ? l.is_active : true,
-        latitude: typeof l.latitude === "number" ? l.latitude : null,
-        longitude: typeof l.longitude === "number" ? l.longitude : null,
-      })),
+      locations: parsedLocations,
       delivery_areas: Array.isArray(commerce.delivery_areas)
         ? (commerce.delivery_areas as Record<string, unknown>[])
             .map((a) => ({
