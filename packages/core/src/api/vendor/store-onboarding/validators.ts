@@ -230,6 +230,12 @@ export const VendorGetStoreLocationsParams = createFindParams({
   limit: 50,
 })
 
+const locationDeliveryAreaSchema = z.object({
+  area_sense_id: z.string().min(1),
+  area_name: z.string().min(1),
+  metadata: z.record(z.unknown()).nullable().optional(),
+})
+
 // POST /vendor/store-onboarding/:id/locations
 export type VendorCreateStoreLocationType = z.infer<
   typeof VendorCreateStoreLocation
@@ -243,6 +249,12 @@ export const VendorCreateStoreLocation = z.object({
   is_active: z.boolean().optional(),
   latitude: z.number().nullish(),
   longitude: z.number().nullish(),
+  commerce_type: z.nativeEnum(StoreCommerceType).nullable().optional(),
+  fulfillment_methods: z
+    .array(z.nativeEnum(StoreFulfillmentMethod))
+    .nullable()
+    .optional(),
+  delivery_areas: z.array(locationDeliveryAreaSchema).optional(),
 })
 
 const openingIntervalSchema = z.object({
@@ -275,6 +287,12 @@ export const VendorUpdateStoreLocation = z.object({
   is_online_enabled: z.boolean().optional(),
   latitude: z.number().nullish(),
   longitude: z.number().nullish(),
+  commerce_type: z.nativeEnum(StoreCommerceType).nullable().optional(),
+  fulfillment_methods: z
+    .array(z.nativeEnum(StoreFulfillmentMethod))
+    .nullable()
+    .optional(),
+  delivery_areas: z.array(locationDeliveryAreaSchema).optional(),
   opening_hours: openingHoursSchema.nullable().optional(),
   timezone: z.string().min(1).optional(),
   prep_minutes: z.number().int().min(0).max(1440).optional(),
@@ -306,7 +324,10 @@ export const VendorSaveDeliveryAreas = z.object({
 
 export type VendorUpdateDeliveryAreaType = z.infer<typeof VendorUpdateDeliveryArea>
 export const VendorUpdateDeliveryArea = z.object({
-  stock_location_id: z.string().nullable(),
+  stock_location_id: z.string().nullable().optional(),
+  /** When supplied for an area not yet saved on the store, creates it (upsert). */
+  area_name: z.string().min(1).optional(),
+  metadata: z.record(z.unknown()).nullable().optional(),
 })
 
 export type VendorUpdateStoreType = z.infer<typeof VendorUpdateStore>

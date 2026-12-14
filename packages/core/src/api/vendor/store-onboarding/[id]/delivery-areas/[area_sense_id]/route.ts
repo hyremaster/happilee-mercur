@@ -11,7 +11,8 @@ import { assertStoreOwnership } from "../../../helpers"
 import { VendorUpdateDeliveryAreaType } from "../../../validators"
 
 // POST /vendor/store-onboarding/:id/delivery-areas/:area_sense_id — set (or
-// clear) the branch that delivers to this area.
+// clear) the branch that delivers to this area. When `area_name` is included
+// and the area isn't saved on this store yet, creates it (upsert).
 export const POST = async (
   req: AuthenticatedMedusaRequest<VendorUpdateDeliveryAreaType>,
   res: MedusaResponse
@@ -19,7 +20,7 @@ export const POST = async (
   const sellerId = req.params.id
   const areaSenseId = req.params.area_sense_id
   await assertStoreOwnership(req, sellerId)
-  const { stock_location_id } = req.validatedBody
+  const { stock_location_id, area_name, metadata } = req.validatedBody
 
   if (stock_location_id && !(await listSellerBranchIds(req.scope, sellerId)).includes(stock_location_id)) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "This branch isn't part of this store.")
@@ -33,12 +34,25 @@ export const POST = async (
     area_sense_id: areaSenseId,
   })
   if (!existing) {
-    throw new MedusaError(MedusaError.Types.NOT_FOUND, "Delivery area not found for this store.")
+    if (!area_name) {
+      throw new MedusaError(MedusaError.Types.NOT_FOUND, "Delivery area not found for this store.")
+    }
+    const delivery_area = await service.createStoreDeliveryAreas({
+      seller_id: sellerId,
+      area_sense_id: areaSenseId,
+      area_name: area_name.trim(),
+      stock_location_id: stock_location_id ?? null,
+      metadata: metadata ?? null,
+    })
+    res.status(201).json({ delivery_area })
+    return
   }
 
   const delivery_area = await service.updateStoreDeliveryAreas({
     id: existing.id,
-    stock_location_id: stock_location_id ?? null,
+    ...(stock_location_id !== undefined ? { stock_location_id: stock_location_id ?? null } : {}),
+    ...(area_name !== undefined ? { area_name: area_name.trim() } : {}),
+    ...(metadata !== undefined ? { metadata } : {}),
   })
 
   res.json({ delivery_area })

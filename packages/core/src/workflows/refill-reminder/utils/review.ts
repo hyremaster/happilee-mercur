@@ -31,6 +31,7 @@ type DispatchRecord = {
   cancel_reason: string | null
   items: unknown
   sent_at: Date | string | null
+  provider_broadcast_id?: string | null
   reply: string | null
   converted_at: Date | string | null
   created_at: Date | string
@@ -63,6 +64,8 @@ export function toReviewDispatch(row: DispatchRecord, locationNames: Map<string,
       next_due_on: item.next_due_on,
     })),
     sent_at: row.sent_at,
+    /** Set when it went out in a messaging-provider broadcast. */
+    provider_broadcast_id: row.provider_broadcast_id ?? null,
     reply: row.reply,
     converted_at: row.converted_at,
     created_at: row.created_at,

@@ -67,6 +67,7 @@ export type RefillReminder = {
   status: string;
   cancel_reason: string | null;
   sent_at: string | null;
+  provider_broadcast_id: string | null;
   items: { item_names: string[]; last_purchased_on: string; cycle_days: number; confidence: string; next_due_on: string }[];
 };
 

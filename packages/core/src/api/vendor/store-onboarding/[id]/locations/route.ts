@@ -18,6 +18,8 @@ type LocationDetail = {
   is_online_enabled?: boolean
   latitude: number | null
   longitude: number | null
+  commerce_type?: string | null
+  fulfillment_methods?: string[] | null
   opening_hours?: Record<string, unknown> | null
   timezone?: string
   prep_minutes?: number
@@ -55,12 +57,37 @@ export const GET = async (
     .map((l) => l.stock_location_id)
     .filter((id): id is string => !!id)
 
-  const details: LocationDetail[] = locationIds.length
-    ? await service.listStoreLocationDetails({
-        stock_location_id: locationIds,
-      })
-    : []
+  const [details, deliveryAreas, profiles] = await Promise.all([
+    locationIds.length
+      ? (service.listStoreLocationDetails({
+          stock_location_id: locationIds,
+        }) as Promise<LocationDetail[]>)
+      : Promise.resolve([] as LocationDetail[]),
+    service.listStoreDeliveryAreas({ seller_id: sellerId }),
+    service.listStoreProfiles({ seller_id: sellerId }),
+  ])
+  const profile = profiles[0]
   const detailByLocation = new Map(details.map((d) => [d.stock_location_id, d]))
+  const areasByLocation = new Map<
+    string,
+    Array<{
+      id: string
+      area_sense_id: string
+      area_name: string
+      stock_location_id: string | null
+    }>
+  >()
+  for (const area of deliveryAreas) {
+    if (!area.stock_location_id) continue
+    const list = areasByLocation.get(area.stock_location_id) ?? []
+    list.push({
+      id: area.id,
+      area_sense_id: area.area_sense_id,
+      area_name: area.area_name,
+      stock_location_id: area.stock_location_id,
+    })
+    areasByLocation.set(area.stock_location_id, list)
+  }
 
   const locations = links.map((l) => {
     const detail = detailByLocation.get(l.stock_location_id)
@@ -70,6 +97,13 @@ export const GET = async (
       is_online_enabled: detail?.is_online_enabled ?? true,
       latitude: detail?.latitude ?? null,
       longitude: detail?.longitude ?? null,
+      commerce_type:
+        detail?.commerce_type ?? (profile?.commerce_type as string | null) ?? null,
+      fulfillment_methods:
+        detail?.fulfillment_methods ??
+        (profile?.fulfillment_methods as string[] | null) ??
+        null,
+      delivery_areas: areasByLocation.get(l.stock_location_id) ?? [],
       opening_hours: detail?.opening_hours ?? null,
       timezone: detail?.timezone ?? "Asia/Kolkata",
       prep_minutes: detail?.prep_minutes ?? 45,
@@ -89,7 +123,16 @@ export const POST = async (
   const sellerId = req.params.id
   await assertStoreOwnership(req, sellerId)
 
-  const { name, address, is_active, latitude, longitude } = req.validatedBody
+  const {
+    name,
+    address,
+    is_active,
+    latitude,
+    longitude,
+    commerce_type,
+    fulfillment_methods,
+    delivery_areas,
+  } = req.validatedBody
 
   // Same branch setup as "create branch from external location".
   const branch = await createStoreBranch(req.scope, {
@@ -99,6 +142,9 @@ export const POST = async (
     is_active,
     latitude,
     longitude,
+    commerce_type,
+    fulfillment_methods,
+    delivery_areas,
   })
   const locationId = branch.location_id
 
@@ -114,6 +160,9 @@ export const POST = async (
       is_active: branch.is_active,
       latitude: branch.latitude,
       longitude: branch.longitude,
+      commerce_type: branch.commerce_type,
+      fulfillment_methods: branch.fulfillment_methods,
+      delivery_areas: branch.delivery_areas,
     },
   })
 }

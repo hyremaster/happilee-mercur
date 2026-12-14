@@ -38,6 +38,13 @@ type DraftLocation = {
   is_active?: boolean
   latitude?: number | null
   longitude?: number | null
+  commerce_type?: StoreCommerceType | null
+  fulfillment_methods?: StoreFulfillmentMethod[] | null
+  delivery_areas?: {
+    area_sense_id: string
+    area_name: string
+    metadata?: Record<string, unknown> | null
+  }[] | null
 }
 
 type SubmitStoreDraftWorkflowInput = {
@@ -165,40 +172,96 @@ export const submitStoreDraftWorkflow =
               is_active: drafts[i]?.is_active ?? true,
               latitude: drafts[i]?.latitude ?? null,
               longitude: drafts[i]?.longitude ?? null,
+              commerce_type:
+                drafts[i]?.commerce_type ??
+                input.store_profile.commerce_type ??
+                null,
+              fulfillment_methods:
+                drafts[i]?.fulfillment_methods ??
+                input.store_profile.fulfillment_methods ??
+                null,
             }))
           }
         )
       )
 
-      // 3a2. Shipping options per fulfillment centre, derived from the store's
-      //      fulfillment methods (delivery/shipping -> shipping set, pickup ->
-      //      pickup set). No-ops when there are no locations or methods.
+      // 3a2. Shipping options per fulfillment centre, derived from each
+      //      location's fulfillment methods (falling back to store-level
+      //      methods for legacy drafts). No-ops when there are no locations.
       createStoreFulfillmentOptionsStep(
         transform(
           { created, createdLocations, input },
-          ({ created, createdLocations, input }) => ({
-            seller_id: created.seller.id,
-            currency_code: input.seller.currency_code,
-            country_code: input.address?.country_code ?? null,
-            fulfillment_methods:
-              input.store_profile.fulfillment_methods ?? null,
-            location_ids: ((createdLocations ?? []) as { id: string }[]).map(
-              (l) => l.id
-            ),
-          })
+          ({ created, createdLocations, input }) => {
+            const locs = (createdLocations ?? []) as { id: string }[]
+            const drafts = input.locations ?? []
+            const location_fulfillment_methods: Record<
+              string,
+              string[] | null | undefined
+            > = {}
+            locs.forEach((loc, i) => {
+              if (drafts[i]?.fulfillment_methods !== undefined) {
+                location_fulfillment_methods[loc.id] =
+                  drafts[i]?.fulfillment_methods ?? null
+              }
+            })
+            return {
+              seller_id: created.seller.id,
+              currency_code: input.seller.currency_code,
+              country_code: input.address?.country_code ?? null,
+              fulfillment_methods:
+                input.store_profile.fulfillment_methods ?? null,
+              location_fulfillment_methods,
+              location_ids: locs.map((l) => l.id),
+            }
+          }
         )
       )
 
-      // 3b. Delivery areas (Area Sense selections) — seller-scoped, so they
-      //     materialize once the seller exists.
+      // 3b. Delivery areas (Area Sense selections) — prefer per-location
+      //     selections (binding `stock_location_id` immediately), falling back
+      //     to legacy store-level `input.delivery_areas` for older drafts.
       createStoreDeliveryAreasStep(
-        transform({ created, input }, ({ created, input }) =>
-          (input.delivery_areas ?? []).map((a) => ({
-            seller_id: created.seller.id,
-            area_sense_id: a.area_sense_id,
-            area_name: a.area_name,
-            metadata: a.metadata ?? null,
-          }))
+        transform(
+          { created, createdLocations, input },
+          ({ created, createdLocations, input }) => {
+            const locs = (createdLocations ?? []) as { id: string }[]
+            const drafts = input.locations ?? []
+            const seen = new Set<string>()
+            const perLocationAreas: Array<{
+              seller_id: string
+              area_sense_id: string
+              area_name: string
+              stock_location_id: string | null
+              metadata: Record<string, unknown> | null
+            }> = []
+
+            locs.forEach((loc, i) => {
+              for (const area of drafts[i]?.delivery_areas ?? []) {
+                if (!area.area_sense_id || !area.area_name) continue
+                if (seen.has(area.area_sense_id)) continue
+                seen.add(area.area_sense_id)
+                perLocationAreas.push({
+                  seller_id: created.seller.id,
+                  area_sense_id: area.area_sense_id,
+                  area_name: area.area_name,
+                  stock_location_id: loc.id,
+                  metadata: area.metadata ?? null,
+                })
+              }
+            })
+
+            if (perLocationAreas.length > 0) {
+              return perLocationAreas
+            }
+
+            return (input.delivery_areas ?? []).map((a) => ({
+              seller_id: created.seller.id,
+              area_sense_id: a.area_sense_id,
+              area_name: a.area_name,
+              stock_location_id: null,
+              metadata: a.metadata ?? null,
+            }))
+          }
         )
       )
 

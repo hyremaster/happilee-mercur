@@ -6,9 +6,16 @@ import {
   AuthenticatedMedusaRequest,
   MedusaResponse,
 } from "@medusajs/framework"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { MercurModules } from "@mercurjs/types"
 
 import type MarketplaceProfileModuleService from "../../../../../../modules/marketplace-profile/service"
+import {
+  deleteLocationDeliveryAreas,
+  refreshStoreProfileCommerceRollup,
+  syncLocationDeliveryAreas,
+} from "../../../../../../workflows/marketplace-profile/utils/location-delivery-areas"
+import { syncStoreFulfillmentOptionsWorkflow } from "../../../../../../workflows/marketplace-profile/workflows/sync-store-fulfillment-options"
 import {
   refetchStockLocation,
   validateSellerStockLocation,
@@ -34,6 +41,9 @@ export const POST = async (
     is_online_enabled,
     latitude,
     longitude,
+    commerce_type,
+    fulfillment_methods,
+    delivery_areas,
     opening_hours,
     timezone,
     prep_minutes,
@@ -68,6 +78,8 @@ export const POST = async (
       ...(is_online_enabled !== undefined ? { is_online_enabled } : {}),
       ...(latitude !== undefined ? { latitude } : {}),
       ...(longitude !== undefined ? { longitude } : {}),
+      ...(commerce_type !== undefined ? { commerce_type } : {}),
+      ...(fulfillment_methods !== undefined ? { fulfillment_methods } : {}),
       ...(opening_hours !== undefined ? { opening_hours } : {}),
       ...(timezone !== undefined ? { timezone } : {}),
       ...(prep_minutes !== undefined ? { prep_minutes } : {}),
@@ -81,6 +93,8 @@ export const POST = async (
       is_online_enabled: is_online_enabled ?? true,
       latitude: latitude ?? null,
       longitude: longitude ?? null,
+      commerce_type: commerce_type ?? null,
+      fulfillment_methods: fulfillment_methods ?? null,
       opening_hours: opening_hours ?? null,
       timezone: timezone ?? "Asia/Kolkata",
       prep_minutes: prep_minutes ?? 45,
@@ -89,14 +103,63 @@ export const POST = async (
     })
   }
 
-  const stockLocation = await refetchStockLocation(
-    req.scope,
-    locationId,
-    vendorStoreLocationFields
-  )
-  const [fresh] = await service.listStoreLocationDetails({
-    stock_location_id: locationId,
-  })
+  if (fulfillment_methods !== undefined) {
+    const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+    const {
+      data: [seller],
+    } = await query.graph({
+      entity: "seller",
+      fields: ["id", "currency_code", "address.country_code"],
+      filters: { id: sellerId },
+    })
+    const sellerRow = seller as
+      | {
+          currency_code?: string | null
+          address?: { country_code?: string | null } | null
+        }
+      | undefined
+
+    await syncStoreFulfillmentOptionsWorkflow(req.scope).run({
+      input: {
+        seller_id: sellerId,
+        currency_code: sellerRow?.currency_code ?? "inr",
+        country_code:
+          address?.country_code ?? sellerRow?.address?.country_code ?? null,
+        fulfillment_methods,
+        location_ids: [locationId],
+      },
+    })
+  }
+
+  if (delivery_areas !== undefined) {
+    await syncLocationDeliveryAreas(
+      req.scope,
+      sellerId,
+      locationId,
+      delivery_areas
+    )
+  }
+
+  if (commerce_type !== undefined || fulfillment_methods !== undefined) {
+    await refreshStoreProfileCommerceRollup(req.scope, sellerId)
+  }
+
+  const [stockLocation, freshDetails, linkedAreas, profiles] = await Promise.all([
+    refetchStockLocation(req.scope, locationId, vendorStoreLocationFields),
+    service.listStoreLocationDetails({ stock_location_id: locationId }),
+    service.listStoreDeliveryAreas({
+      seller_id: sellerId,
+      stock_location_id: locationId,
+    }),
+    service.listStoreProfiles({ seller_id: sellerId }),
+  ])
+  const fresh = freshDetails[0] as
+    | (typeof freshDetails[number] & {
+        commerce_type?: string | null
+        fulfillment_methods?: string[] | null
+      })
+    | undefined
+  const profile = profiles[0]
 
   res.json({
     location: {
@@ -105,6 +168,18 @@ export const POST = async (
       is_online_enabled: fresh?.is_online_enabled ?? true,
       latitude: fresh?.latitude ?? null,
       longitude: fresh?.longitude ?? null,
+      commerce_type:
+        fresh?.commerce_type ?? (profile?.commerce_type as string | null) ?? null,
+      fulfillment_methods:
+        fresh?.fulfillment_methods ??
+        (profile?.fulfillment_methods as string[] | null) ??
+        null,
+      delivery_areas: linkedAreas.map((a) => ({
+        id: a.id,
+        area_sense_id: a.area_sense_id,
+        area_name: a.area_name,
+        stock_location_id: a.stock_location_id ?? null,
+      })),
       opening_hours: fresh?.opening_hours ?? null,
       timezone: fresh?.timezone ?? "Asia/Kolkata",
       prep_minutes: fresh?.prep_minutes ?? 45,
@@ -137,6 +212,9 @@ export const DELETE = async (
   if (detail) {
     await service.deleteStoreLocationDetails(detail.id)
   }
+
+  await deleteLocationDeliveryAreas(req.scope, sellerId, locationId)
+  await refreshStoreProfileCommerceRollup(req.scope, sellerId)
 
   res.json({ id: locationId, object: "store_location", deleted: true })
 }

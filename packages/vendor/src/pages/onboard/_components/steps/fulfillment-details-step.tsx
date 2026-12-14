@@ -266,50 +266,81 @@ export const FulfillmentDetailsStep = ({
         </div>
 
         <div className="flex flex-col divide-y divide-border-secondary overflow-hidden rounded-md border border-border-secondary">
-          {centres.map((centre) => (
-            <div
-              key={centre.id}
-              className="flex items-center justify-between gap-md bg-bg-primary px-xl py-lg"
-            >
-              <div className="flex min-w-0 flex-col gap-xxs">
-                <div className="flex items-center gap-sm">
-                  <span className="text-sm font-semibold text-text-primary">
-                    {centre.name}
+          {centres.map((centre) => {
+            const commerceLabel =
+              centre.commerceType === "local-delivery"
+                ? "Local delivery"
+                : centre.commerceType === "ecommerce-shipping"
+                  ? "Ecommerce shipping"
+                  : null;
+            const methodsLabel = centre.fulfillmentMethods
+              .map((m) =>
+                m === "delivery"
+                  ? "Delivery"
+                  : m === "shipping"
+                    ? "Shipping"
+                    : m === "pickup"
+                      ? "Pick-up"
+                      : m,
+              )
+              .join(", ");
+            const areasLabel = centre.deliveryAreas
+              .map((a) => a.area_name)
+              .join(", ");
+            const summaryParts = [commerceLabel, methodsLabel, areasLabel].filter(
+              Boolean,
+            );
+
+            return (
+              <div
+                key={centre.id}
+                className="flex items-center justify-between gap-md bg-bg-primary px-xl py-lg"
+              >
+                <div className="flex min-w-0 flex-col gap-xxs">
+                  <div className="flex items-center gap-sm">
+                    <span className="text-sm font-semibold text-text-primary">
+                      {centre.name}
+                    </span>
+                    <Badge
+                      color={centre.active ? "success" : "error"}
+                      withDot
+                      size="sm"
+                    >
+                      {centre.active ? "Active" : "Inactive"}
+                    </Badge>
+                  </div>
+                  <span className="break-all text-sm text-text-tertiary">
+                    {formatFulfillmentCentreAddress(centre)}
                   </span>
-                  <Badge
-                    color={centre.active ? "success" : "error"}
-                    withDot
-                    size="sm"
-                  >
-                    {centre.active ? "Active" : "Inactive"}
-                  </Badge>
+                  {summaryParts.length > 0 && (
+                    <span className="text-xs text-text-secondary">
+                      {summaryParts.join(" · ")}
+                    </span>
+                  )}
                 </div>
-                <span className="break-all text-sm text-text-tertiary">
-                  {formatFulfillmentCentreAddress(centre)}
-                </span>
+                <div className="flex shrink-0 items-center gap-xs">
+                  <Button
+                    hierarchy="ghost"
+                    size="sm"
+                    iconOnly
+                    iconLeading={<Trash01 size={16} />}
+                    aria-label="Delete"
+                    className="text-fg-quaternary"
+                    onPress={() => onDeleteCentre(centre.id)}
+                  />
+                  <Button
+                    hierarchy="ghost"
+                    size="sm"
+                    iconOnly
+                    iconLeading={<Edit01 size={16} />}
+                    aria-label="Edit"
+                    className="text-fg-quaternary"
+                    onPress={() => onEditCentre?.(centre)}
+                  />
+                </div>
               </div>
-              <div className="flex shrink-0 items-center gap-xs">
-                <Button
-                  hierarchy="ghost"
-                  size="sm"
-                  iconOnly
-                  iconLeading={<Trash01 size={16} />}
-                  aria-label="Delete"
-                  className="text-fg-quaternary"
-                  onPress={() => onDeleteCentre(centre.id)}
-                />
-                <Button
-                  hierarchy="ghost"
-                  size="sm"
-                  iconOnly
-                  iconLeading={<Edit01 size={16} />}
-                  aria-label="Edit"
-                  className="text-fg-quaternary"
-                  onPress={() => onEditCentre?.(centre)}
-                />
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 

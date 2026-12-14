@@ -102,16 +102,6 @@ const updateSellerHandle = async (
   });
 };
 
-const saveDeliveryAreas = async (
-  storeId: string,
-  areas: Array<{ area_sense_id: string; area_name: string }>,
-): Promise<void> => {
-  await fetchQuery(`${STORE_ONBOARDING_BASE}/${storeId}/delivery-areas`, {
-    method: "POST",
-    body: { areas },
-  });
-};
-
 const buildStep1ProfilePatch = (
   current: BusinessDetails,
   baseline: BusinessDetails,
@@ -158,32 +148,11 @@ const buildStep2ProfilePatch = (
   const baselineData = mapCommerceTypeToStep2Data(baseline);
   const patch: VendorUpdateStorePayload = {};
 
-  if (currentData.commerce_type !== baselineData.commerce_type) {
-    patch.commerce_type = currentData.commerce_type;
-  }
-  if (
-    !areEqual(currentData.fulfillment_methods, baselineData.fulfillment_methods)
-  ) {
-    patch.fulfillment_methods = currentData.fulfillment_methods;
-  }
   if (!areEqual(currentData.order_statuses, baselineData.order_statuses)) {
     patch.order_statuses = currentData.order_statuses;
   }
 
   return patch;
-};
-
-const getDeliveryAreasPayload = (commerce: CommerceConfig) => {
-  if (!commerce.deliveryArea || !commerce.deliveryAreaName) {
-    return [] as Array<{ area_sense_id: string; area_name: string }>;
-  }
-
-  return [
-    {
-      area_sense_id: commerce.deliveryArea,
-      area_name: commerce.deliveryAreaName,
-    },
-  ];
 };
 
 const buildStep3ProfilePatch = (
@@ -283,15 +252,9 @@ export const saveActiveStoreStepSparse = async (
 
   if (step === 2) {
     const patch = buildStep2ProfilePatch(current.commerce, baseline.commerce);
-    const currentAreas = getDeliveryAreasPayload(current.commerce);
-    const baselineAreas = getDeliveryAreasPayload(baseline.commerce);
 
     if (Object.keys(patch).length > 0) {
       await updateStoreProfile(storeId, patch);
-    }
-
-    if (!areEqual(currentAreas, baselineAreas)) {
-      await saveDeliveryAreas(storeId, currentAreas);
     }
 
     nextBaseline.commerce = {

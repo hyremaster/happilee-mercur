@@ -16,6 +16,9 @@ const centre: FulfillmentCentre = {
   country: "India",
   pinCode: "560001",
   active: true,
+  commerceType: "local-delivery",
+  fulfillmentMethods: ["delivery"],
+  deliveryAreas: [{ area_sense_id: "area_1", area_name: "Central" }],
 };
 
 function payment(patch: Partial<PaymentConfig> = {}): PaymentConfig {

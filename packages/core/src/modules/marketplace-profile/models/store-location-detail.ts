@@ -1,12 +1,14 @@
 import { model } from "@medusajs/framework/utils"
+import { StoreCommerceType } from "@mercurjs/types"
 
 /**
  * Per-location extras layered on a Medusa StockLocation (wizard step 3).
  *
  * The fulfillment centre itself (name, address, city/state/pincode/country) is a
  * native Medusa StockLocation — already seller-scoped by Mercur and served by the
- * existing vendor stock-locations API. This table only adds the fields Medusa
- * lacks: the Active/Inactive toggle and the map-pin coordinates.
+ * existing vendor stock-locations API. This table adds the fields Medusa lacks:
+ * the Active/Inactive toggle, map-pin coordinates, hours/prep settings, and
+ * per-location commerce type + fulfillment methods.
  *
  * `stock_location_id` is a plain text cross-module reference (no defineLink, no
  * DB FK), joined in the application layer.
@@ -19,6 +21,10 @@ const StoreLocationDetail = model
     is_online_enabled: model.boolean().default(true),
     latitude: model.float().nullable(),
     longitude: model.float().nullable(),
+    /** Per-location commerce model (`local_delivery` | `ecommerce_shipping`). */
+    commerce_type: model.enum(StoreCommerceType).nullable(),
+    /** Per-location fulfillment methods (`delivery`, `shipping`, `pickup`). */
+    fulfillment_methods: model.array().nullable(),
     /** Weekly branch hours, e.g. `{ mon: [{ open: "09:00", close: "21:00" }] }`. */
     opening_hours: model.json().nullable(),
     timezone: model.text().default("Asia/Kolkata"),
