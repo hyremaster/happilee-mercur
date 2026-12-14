@@ -100,17 +100,19 @@ const startOfIndianDay = (now: Date) => {
 const broadcastKey = (sellerId: string, now: Date, n: number) => `refill-${now.getTime()}-${n}-${sellerId}`
 const broadcastKeyTime = (key: string) => Number(/^refill-(\d+)-/.exec(key)?.[1] ?? 0)
 
-/** `Refill reminders 13 Dec 2026, 09:30`, in India time. */
-const broadcastName = (now: Date) =>
-  `Refill reminders ${now.toLocaleString("en-IN", {
+/**
+ * What store staff see in their broadcast list: `Refill reminders – 14 Dec 2026`
+ * (India date), then `… – batch 2` and on for later broadcasts that day.
+ */
+const broadcastName = (now: Date, batch: number) => {
+  const day = now.toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
     timeZone: "Asia/Kolkata",
-  })}`
+  })
+  return `Refill reminders – ${day}${batch > 1 ? ` – batch ${batch}` : ""}`
+}
 
 /** `2026-11-08` -> `8 Nov 2026`. */
 const displayDate = (date: string) =>
@@ -340,6 +342,12 @@ async function dispatch(container: MedusaContainer, input: DispatchInput): Promi
       groups.set(key, [...(groups.get(key) ?? []), reminder])
     }
 
+    const sentTodayIn = await refill.listRefillDispatches(
+      { ...scope, sent_at: { $gte: startOfIndianDay(now) }, provider_broadcast_id: { $ne: null } },
+      { select: ["provider_broadcast_id"], take: null }
+    )
+    let batch = new Set(sentTodayIn.map((d) => d.provider_broadcast_id)).size
+
     const pendingGroups = [...groups.entries()]
     while (pendingGroups.length) {
       const [key, group] = pendingGroups.shift()!
@@ -358,7 +366,7 @@ async function dispatch(container: MedusaContainer, input: DispatchInput): Promi
 
       try {
         const sent = await integration.sendMessagingBroadcast(messagingProviderId, connection, {
-          name: broadcastName(now),
+          name: broadcastName(now, ++batch),
           template: group[0].template,
           language: config.template_language,
           idempotency_key: key,
