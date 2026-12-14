@@ -11,6 +11,7 @@ import {
   DEFAULT_SLOT_HOLD_TTL_MINUTES,
   DeliverySlotModuleService,
 } from "../../../modules/delivery-slot"
+import { assertPaymentSessionSeller } from "../../../workflows/cart/utils/payment-session-seller"
 import { assertCartPaymentProviderAllowed } from "../payment-rules"
 
 /**
@@ -51,8 +52,10 @@ async function enforceStorePaymentProvider(
   next: MedusaNextFunction
 ) {
   try {
-    const providerId = (req.body as { provider_id?: unknown } | undefined)
-      ?.provider_id
+    const body = req.body as
+      | { provider_id?: unknown; data?: Record<string, unknown> | null }
+      | undefined
+    const providerId = body?.provider_id
     if (typeof providerId !== "string" || !providerId) {
       // Let Medusa's own validation report the missing provider.
       return next()
@@ -71,6 +74,9 @@ async function enforceStorePaymentProvider(
     }
 
     await assertCartPaymentProviderAllowed(req.scope, cartId, providerId)
+    await assertPaymentSessionSeller(req.scope, cartId, [
+      { provider_id: providerId, data: body?.data },
+    ])
     await refreshActiveSlotHold(req, cartId)
     return next()
   } catch (e) {

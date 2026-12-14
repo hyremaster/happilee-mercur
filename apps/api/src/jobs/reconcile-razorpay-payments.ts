@@ -1,6 +1,9 @@
 import { Logger, MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { completeCartWithSplitOrdersWorkflow } from "@mercurjs/core/workflows"
+import {
+  assertPaymentSessionSeller,
+  completeCartWithSplitOrdersWorkflow,
+} from "@mercurjs/core/workflows"
 
 // Minimal shape of the shared knex connection we use for a raw credential read.
 type PgConnection = {
@@ -136,6 +139,19 @@ export default async function reconcileRazorpayPayments(
       continue
     }
     if (!paid) {
+      continue
+    }
+
+    // The session's seller_id came from the client: never turn a payment into
+    // another store's account into an order.
+    try {
+      await assertPaymentSessionSeller(container, cart.id, [session])
+    } catch (e) {
+      logger.error(
+        `reconcile-razorpay: cart ${cart.id} not completed (razorpay order ${session.data.order_id}): ${
+          (e as Error).message
+        } Manual review required.`
+      )
       continue
     }
 
