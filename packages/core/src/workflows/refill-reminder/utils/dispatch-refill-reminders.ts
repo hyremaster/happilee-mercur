@@ -15,7 +15,22 @@ import { locationNamesOf } from "./review"
 
 const SEND_FLAG = "REFILL_REMINDER_SEND_ENABLED"
 const ALLOWED_PHONES = "REFILL_REMINDER_ALLOWED_PHONES"
+/**
+ * How reminders go out: `broadcast` (one provider broadcast per run, shown in
+ * its broadcast list) or `per_message` (one template message each). Set here,
+ * not per store. Per message is also used when the provider can't broadcast.
+ */
+export type RefillSendMode = "broadcast" | "per_message"
+export const REFILL_SEND_MODE: RefillSendMode = "broadcast"
+
 const BATCH = 50
+/** Most reminders in one broadcast (Happilee takes up to 10,000 rows). */
+const BROADCAST_MAX = 5000
+/**
+ * Happilee keeps a broadcast's key for 24 hours. A broadcast whose outcome is
+ * still unknown after this long isn't retried: it may have gone out.
+ */
+const BROADCAST_KEY_TTL_MS = 20 * 60 * 60 * 1000
 const MAX_ATTEMPTS = 3
 /** A `sending` row older than this was left by a crash and goes back to `pending`. */
 const STUCK_MS = 30 * 60 * 1000
@@ -51,6 +66,8 @@ export type RefillDispatchResult = {
   not_allowed: number
   /** Sending stopped for the store on an account problem (see config.halted_reason). */
   halted?: boolean
+  /** Broadcasts created in the messaging provider (send mode `broadcast`). */
+  broadcasts?: number
 }
 
 /** Sending is off in every environment unless switched on (D-056). */
@@ -79,6 +96,22 @@ const startOfIndianDay = (now: Date) => {
   return new Date(local.getTime() - IST_OFFSET_MS)
 }
 
+/** `refill-<ms>-<n>-<seller>`: unique per store, run and template. */
+const broadcastKey = (sellerId: string, now: Date, n: number) => `refill-${now.getTime()}-${n}-${sellerId}`
+const broadcastKeyTime = (key: string) => Number(/^refill-(\d+)-/.exec(key)?.[1] ?? 0)
+
+/** `Refill reminders 13 Dec 2026, 09:30`, in India time. */
+const broadcastName = (now: Date) =>
+  `Refill reminders ${now.toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Kolkata",
+  })}`
+
 /** `2026-11-08` -> `8 Nov 2026`. */
 const displayDate = (date: string) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", {
@@ -97,7 +130,11 @@ type DispatchRow = {
   schedule_ids: string[]
   items: { schedule_id: string; last_purchased_on: string; confidence?: string }[]
   attempts: number
+  broadcast_key: string | null
 }
+
+type TemplateParam = { name: string; value: string }
+type QueuedReminder = { row: DispatchRow; template: string; params: TemplateParam[] }
 
 type ScheduleRow = { id: string; last_purchased_on: string; unanswered: number; status: RefillScheduleStatus }
 
@@ -106,17 +143,27 @@ type ScheduleRow = { id: string; last_purchased_on: string; unanswered: number; 
  * REFILL_REMINDER_SEND_ENABLED, reminders on and not in dry run, not halted,
  * a connected messaging integration and template, inside the sending hours
  * and under the daily cap. Runs once at a time per store.
+ *
+ * By default (REFILL_SEND_MODE) the reminders go out as one provider broadcast
+ * per template; per message when the provider can't send broadcasts.
  */
 export async function dispatchRefillReminders(
   container: MedusaContainer,
-  input: { seller_id: string; now?: Date }
+  input: DispatchInput
 ): Promise<RefillDispatchResult> {
   return container
     .resolve(Modules.LOCKING)
     .execute(`refill-reminders-dispatch:${input.seller_id}`, () => dispatch(container, input), { timeout: 600 })
 }
 
-async function dispatch(container: MedusaContainer, input: { seller_id: string; now?: Date }): Promise<RefillDispatchResult> {
+type DispatchInput = {
+  seller_id: string
+  now?: Date
+  /** Overrides REFILL_SEND_MODE (tests, or a caller that needs per-message sends). */
+  send_mode?: RefillSendMode
+}
+
+async function dispatch(container: MedusaContainer, input: DispatchInput): Promise<RefillDispatchResult> {
   const now = input.now ?? new Date()
   const result: RefillDispatchResult = { sent: 0, retried: 0, failed: 0, unconfirmed: 0, cancelled: 0, recovered: 0, not_allowed: 0 }
   const skip = (skipped: RefillSendSkip) => ({ ...result, skipped })
@@ -152,6 +199,9 @@ async function dispatch(container: MedusaContainer, input: { seller_id: string; 
 
   const refill = container.resolve<RefillReminderModuleService>(MercurModules.REFILL_REMINDER)
   const scope = { seller_id: input.seller_id }
+  const messagingProviderId = config.messaging_provider_id
+  const broadcastMode =
+    (input.send_mode ?? REFILL_SEND_MODE) === "broadcast" && integration.supportsMessagingBroadcast(messagingProviderId)
 
   const stuck = await refill.listRefillDispatches(
     { ...scope, status: RefillDispatchStatus.SENDING, updated_at: { $lt: new Date(now.getTime() - STUCK_MS) } },
@@ -182,7 +232,15 @@ async function dispatch(container: MedusaContainer, input: { seller_id: string; 
   )) as unknown as DispatchRow[]
   const eligible = allowed ? pending.filter((d) => allowed.has(d.phone_e164)) : pending
   result.not_allowed = pending.length - eligible.length
-  const candidates = eligible.slice(0, Math.min(BATCH, room))
+  let candidates: DispatchRow[]
+  if (broadcastMode) {
+    // A broadcast whose outcome is unknown is retried whole, with its key.
+    const retrying = eligible.filter((d) => d.broadcast_key)
+    const fresh = eligible.filter((d) => !d.broadcast_key)
+    candidates = [...retrying, ...fresh.slice(0, Math.max(0, Math.min(BROADCAST_MAX, room) - retrying.length))]
+  } else {
+    candidates = eligible.slice(0, Math.min(BATCH, room))
+  }
   if (!candidates.length) {
     return result
   }
@@ -219,12 +277,18 @@ async function dispatch(container: MedusaContainer, input: { seller_id: string; 
   const storeName = (sellers[0] as { name?: string } | undefined)?.name ?? ""
 
   const handled = new Set<string>()
-  const markSent = async (dispatchRow: DispatchRow, messageId: string | null, note: string | null) => {
+  const markSent = async (
+    dispatchRow: DispatchRow,
+    messageId: string | null,
+    note: string | null,
+    broadcastId: string | null = null
+  ) => {
     await refill.updateRefillDispatches({
       id: dispatchRow.id,
       status: RefillDispatchStatus.SENT,
       provider_id: config.messaging_provider_id,
       provider_message_id: messageId,
+      provider_broadcast_id: broadcastId,
       sent_at: now,
       next_attempt_at: null,
       last_error: note,
@@ -248,6 +312,129 @@ async function dispatch(container: MedusaContainer, input: { seller_id: string; 
     }
   }
 
+  /** Back to pending as if not tried this run; drops a key whose broadcast never started. */
+  const release = (rows: DispatchRow[], keepKey: boolean) =>
+    refill.updateRefillDispatches(
+      rows.map((d) => ({
+        id: d.id,
+        status: RefillDispatchStatus.PENDING,
+        attempts: d.attempts,
+        ...(keepKey ? {} : { broadcast_key: null }),
+      }))
+    )
+
+  /**
+   * One broadcast per template (or per earlier key, when retrying one whose
+   * outcome was unknown). The key is saved on the reminders before the call,
+   * so a crash or timeout retries with the same key and can't send twice.
+   */
+  const sendBroadcasts = async (all: QueuedReminder[]) => {
+    const groups = new Map<string, QueuedReminder[]>()
+    const freshKeys = new Map<string, string>()
+    for (const reminder of all) {
+      let key = reminder.row.broadcast_key
+      if (!key) {
+        key = freshKeys.get(reminder.template) ?? broadcastKey(input.seller_id, now, freshKeys.size + 1)
+        freshKeys.set(reminder.template, key)
+      }
+      groups.set(key, [...(groups.get(key) ?? []), reminder])
+    }
+
+    const pendingGroups = [...groups.entries()]
+    while (pendingGroups.length) {
+      const [key, group] = pendingGroups.shift()!
+      const rows = group.map((g) => g.row)
+      if (rows.some((d) => !d.broadcast_key)) {
+        await refill.updateRefillDispatches(rows.map((d) => ({ id: d.id, broadcast_key: key })))
+      }
+      if (now.getTime() - broadcastKeyTime(key) > BROADCAST_KEY_TTL_MS) {
+        // Too old to retry safely: it may have gone out. Never resend.
+        for (const row of rows) {
+          await markSent(row, null, "No answer from the provider about this broadcast; check its broadcast list.")
+        }
+        result.unconfirmed += rows.length
+        continue
+      }
+
+      try {
+        const sent = await integration.sendMessagingBroadcast(messagingProviderId, connection, {
+          name: broadcastName(now),
+          template: group[0].template,
+          language: config.template_language,
+          idempotency_key: key,
+          tags: "refill_reminder",
+          recipients: group.map((g) => ({ to: g.row.phone_e164, params: g.params, contact_name: g.row.greeting_name })),
+        })
+        const refused = new Map(sent.failed.map((f) => [f.to, f.reason]))
+        for (const row of rows) {
+          const reason = refused.get(row.phone_e164)
+          if (reason === undefined && sent.broadcast_id) {
+            await markSent(row, null, null, sent.broadcast_id)
+            result.sent++
+          } else {
+            await refill.updateRefillDispatches({
+              id: row.id,
+              status: RefillDispatchStatus.FAILED,
+              provider_id: config.messaging_provider_id,
+              last_error: (reason ?? "The provider refused the reminder.").slice(0, 500),
+            })
+            result.failed++
+          }
+        }
+        if (sent.broadcast_id) {
+          result.broadcasts = (result.broadcasts ?? 0) + 1
+        }
+      } catch (e) {
+        const failure = e as MessagingSendFailure
+        const message = (failure.message || "The broadcast could not be sent.").slice(0, 500)
+        if (failure.broadcast_id) {
+          // The provider created it, then failed: it may be sending. Never resend.
+          for (const row of rows) {
+            await markSent(row, null, message, failure.broadcast_id)
+          }
+          result.unconfirmed += rows.length
+          continue
+        }
+        if (failure.halt) {
+          // The account can't send: stop for this store, keep every reminder for later.
+          await refill.updateRefillDispatches(rows.map((d) => ({ id: d.id, last_error: message })))
+          await release([...rows, ...pendingGroups.flatMap(([, g]) => g.map((q) => q.row))], false)
+          await refill.updateRefillReminderConfigs({ id: config.id as string, halted_reason: message })
+          result.halted = true
+          return
+        }
+        // Claiming counted this attempt already.
+        const attempts = Math.max(...rows.map((d) => d.attempts)) + 1
+        if (failure.retryable && attempts < MAX_ATTEMPTS) {
+          await refill.updateRefillDispatches(
+            rows.map((d) => ({
+              id: d.id,
+              status: RefillDispatchStatus.PENDING,
+              next_attempt_at: new Date(now.getTime() + 15 * 2 ** attempts * 60 * 1000),
+              last_error: message,
+              // Keep the key while the broadcast may exist, so the retry can't send twice.
+              ...(failure.unknown_outcome ? {} : { broadcast_key: null }),
+            }))
+          )
+          result.retried += rows.length
+          continue
+        }
+        if (failure.unknown_outcome) {
+          for (const row of rows) {
+            await markSent(row, null, message)
+          }
+          result.unconfirmed += rows.length
+          continue
+        }
+        await refill.updateRefillDispatches(
+          rows.map((d) => ({ id: d.id, status: RefillDispatchStatus.FAILED, last_error: message, broadcast_key: null }))
+        )
+        result.failed += rows.length
+      }
+    }
+  }
+
+  const queued: QueuedReminder[] = []
   for (const dispatchRow of claimed) {
     handled.add(dispatchRow.id)
     const attempts = dispatchRow.attempts + 1
@@ -273,24 +460,29 @@ async function dispatch(container: MedusaContainer, input: { seller_id: string; 
     }
 
     const lastPurchase = items.map((item) => item.last_purchased_on).sort().pop() ?? ""
+    // Estimated from a single purchase: the store's softer template, if it has one.
+    const template =
+      (items.some((item) => item.confidence === "estimated") && config.estimated_template_name) || config.template_name
+    // D-057: name, store/branch and last purchase date only; never a medicine.
+    const params: TemplateParam[] = [
+      { name: "customer_name", value: dispatchRow.greeting_name },
+      {
+        name: "store_name",
+        value: (dispatchRow.location_external_id && branchNames.get(dispatchRow.location_external_id)) || storeName,
+      },
+      { name: "last_purchase_date", value: lastPurchase ? displayDate(lastPurchase) : "" },
+      { name: "refill_due_date", value: displayDate(dispatchRow.due_on) },
+    ]
+    if (broadcastMode) {
+      queued.push({ row: dispatchRow, template, params })
+      continue
+    }
     try {
       const sent = await integration.sendMessagingTemplate(config.messaging_provider_id, connection, {
         to: dispatchRow.phone_e164,
-        // Estimated from a single purchase: the store's softer template, if it has one.
-        template:
-          (items.some((item) => item.confidence === "estimated") && config.estimated_template_name) ||
-          config.template_name,
+        template,
         language: config.template_language,
-        // D-057: name, store/branch and last purchase date only; never a medicine.
-        params: [
-          { name: "customer_name", value: dispatchRow.greeting_name },
-          {
-            name: "store_name",
-            value: (dispatchRow.location_external_id && branchNames.get(dispatchRow.location_external_id)) || storeName,
-          },
-          { name: "last_purchase_date", value: lastPurchase ? displayDate(lastPurchase) : "" },
-          { name: "refill_due_date", value: displayDate(dispatchRow.due_on) },
-        ],
+        params,
         contact_name: dispatchRow.greeting_name,
         buttons: [
           { id: "refill", payload: `REFILL:${dispatchRow.id}` },
@@ -352,6 +544,9 @@ async function dispatch(container: MedusaContainer, input: { seller_id: string; 
       }
       result.failed++
     }
+  }
+  if (queued.length) {
+    await sendBroadcasts(queued)
   }
   const untouched = claimed.filter((d) => !handled.has(d.id))
   if (untouched.length) {

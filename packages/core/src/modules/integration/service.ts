@@ -29,6 +29,8 @@ import {
   IntegrationSyncTrigger,
   IntegrationTestResult,
   IntegrationValues,
+  MessagingBroadcast,
+  MessagingBroadcastResult,
   MessagingDeliveryStatus,
   MessagingEvent,
   MessagingSendFailure,
@@ -411,6 +413,45 @@ class IntegrationModuleService extends MedusaService({
       failure.unreachable = !!cause.unreachable
       failure.halt = !!cause.halt
       failure.unknown_outcome = !!cause.unknown_outcome
+      throw failure
+    }
+  }
+
+  /** Whether a messaging provider can send broadcasts (`sendBroadcast`). */
+  supportsMessagingBroadcast(providerId: string): boolean {
+    return typeof this.providerService_.retrieve(providerId).sendBroadcast === "function"
+  }
+
+  /**
+   * Send one template to many recipients as a single provider broadcast. A
+   * failure keeps the provider's flags and broadcast id, with every
+   * recipient's number taken out of the message.
+   */
+  async sendMessagingBroadcast(
+    providerId: string,
+    input: IntegrationConnectionInput,
+    broadcast: MessagingBroadcast
+  ): Promise<MessagingBroadcastResult> {
+    const provider = this.providerService_.retrieve(providerId)
+    if (typeof provider.sendBroadcast !== "function") {
+      throw this.unsupported(providerId, "messaging broadcasts")
+    }
+    try {
+      return await provider.sendBroadcast(input, broadcast)
+    } catch (e) {
+      const cause = e as Partial<MessagingSendFailure>
+      let text = typeof cause.message === "string" ? cause.message : "The provider request failed."
+      for (const recipient of broadcast.recipients) {
+        text = text.split(recipient.to).join("[recipient]")
+      }
+      const failure = new Error(text) as MessagingSendFailure
+      failure.retryable = !!cause.retryable
+      failure.unreachable = false
+      failure.halt = !!cause.halt
+      failure.unknown_outcome = !!cause.unknown_outcome
+      if (cause.broadcast_id) {
+        failure.broadcast_id = String(cause.broadcast_id)
+      }
       throw failure
     }
   }

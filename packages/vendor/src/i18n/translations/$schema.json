@@ -13893,6 +13893,9 @@
             "sentAt": {
               "type": "string"
             },
+            "sentInBroadcast": {
+              "type": "string"
+            },
             "restore": {
               "type": "string"
             },
@@ -13912,7 +13915,7 @@
               "type": "string"
             }
           },
-          "required": ["header", "hint", "search", "empty", "filters", "columns", "cycleRepeat_one", "cycleRepeat_other", "cycleDefault_one", "cycleDefault_other", "status", "cancel", "cancelTitle", "cancelDescription", "cancelled", "sentAt", "restore", "restored", "cycleEstimated_one", "cycleEstimated_other", "approve", "approved"],
+          "required": ["header", "hint", "search", "empty", "filters", "columns", "cycleRepeat_one", "cycleRepeat_other", "cycleDefault_one", "cycleDefault_other", "status", "cancel", "cancelTitle", "cancelDescription", "cancelled", "sentAt", "sentInBroadcast", "restore", "restored", "cycleEstimated_one", "cycleEstimated_other", "approve", "approved"],
           "additionalProperties": false
         },
         "settings": {

@@ -21,6 +21,13 @@ const RefillDispatch = model
     cancel_reason: model.text().nullable(),
     provider_id: model.text().nullable(),
     provider_message_id: model.text().nullable(),
+    /** Set when the reminder went out in a provider broadcast (no per-message id then). */
+    provider_broadcast_id: model.text().nullable(),
+    /**
+     * The idempotency key of the broadcast this reminder is in. Kept while the
+     * outcome is unknown, so a retry reuses it and can't send twice.
+     */
+    broadcast_key: model.text().nullable(),
     attempts: model.number().default(0),
     next_attempt_at: model.dateTime().nullable(),
     last_error: model.text().nullable(),
