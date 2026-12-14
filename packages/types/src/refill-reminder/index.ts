@@ -60,6 +60,8 @@ export interface RefillReminderConfigDTO {
   estimated_template_name: string | null
   template_language: string
   halted_reason: string | null
+  /** WhatsApp numbers (E.164) that get an alert when sending pauses itself. */
+  alert_phones: string[]
   last_run: Record<string, unknown> | null
 }
 

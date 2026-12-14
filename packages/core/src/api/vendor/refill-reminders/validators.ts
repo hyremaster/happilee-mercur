@@ -35,6 +35,12 @@ export const VendorUpdateRefillReminderConfig = z
     template_language: z.string().trim().min(2).max(10).optional(),
     /** Only null: resume sending after a halt, once the problem is fixed. */
     halted_reason: z.null().optional(),
+    /** WhatsApp numbers alerted when sending pauses itself, as `+<country code><number>`. */
+    alert_phones: z
+      .array(z.string().trim().regex(/^\+[1-9]\d{7,14}$/, "Enter numbers as +<country code><number>, e.g. +919000000000."))
+      .max(10)
+      .transform((phones) => [...new Set(phones)])
+      .optional(),
   })
   .strict()
 

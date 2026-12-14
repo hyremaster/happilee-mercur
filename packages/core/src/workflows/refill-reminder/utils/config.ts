@@ -33,6 +33,7 @@ export const REFILL_CONFIG_DEFAULTS: ConfigSettings = {
   estimated_template_name: null,
   template_language: "en",
   halted_reason: null,
+  alert_phones: [],
   last_run: null,
 }
 
@@ -49,6 +50,7 @@ const toView = (row: Record<string, unknown>): ConfigView => {
       ...REFILL_CONFIG_DEFAULTS.excluded_attributes,
     },
     excluded_location_ids: (row.excluded_location_ids as string[] | null) ?? [],
+    alert_phones: (row.alert_phones as string[] | null) ?? [],
   }
 }
 
@@ -57,7 +59,7 @@ export async function retrieveRefillConfig(container: MedusaContainer, sellerId:
   const [row] = await serviceOf(container).listRefillReminderConfigs({ seller_id: sellerId }, { take: 1 })
   return row
     ? toView(row as unknown as Record<string, unknown>)
-    : { ...REFILL_CONFIG_DEFAULTS, excluded_location_ids: [], id: null, seller_id: sellerId }
+    : { ...REFILL_CONFIG_DEFAULTS, excluded_location_ids: [], alert_phones: [], id: null, seller_id: sellerId }
 }
 
 /** Save the given settings over the current ones, checking the combined result. */

@@ -10,6 +10,7 @@ import {
 
 import type IntegrationModuleService from "../../../modules/integration/service"
 import type RefillReminderModuleService from "../../../modules/refill-reminder/service"
+import { sendStoreAlert } from "../../store-alert"
 import { retrieveRefillConfig } from "./config"
 import { locationNamesOf } from "./review"
 
@@ -22,6 +23,9 @@ const ALLOWED_PHONES = "REFILL_REMINDER_ALLOWED_PHONES"
  */
 export type RefillSendMode = "broadcast" | "per_message"
 export const REFILL_SEND_MODE: RefillSendMode = "broadcast"
+
+/** Refill reminders never go out as Marketing (cost, and stricter delivery rules). */
+export const REFILL_ALLOWED_CATEGORIES = ["UTILITY"]
 
 const BATCH = 50
 /** Most reminders in one broadcast (Happilee takes up to 10,000 rows). */
@@ -276,6 +280,33 @@ async function dispatch(container: MedusaContainer, input: DispatchInput): Promi
   })
   const storeName = (sellers[0] as { name?: string } | undefined)?.name ?? ""
 
+  /**
+   * Sending just paused itself: alert the store's alert numbers and ops. A
+   * template Meta moved to another category needs a different template;
+   * anything else needs the problem in `reason` fixed. Never throws.
+   */
+  const alertPaused = async (reason: string, templateCategory?: string) => {
+    try {
+      const [, waiting] = await refill.listAndCountRefillDispatches(
+        { ...scope, status: RefillDispatchStatus.PENDING },
+        { select: ["id"], take: 1 }
+      )
+      await sendStoreAlert(container, {
+        store_name: storeName,
+        subject: "refill reminders",
+        what_happened: reason,
+        effect: `Refill reminders are paused. ${waiting} ${waiting === 1 ? "reminder is" : "reminders are"} waiting.`,
+        what_to_do: templateCategory
+          ? "Choose a Utility template in Settings > Refill reminders, then press Resume."
+          : "Fix the problem above, then press Resume in Settings > Refill reminders.",
+        phones: config.alert_phones,
+        now,
+      })
+    } catch (e) {
+      container.resolve(ContainerRegistrationKeys.LOGGER).warn(`Refill pause alert failed: ${(e as Error).message}`)
+    }
+  }
+
   const handled = new Set<string>()
   const markSent = async (
     dispatchRow: DispatchRow,
@@ -363,6 +394,7 @@ async function dispatch(container: MedusaContainer, input: DispatchInput): Promi
           language: config.template_language,
           idempotency_key: key,
           tags: "refill_reminder",
+          allowed_categories: REFILL_ALLOWED_CATEGORIES,
           recipients: group.map((g) => ({ to: g.row.phone_e164, params: g.params, contact_name: g.row.greeting_name })),
         })
         const refused = new Map(sent.failed.map((f) => [f.to, f.reason]))
@@ -401,6 +433,7 @@ async function dispatch(container: MedusaContainer, input: DispatchInput): Promi
           await release([...rows, ...pendingGroups.flatMap(([, g]) => g.map((q) => q.row))], false)
           await refill.updateRefillReminderConfigs({ id: config.id as string, halted_reason: message })
           result.halted = true
+          await alertPaused(message, failure.template_category)
           return
         }
         // Claiming counted this attempt already.
@@ -513,6 +546,7 @@ async function dispatch(container: MedusaContainer, input: DispatchInput): Promi
         })
         await refill.updateRefillReminderConfigs({ id: config.id as string, halted_reason: message })
         result.halted = true
+        await alertPaused(message)
         break
       }
       if (failure.retryable && attempts < MAX_ATTEMPTS) {

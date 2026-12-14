@@ -33,6 +33,8 @@ type HappileeResponse = {
 type HappileeBroadcastResponse = {
   error?: boolean
   message?: string
+  code?: string
+  category?: string
   broadcast_id?: string | number
   failed?: { phone_number?: string | null; reason?: string }[]
   data?: {
@@ -59,6 +61,9 @@ const PARAM_PROBLEM = /^(missing params|unknown params|params is required)/i
 
 const failure = (message: string, flags: Partial<MessagingSendFailure>): MessagingSendFailure =>
   Object.assign(new Error(message), flags) as MessagingSendFailure
+
+/** `MARKETING` -> `Marketing`. */
+const categoryName = (category: string) => category.charAt(0).toUpperCase() + category.slice(1).toLowerCase()
 
 /** Network errors raised before the request left this server: safe to retry. */
 const NOT_CONNECTED = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_CONNECT_TIMEOUT"])
@@ -210,6 +215,7 @@ export class HappileeIntegrationProvider implements IIntegrationProvider {
         name: broadcast.name,
         idempotency_key: broadcast.idempotency_key,
         ...(broadcast.tags ? { tags: broadcast.tags } : {}),
+        ...(broadcast.allowed_categories?.length ? { allowed_categories: broadcast.allowed_categories } : {}),
         rows,
       }))
     } catch (e) {
@@ -241,6 +247,15 @@ export class HappileeIntegrationProvider implements IIntegrationProvider {
     }
     if (status === 409) {
       throw failure("Happilee is still creating this broadcast.", { retryable: true, unknown_outcome: true })
+    }
+    if (status === 422 && response.code === "TEMPLATE_CATEGORY_NOT_ALLOWED" && response.category) {
+      // Meta moved the template to a category this send doesn't allow. Nothing was created or charged.
+      const category = response.category.toUpperCase()
+      const allowed = (broadcast.allowed_categories ?? []).map(categoryName).join(", ")
+      throw failure(
+        `WhatsApp moved template ${broadcast.template} to ${categoryName(category)}. Only ${allowed} is allowed here, so nothing was sent or charged.`,
+        { halt: true, template_category: category }
+      )
     }
     if (status === 502 || status === 504) {
       throw failure(`Happilee returned ${status}.`, { retryable: true, unknown_outcome: true })

@@ -452,6 +452,9 @@ class IntegrationModuleService extends MedusaService({
       if (cause.broadcast_id) {
         failure.broadcast_id = String(cause.broadcast_id)
       }
+      if (cause.template_category) {
+        failure.template_category = String(cause.template_category)
+      }
       throw failure
     }
   }
