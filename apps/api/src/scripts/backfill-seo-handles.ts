@@ -1,6 +1,6 @@
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, toHandle } from "@medusajs/framework/utils"
-import { syncSearchIndexWorkflow } from "@mercurjs/core/workflows/search"
+import { syncSearchIndexWorkflow } from "@mercurjs/core/workflows"
 
 /**
  * One-time SEO URL backfill:
