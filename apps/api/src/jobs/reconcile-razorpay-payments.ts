@@ -155,13 +155,15 @@ export default async function reconcileRazorpayPayments(
       continue
     }
 
-    // Guard against a race with the storefront /complete finishing first.
-    const { data: existingGroups } = await query.graph({
-      entity: "order_group",
-      fields: ["id"],
-      filters: { cart_id: cart.id },
+    // Guard against a race with the storefront /complete finishing first. Read
+    // the cart itself: order_group cannot be filtered by cart_id (the filter is
+    // silently ignored and every group is returned).
+    const { data: latest } = await query.graph({
+      entity: "cart",
+      fields: ["id", "completed_at"],
+      filters: { id: cart.id },
     })
-    if (existingGroups[0]) {
+    if ((latest[0] as CartRow | undefined)?.completed_at) {
       continue
     }
 
