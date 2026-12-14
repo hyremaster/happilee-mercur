@@ -1,6 +1,8 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
+import { toPublicCategoryHandle } from "../../marketplace-profile/utils/store-category-handles"
+
 export type SellerCategoryNode = {
   id: string
   name: string
@@ -54,10 +56,15 @@ export async function listSellerActiveCategories(
     },
   })
 
-  return (categories as SellerCategoryNode[]).sort((a, b) => {
-    const rankDiff = (a.rank ?? 0) - (b.rank ?? 0)
-    return rankDiff !== 0 ? rankDiff : a.name.localeCompare(b.name)
-  })
+  return (categories as SellerCategoryNode[])
+    .map((cat) => ({
+      ...cat,
+      handle: toPublicCategoryHandle(sellerId, cat.handle),
+    }))
+    .sort((a, b) => {
+      const rankDiff = (a.rank ?? 0) - (b.rank ?? 0)
+      return rankDiff !== 0 ? rankDiff : a.name.localeCompare(b.name)
+    })
 }
 
 /**

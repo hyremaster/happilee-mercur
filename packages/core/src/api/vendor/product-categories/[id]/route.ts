@@ -14,8 +14,45 @@ import {
 import { Link } from "@medusajs/framework/modules-sdk"
 import { HttpTypes, MercurModules } from "@mercurjs/types"
 
+import {
+  toInternalCategoryHandle,
+  toPublicCategoryHandle,
+} from "../../../../workflows/marketplace-profile/utils/store-category-handles"
 import { validateSellerCategory } from "../helpers"
 import { VendorUpdateProductCategoryBodyType } from "../validators"
+
+function presentVendorCategory<
+  T extends {
+    handle?: string | null
+    category_children?: Array<{ handle?: string | null }> | null
+    parent_category?: { handle?: string | null } | null
+  },
+>(sellerId: string, cat: T): T {
+  return {
+    ...cat,
+    ...(cat.handle
+      ? { handle: toPublicCategoryHandle(sellerId, cat.handle) }
+      : {}),
+    ...(Array.isArray(cat.category_children)
+      ? {
+          category_children: cat.category_children.map((c) => ({
+            ...c,
+            ...(c.handle
+              ? { handle: toPublicCategoryHandle(sellerId, c.handle) }
+              : {}),
+          })),
+        }
+      : {}),
+    ...(cat.parent_category?.handle
+      ? {
+          parent_category: {
+            ...cat.parent_category,
+            handle: toPublicCategoryHandle(sellerId, cat.parent_category.handle),
+          },
+        }
+      : {}),
+  }
+}
 
 export const GET = async (
   req: AuthenticatedMedusaRequest,
@@ -40,7 +77,13 @@ export const GET = async (
     )
   }
 
-  res.json({ product_category })
+  const sellerId = req.seller_context!.seller_id
+  res.json({
+    product_category: presentVendorCategory(
+      sellerId,
+      product_category as Record<string, unknown>
+    ) as unknown as HttpTypes.VendorProductCategoryResponse["product_category"],
+  })
 }
 
 export const POST = async (
@@ -53,10 +96,20 @@ export const POST = async (
 
   await validateSellerCategory(req.scope, sellerId, categoryId)
 
+  const updatePayload = {
+    ...req.validatedBody,
+    ...(typeof req.validatedBody.handle === "string" &&
+    req.validatedBody.handle.trim()
+      ? {
+          handle: toInternalCategoryHandle(sellerId, req.validatedBody.handle),
+        }
+      : {}),
+  }
+
   await updateProductCategoriesWorkflow(req.scope).run({
     input: {
       selector: { id: categoryId },
-      update: req.validatedBody,
+      update: updatePayload,
     },
   })
 
@@ -68,7 +121,12 @@ export const POST = async (
     filters: { id: categoryId },
   })
 
-  res.json({ product_category })
+  res.json({
+    product_category: presentVendorCategory(
+      sellerId,
+      product_category as Record<string, unknown>
+    ) as unknown as HttpTypes.VendorProductCategoryResponse["product_category"],
+  })
 }
 
 export const DELETE = async (

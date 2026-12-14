@@ -22,6 +22,7 @@ import {
   VariantAvailabilityState,
 } from "../../../modules/variant-availability/utils/is-variant-available"
 import { listSellerBranchIds } from "../../marketplace-profile/utils/branch-serviceability"
+import { toPublicCategoryHandle } from "../../marketplace-profile/utils/store-category-handles"
 import { applyStoreHandles } from "../../marketplace-profile/utils/store-product-handles"
 import { LOW_STOCK_THRESHOLD } from "../../../api/store/sellers/[id]/products/variant-availability"
 
@@ -771,7 +772,7 @@ export async function buildSuggestionEntitiesForSeller(
       } else {
         catInfo.set(cid, {
           name: cname,
-          handle: asNonEmpty(cat.handle) ?? cid,
+          handle: toPublicCategoryHandle(sellerId, asNonEmpty(cat.handle)) ?? cid,
           count: 1,
         })
       }

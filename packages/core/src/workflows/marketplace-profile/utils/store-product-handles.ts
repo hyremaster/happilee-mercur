@@ -105,6 +105,59 @@ export async function assertStoreHandleAvailable(
 }
 
 /**
+ * Allocates a clean, SEO-friendly store handle for `baseName` that is unique
+ * both in the database (`store_product_handle` + legacy Medusa handles) and
+ * within an optional in-memory `reserved` set (for multi-item sync batches).
+ *
+ * Uses the clean base slug first (e.g. `reheptin-tablet`), and only appends
+ * `-2`, `-3`, ... (or `fallbackSuffix`) when another product in the same store
+ * already owns that slug.
+ */
+export async function allocateUniqueStoreHandle(
+  container: MedusaContainer,
+  sellerId: string,
+  baseName: string,
+  reserved?: Set<string>,
+  fallbackSuffix?: string | null
+): Promise<string> {
+  const base = toStoreHandle(baseName)
+  const candidates = [
+    base,
+    ...Array.from({ length: 49 }, (_, i) => `${base}-${i + 2}`),
+  ]
+
+  const existingRows = await profileService(container).listStoreProductHandles({
+    seller_id: sellerId,
+    handle: candidates,
+  })
+  const taken = new Set(existingRows.map((r) => r.handle))
+
+  for (const candidate of candidates) {
+    if (taken.has(candidate) || reserved?.has(candidate)) {
+      continue
+    }
+    const legacyOwners = await legacyProductIdsWithHandle(
+      container,
+      sellerId,
+      candidate
+    )
+    if (legacyOwners.length === 0) {
+      reserved?.add(candidate)
+      return candidate
+    }
+    taken.add(candidate)
+  }
+
+  const suffixSlug = fallbackSuffix ? toHandle(String(fallbackSuffix).trim()) : ""
+  const fallback =
+    suffixSlug && !taken.has(`${base}-${suffixSlug}`) && !reserved?.has(`${base}-${suffixSlug}`)
+      ? `${base}-${suffixSlug}`
+      : `${base}-${Date.now().toString(36)}`
+  reserved?.add(fallback)
+  return fallback
+}
+
+/**
  * The globally unique value stored in Medusa's `product.handle`: the store
  * handle prefixed with the seller's handle (both unique), with a numeric suffix
  * in the rare case that combination is taken (e.g. seller "a-b" + "c" vs
