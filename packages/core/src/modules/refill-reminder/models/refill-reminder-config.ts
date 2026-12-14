@@ -45,6 +45,8 @@ const RefillReminderConfig = model
     template_language: model.text().default("en"),
     /** Set when sending stops itself (e.g. the provider refuses the template). */
     halted_reason: model.text().nullable(),
+    /** WhatsApp numbers (E.164) alerted when sending pauses itself; ops numbers come from env. */
+    alert_phones: model.json().nullable(),
     last_run: model.json().nullable(),
   })
   .indexes([
