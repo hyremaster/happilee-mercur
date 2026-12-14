@@ -138,3 +138,21 @@ A change is done only when:
 - a relevant integration test was run (for behavior changes)
 - evidence is recorded in this file
 - the repo remains restartable from `bun install && bun run dev`
+
+### Session: 2026-12-14 -- Razorpay S2S UPI intent
+
+#### Completed
+
+- `POST /store/carts/:id/upi-intent`, `GET .../status`, `POST .../cancel`; webhook `POST /hooks/razorpay-upi`; job `reconcile-upi-payments`; admin list, retry and per-store enable.
+- New `upi_payment` module (tables `upi_checkout`, `upi_payment_attempt`; needs `db:migrate`). Cart is frozen while a payment may be in flight.
+- Fixed: a Razorpay payment session could name another store's account (`data.seller_id` was not checked).
+- Fixed: the Razorpay reconciler skipped every paid cart once any order group existed. It now completes such carts from the last 24 hours.
+
+#### Verification
+
+- Unit, integration (Razorpay faked) and reconciler tests pass; `bun run build` passes.
+- Already failing on the unchanged branch, with identical failures after this work: 27 store cart tests and 21 store-onboarding / delivery-slot tests. `bun run lint` reports 36 errors in files this work did not change.
+
+#### Next step
+
+- Live Rs 1-2 payment once Razorpay enables S2S UPI.

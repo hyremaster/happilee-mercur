@@ -1,6 +1,14 @@
 import { Logger, MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { completeCartWithSplitOrdersWorkflow } from "@mercurjs/core/workflows"
+import {
+  assertPaymentSessionSeller,
+  completeCartWithSplitOrdersWorkflow,
+} from "@mercurjs/core/workflows"
+import { MercurModules } from "@mercurjs/types"
+
+type UpiCheckoutLookup = {
+  listUpiCheckouts: (filters: { cart_id: string }) => Promise<unknown[]>
+}
 
 // Minimal shape of the shared knex connection we use for a raw credential read.
 type PgConnection = {
@@ -119,6 +127,15 @@ export default async function reconcileRazorpayPayments(
       continue
     }
 
+    // UPI intent carts have their own job, which checks what was paid; this
+    // one would complete them without those checks.
+    const upiCheckouts = await container
+      .resolve<UpiCheckoutLookup>(MercurModules.UPI_PAYMENT)
+      .listUpiCheckouts({ cart_id: cart.id })
+    if (upiCheckouts.length) {
+      continue
+    }
+
     // Only spend a completion attempt when Razorpay confirms money was paid.
     let paid = false
     try {
@@ -139,13 +156,28 @@ export default async function reconcileRazorpayPayments(
       continue
     }
 
-    // Guard against a race with the storefront /complete finishing first.
-    const { data: existingGroups } = await query.graph({
-      entity: "order_group",
-      fields: ["id"],
-      filters: { cart_id: cart.id },
+    // The session's seller_id came from the client: never turn a payment into
+    // another store's account into an order.
+    try {
+      await assertPaymentSessionSeller(container, cart.id, [session])
+    } catch (e) {
+      logger.error(
+        `reconcile-razorpay: cart ${cart.id} not completed (razorpay order ${session.data.order_id}): ${
+          (e as Error).message
+        } Manual review required.`
+      )
+      continue
+    }
+
+    // Guard against a race with the storefront /complete finishing first. Read
+    // the cart itself: order_group cannot be filtered by cart_id (the filter is
+    // silently ignored and every group is returned).
+    const { data: latest } = await query.graph({
+      entity: "cart",
+      fields: ["id", "completed_at"],
+      filters: { id: cart.id },
     })
-    if (existingGroups[0]) {
+    if ((latest[0] as CartRow | undefined)?.completed_at) {
       continue
     }
 

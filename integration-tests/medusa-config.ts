@@ -22,6 +22,18 @@ module.exports = defineConfig({
     {
       resolve: "@medusajs/medusa/rbac",
     },
+    // The real Razorpay provider; specs that use it fake the Razorpay SDK.
+    {
+      resolve: "@medusajs/medusa/payment",
+      options: {
+        providers: [
+          {
+            resolve: path.join(__dirname, "../packages/providers/payment-razorpay"),
+            id: "razorpay",
+          },
+        ],
+      },
+    },
     {
       resolve: "@medusajs/medusa/fulfillment",
       options: {

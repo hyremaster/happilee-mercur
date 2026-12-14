@@ -1071,6 +1071,158 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "10. UPI Intent (Razorpay S2S)",
+      "description": "Pay straight from a UPI app, without Razorpay Checkout. Needs a signed-in customer, and a store with UPI intent enabled (payment providers list: upi_intent_enabled).\n\nOrder: create payment collection, Create Razorpay Payment Session, Create UPI Intent, open intent_url / android_intent_url, poll Status until it is paid or failed. Only the server places the order (webhook, with a reconciler as backup). While a payment is in flight, cart changes and Complete Cart answer 409 CART_LOCKED_FOR_UPI.",
+      "item": [
+        {
+          "name": "Create Razorpay Payment Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-publishable-api-key",
+                "value": "{{publishable_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/store/payment-collections/{{payment_collection_id}}/payment-sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "store",
+                "payment-collections",
+                "{{payment_collection_id}}",
+                "payment-sessions"
+              ]
+            },
+            "description": "seller_id must be the store of the items in the cart.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider_id\": \"pp_razorpay_razorpay\",\n  \"data\": {\n    \"seller_id\": \"{{seller_id}}\"\n  }\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create UPI Intent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-publishable-api-key",
+                "value": "{{publishable_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/store/carts/{{cart_id}}/upi-intent",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "store",
+                "carts",
+                "{{cart_id}}",
+                "upi-intent"
+              ]
+            },
+            "description": "provider is optional: google_pay, phonepe, paytm, cred or bhim. Returns intent_url, android_intent_url, payment_id. Errors: 400 (PAYMENT_SESSION_REQUIRED, UPI_NOT_ENABLED, EMAIL_REQUIRED, CONTACT_REQUIRED), 403, 409 (CART_CHANGED, UPI_PAYMENT_PROCESSING), 429, 502 PAYMENT_PROVIDER_ERROR.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider\": \"google_pay\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "UPI Intent Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-publishable-api-key",
+                "value": "{{publishable_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/store/carts/{{cart_id}}/upi-intent/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "store",
+                "carts",
+                "{{cart_id}}",
+                "upi-intent",
+                "status"
+              ]
+            },
+            "description": "status: not_started, pending, processing, paid (with order_group_id), failed (reason: payment_failed or contact_support), cancelled, expired."
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel UPI Intent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-publishable-api-key",
+                "value": "{{publishable_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customer_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/store/carts/{{cart_id}}/upi-intent/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "store",
+                "carts",
+                "{{cart_id}}",
+                "upi-intent",
+                "cancel"
+              ]
+            },
+            "description": "Unfreezes the cart. 409 PAYMENT_IN_PROGRESS when money is already on its way.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "event": [

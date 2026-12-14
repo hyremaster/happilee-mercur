@@ -6,6 +6,8 @@ import {
 import { MercurModules } from "@mercurjs/types"
 
 import type MarketplaceProfileModuleService from "../../../../../modules/marketplace-profile/service"
+import { RAZORPAY_PROVIDER_ID } from "../../../../../workflows/upi-payment/cart"
+import { findStoreRazorpayAccount } from "../../../../../workflows/upi-payment/gateway"
 import {
   codAmountRestriction,
   COD_PROVIDER_ID,
@@ -99,9 +101,18 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     return true
   })
 
+  // Lets the storefront decide whether to offer UPI app buttons.
+  const upiIntentEnabled = providers.some((p) => p.id === RAZORPAY_PROVIDER_ID)
+    ? !!(await findStoreRazorpayAccount(req.scope, seller_id))
+        ?.upi_intent_enabled
+    : false
+
   const payment_providers = providers.map((p) => ({
     ...p,
     label: providerLabel(p.id),
+    ...(p.id === RAZORPAY_PROVIDER_ID
+      ? { upi_intent_enabled: upiIntentEnabled }
+      : {}),
     // Let the storefront explain the COD range (e.g. "COD for ₹100–₹5000").
     ...(p.id === COD_PROVIDER_ID
       ? {

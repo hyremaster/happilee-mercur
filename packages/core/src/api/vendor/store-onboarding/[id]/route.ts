@@ -22,6 +22,7 @@ import {
   maskGateway,
   sanitizeStoreProfile,
   isMaskedSecret,
+  keepOperatorUpiSettings,
   prepareRazorpayGatewayForSave,
   validateGatewayCredentials,
 } from "../helpers"
@@ -286,12 +287,18 @@ export const POST = async (
             : Object.keys(webhookMetadata).length
               ? { ...existingMetadata, ...webhookMetadata }
               : undefined
+        const saved = keepOperatorUpiSettings(existingById.get(id), {
+          credentials: credentialsMasked ? undefined : nextCredentials,
+          metadata: mergedMetadata,
+        })
         await service.updateStorePaymentGateways({
           id,
           label,
           is_active: is_active ?? false,
-          ...(credentialsMasked ? {} : { credentials: nextCredentials }),
-          ...(mergedMetadata !== undefined ? { metadata: mergedMetadata } : {}),
+          ...(saved.credentials !== undefined
+            ? { credentials: saved.credentials }
+            : {}),
+          ...(saved.metadata !== undefined ? { metadata: saved.metadata } : {}),
         })
       } else {
         await service.createStorePaymentGateways({
@@ -299,10 +306,12 @@ export const POST = async (
           gateway,
           label,
           is_active: is_active ?? false,
-          credentials: nextCredentials,
-          metadata: Object.keys(webhookMetadata).length
-            ? { ...(metadata ?? {}), ...webhookMetadata }
-            : metadata ?? null,
+          ...keepOperatorUpiSettings(undefined, {
+            credentials: nextCredentials,
+            metadata: Object.keys(webhookMetadata).length
+              ? { ...(metadata ?? {}), ...webhookMetadata }
+              : metadata ?? null,
+          }),
         })
       }
     }

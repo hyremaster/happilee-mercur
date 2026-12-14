@@ -18,6 +18,9 @@ export const useOrderTableQuery = ({
       "updated_at",
       "region_id",
       "sales_channel_id",
+      "stock_location_id",
+      "store_status",
+      "status_group",
       "payment_status",
       "fulfillment_status",
       "order",
@@ -28,6 +31,9 @@ export const useOrderTableQuery = ({
   const {
     offset,
     sales_channel_id,
+    stock_location_id,
+    store_status,
+    status_group,
     created_at,
     updated_at,
     fulfillment_status,
@@ -37,10 +43,13 @@ export const useOrderTableQuery = ({
     order,
   } = queryObject;
 
-  const searchParams: HttpTypes.AdminOrderFilters = {
+  const searchParams = {
     limit: pageSize,
     offset: offset ? Number(offset) : 0,
     sales_channel_id: sales_channel_id?.split(","),
+    stock_location_id: stock_location_id?.split(","),
+    store_status: store_status?.split(","),
+    status_group: status_group || undefined,
     fulfillment_status: fulfillment_status?.split(","),
     payment_status: payment_status?.split(","),
     created_at: created_at ? JSON.parse(created_at) : undefined,
@@ -48,6 +57,10 @@ export const useOrderTableQuery = ({
     region_id: region_id?.split(","),
     order: order ? order : "-created_at",
     q,
+  } as HttpTypes.AdminOrderFilters & {
+    stock_location_id?: string[];
+    store_status?: string[];
+    status_group?: string;
   };
 
   return {
