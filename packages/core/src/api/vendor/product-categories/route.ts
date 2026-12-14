@@ -11,15 +11,43 @@ import { Link } from "@medusajs/framework/modules-sdk"
 import { HttpTypes } from "@mercurjs/types"
 import { MercurModules } from "@mercurjs/types"
 
+import {
+  toInternalCategoryHandle,
+  toPublicCategoryHandle,
+} from "../../../workflows/marketplace-profile/utils/store-category-handles"
 import { VendorCreateProductCategoryBodyType } from "./validators"
 
-function buildSellerHandle(sellerId: string, handle?: string, name?: string): string {
-  const prefix = sellerId.replace(/[^a-z0-9]/gi, "").slice(-8).toLowerCase()
-  const base = (handle ?? name ?? "category")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-  return `${prefix}-${base}`
+function presentVendorCategory<
+  T extends {
+    handle?: string | null
+    category_children?: Array<{ handle?: string | null }> | null
+    parent_category?: { handle?: string | null } | null
+  },
+>(sellerId: string, cat: T): T {
+  return {
+    ...cat,
+    ...(cat.handle
+      ? { handle: toPublicCategoryHandle(sellerId, cat.handle) }
+      : {}),
+    ...(Array.isArray(cat.category_children)
+      ? {
+          category_children: cat.category_children.map((c) => ({
+            ...c,
+            ...(c.handle
+              ? { handle: toPublicCategoryHandle(sellerId, c.handle) }
+              : {}),
+          })),
+        }
+      : {}),
+    ...(cat.parent_category?.handle
+      ? {
+          parent_category: {
+            ...cat.parent_category,
+            handle: toPublicCategoryHandle(sellerId, cat.parent_category.handle),
+          },
+        }
+      : {}),
+  }
 }
 
 export const GET = async (
@@ -35,8 +63,11 @@ export const GET = async (
     pagination: req.queryConfig.pagination,
   })
 
+  const sellerId = req.seller_context!.seller_id
   res.json({
-    product_categories,
+    product_categories: (product_categories as Array<Record<string, unknown>>).map(
+      (cat) => presentVendorCategory(sellerId, cat)
+    ) as unknown as HttpTypes.VendorProductCategoryListResponse["product_categories"],
     count: metadata?.count ?? 0,
     offset: metadata?.skip ?? 0,
     limit: metadata?.take ?? 0,
@@ -53,7 +84,11 @@ export const POST = async (
 
   const categoryInput = {
     ...req.validatedBody,
-    handle: buildSellerHandle(sellerId, req.validatedBody.handle, req.validatedBody.name),
+    handle: toInternalCategoryHandle(
+      sellerId,
+      req.validatedBody.handle,
+      req.validatedBody.name
+    ),
   }
 
   const { result } = await createProductCategoriesWorkflow(req.scope).run({
@@ -77,5 +112,10 @@ export const POST = async (
     filters: { id: createdCategory.id },
   })
 
-  res.status(201).json({ product_category })
+  res.status(201).json({
+    product_category: presentVendorCategory(
+      sellerId,
+      product_category as Record<string, unknown>
+    ) as unknown as HttpTypes.VendorProductCategoryResponse["product_category"],
+  })
 }

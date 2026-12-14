@@ -14,9 +14,8 @@ import type { ProjectionItem } from "../../../modules/integration/utils/projecti
 import { resolveDefaultShippingProfileId } from "../../marketplace-profile/utils/default-shipping-profile"
 import { sameSaleRuleValues } from "../../sale-rules/utils/sale-rules"
 import {
-  assertStoreHandleAvailable,
+  allocateUniqueStoreHandle,
   internalProductHandle,
-  toStoreHandle,
 } from "../../marketplace-profile/utils/store-product-handles"
 
 type Scope = { seller_id: string; provider_id: string }
@@ -275,12 +274,18 @@ export async function projectItemsPage(
     const shippingProfileId = await resolveDefaultShippingProfileId(container, scope.seller_id)
 
     const prepared: { item: ProjectionItem; input: CreateProductWorkflowInputDTO; storeHandle: string }[] = []
+    const reservedHandles = new Set<string>()
     for (const item of toCreate) {
       try {
         const title = toProductTitle(item.name)
-        // The id keeps handles unique: provider names can repeat.
-        const storeHandle = toStoreHandle(`${item.name} ${item.external_id}`)
-        await assertStoreHandleAvailable(container, scope.seller_id, storeHandle)
+        // Prefer clean SEO handle from product name; disambiguate only on collision.
+        const storeHandle = await allocateUniqueStoreHandle(
+          container,
+          scope.seller_id,
+          item.name,
+          reservedHandles,
+          item.external_id
+        )
         prepared.push({
           item,
           storeHandle,
