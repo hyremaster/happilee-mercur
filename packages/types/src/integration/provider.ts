@@ -11,6 +11,8 @@ import {
   IntegrationSalesRequest,
   IntegrationTestResult,
   IntegrationValues,
+  MessagingBroadcast,
+  MessagingBroadcastResult,
   MessagingDeliveryStatus,
   MessagingEvent,
   MessagingSendResult,
@@ -152,6 +154,17 @@ export interface IIntegrationProvider {
     input: IntegrationConnectionInput,
     message: MessagingTemplateMessage
   ): Promise<MessagingSendResult>
+
+  /**
+   * Optional (capability `messaging`): send one template to many recipients
+   * as a single broadcast. Throw a `MessagingSendFailure`; with `retryable`
+   * the caller retries later with the same `idempotency_key`, and with
+   * `unknown_outcome` the broadcast may exist already.
+   */
+  sendBroadcast?(
+    input: IntegrationConnectionInput,
+    broadcast: MessagingBroadcast
+  ): Promise<MessagingBroadcastResult>
 
   /**
    * Optional: a sent message's delivery status by the provider's message id.

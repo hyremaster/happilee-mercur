@@ -98,6 +98,42 @@ export interface MessagingSendResult {
   message_id: string
 }
 
+/** One recipient of a broadcast, with that recipient's own template values. */
+export interface MessagingBroadcastRecipient {
+  /** E.164 phone number. One recipient per number. */
+  to: string
+  /** Values for the template's named placeholders. */
+  params: { name: string; value: string }[]
+  /** The recipient's name, for providers that keep contacts. */
+  contact_name?: string
+}
+
+/**
+ * One template sent to many recipients as a single broadcast, which the
+ * provider shows in its own broadcast list with delivery stats.
+ */
+export interface MessagingBroadcast {
+  /** The broadcast's name in the provider's broadcast list. */
+  name: string
+  template: string
+  language: string
+  /**
+   * Retrying with the same key never sends twice: the provider returns the
+   * first result instead.
+   */
+  idempotency_key: string
+  recipients: MessagingBroadcastRecipient[]
+  /** Comma-separated contact tags, for providers that keep contacts. */
+  tags?: string
+}
+
+export interface MessagingBroadcastResult {
+  /** Null when the provider refused every recipient and made no broadcast. */
+  broadcast_id: string | null
+  /** Recipients the provider refused, with its reason. Everyone else was accepted. */
+  failed: { to: string; reason: string }[]
+}
+
 /**
  * A provider's send failure. `retryable`: network, 5xx or rate limit, worth
  * trying again later. `unreachable`: the number can't receive messages.
@@ -113,6 +149,11 @@ export interface MessagingSendFailure extends Error {
   unknown_outcome?: boolean
   /** An account problem (template, credit, access): stop sending until someone fixes it. */
   halt?: boolean
+  /**
+   * Broadcasts only: the provider created this broadcast even though the
+   * request failed, so it may be sending. Never resend.
+   */
+  broadcast_id?: string
 }
 
 export type MessagingDeliveryStatus = "sent" | "delivered" | "read" | "failed"

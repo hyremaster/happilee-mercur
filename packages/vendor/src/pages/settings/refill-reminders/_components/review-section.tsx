@@ -200,6 +200,11 @@ export const ReviewSection = () => {
                         })}
                       </Text>
                     )}
+                    {reminder.provider_broadcast_id && (
+                      <Text size="xsmall" leading="compact" className="text-ui-fg-muted">
+                        {t("refillReminders.review.sentInBroadcast", { id: reminder.provider_broadcast_id })}
+                      </Text>
+                    )}
                   </div>
                 </Table.Cell>
                 <Table.Cell className="text-right">

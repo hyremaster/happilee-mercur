@@ -4164,6 +4164,7 @@
       "cancelDescription": "{{name}} won't get this reminder.",
       "cancelled": "Reminder cancelled",
       "sentAt": "Sent {{when}}",
+      "sentInBroadcast": "In broadcast {{id}}",
       "restore": "Restore",
       "restored": "Reminder restored",
       "cycleEstimated_one": "Estimated {{count}} day, bought once on {{last}}",
