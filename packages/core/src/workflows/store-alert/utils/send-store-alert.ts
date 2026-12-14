@@ -1,13 +1,13 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { MercurModules } from "@mercurjs/types"
+import { IntegrationConnectionInput, MercurModules } from "@mercurjs/types"
 
 import type IntegrationModuleService from "../../../modules/integration/service"
 
 /**
  * Placeholders of the store alert WhatsApp template, in order. The template
- * (one for every kind of alert) is approved in the alerts project and named
- * by STORE_ALERT_TEMPLATE:
+ * (one for every kind of alert) is named by STORE_ALERT_TEMPLATE and must be
+ * approved in the project that sends it:
  *
  *   Alert for {{alert_for}}
  *   What happened: {{what_happened}}
@@ -27,6 +27,8 @@ export type StoreAlert = {
   what_to_do: string
   /** The store's own alert numbers (E.164). The ops numbers in STORE_ALERT_PHONES always get it too. */
   phones?: string[]
+  /** The store's messaging connection, used when STORE_ALERT_API_KEY isn't set. */
+  connection?: { provider_id: string; input: IntegrationConnectionInput }
   now?: Date
 }
 
@@ -58,12 +60,14 @@ const maskPhone = (phone: string) => `${phone.slice(0, 3)}…${phone.slice(-2)}`
 
 /**
  * Send a WhatsApp alert about a store to its alert numbers and the ops
- * numbers, through the alerts project set in env:
+ * numbers. It goes out through a separate alerts project when
+ * STORE_ALERT_API_KEY is set, otherwise through the store's own messaging
+ * connection (`alert.connection`). Env:
  *
- * - STORE_ALERT_API_KEY: the alerts project's API key (required)
  * - STORE_ALERT_TEMPLATE: the alert template's id (required)
  * - STORE_ALERT_PHONES: ops numbers, comma separated
- * - STORE_ALERT_PROVIDER: messaging provider, default `happilee`
+ * - STORE_ALERT_API_KEY: an alerts project's API key (optional)
+ * - STORE_ALERT_PROVIDER: that project's messaging provider, default `happilee`
  * - STORE_ALERT_LANGUAGE: default `en`
  *
  * Never throws: an alert that can't go out is logged, and whatever raised it
@@ -73,8 +77,14 @@ export async function sendStoreAlert(container: MedusaContainer, alert: StoreAle
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const apiKey = process.env.STORE_ALERT_API_KEY?.trim()
   const template = process.env.STORE_ALERT_TEMPLATE?.trim()
-  if (!apiKey || !template) {
-    logger.warn(`Store alert not sent (STORE_ALERT_API_KEY or STORE_ALERT_TEMPLATE not set): ${alert.subject}`)
+  const sender = apiKey
+    ? {
+        provider_id: process.env.STORE_ALERT_PROVIDER?.trim() || "happilee",
+        input: { credentials: { api_key: apiKey }, settings: {} },
+      }
+    : alert.connection
+  if (!sender || !template) {
+    logger.warn(`Store alert not sent (no STORE_ALERT_TEMPLATE, or no sender): ${alert.subject}`)
     return { sent: 0, failed: 0, skipped: "not_configured" }
   }
 
@@ -95,12 +105,10 @@ export async function sendStoreAlert(container: MedusaContainer, alert: StoreAle
   const params = STORE_ALERT_PARAMS.map((name) => ({ name, value: cleanValue(values[name]) }))
 
   const integration = container.resolve<IntegrationModuleService>(MercurModules.INTEGRATION)
-  const providerId = process.env.STORE_ALERT_PROVIDER?.trim() || "happilee"
-  const connection = { credentials: { api_key: apiKey }, settings: {} }
   const result: StoreAlertResult = { sent: 0, failed: 0 }
   for (const to of recipients) {
     try {
-      await integration.sendMessagingTemplate(providerId, connection, {
+      await integration.sendMessagingTemplate(sender.provider_id, sender.input, {
         to,
         template,
         language: process.env.STORE_ALERT_LANGUAGE?.trim() || "en",
