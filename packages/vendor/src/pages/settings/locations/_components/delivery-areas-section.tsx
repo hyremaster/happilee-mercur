@@ -268,6 +268,7 @@ export const DeliveryAreasSection = ({ branches }: { branches: Branch[] }) => {
         <Button
           size="small"
           variant="secondary"
+          className="shrink-0 whitespace-nowrap"
           disabled={!sellerId || editorMode !== null}
           onClick={openCreate}
         >
@@ -372,112 +373,125 @@ export const DeliveryAreasSection = ({ branches }: { branches: Branch[] }) => {
           </Text>
         </div>
       ) : (
-        <Table>
-          <Table.Header>
-            <Table.Row>
-              <Table.HeaderCell>
-                {t("stockLocations.deliveryAreas.header")}
-              </Table.HeaderCell>
-              <Table.HeaderCell>Coverage</Table.HeaderCell>
-              <Table.HeaderCell>
-                {t("stockLocations.deliveryAreas.branch")}
-              </Table.HeaderCell>
-              <Table.HeaderCell>Active</Table.HeaderCell>
-              <Table.HeaderCell className="w-[1%]" />
-            </Table.Row>
-          </Table.Header>
-          <Table.Body>
-            {areas.map((area) => (
-              <Table.Row key={area.id}>
-                <Table.Cell className="font-medium">{area.area_name}</Table.Cell>
-                <Table.Cell>
-                  <Badge size="2xsmall" color="grey">
-                    {formatDeliveryAreaCoverage({
-                      id: area.id,
-                      area_name: area.area_name,
-                      area_type: area.area_type ?? "radius",
-                      center_lat: area.center_lat,
-                      center_lng: area.center_lng,
-                      radius_km: area.radius_km,
-                      polygon: area.polygon,
-                      postal_codes: area.postal_codes,
-                    })}
-                  </Badge>
-                </Table.Cell>
-                <Table.Cell>
-                  <Select
-                    value={area.stock_location_id ?? NO_BRANCH}
-                    disabled={isMutating}
-                    onValueChange={(next) =>
-                      updateArea.mutate({
-                        areaId: area.id,
-                        body: {
-                          stock_location_id: next === NO_BRANCH ? null : next,
-                        },
-                      })
-                    }
-                  >
-                    <Select.Trigger
-                      data-testid={`delivery-area-branch-${area.id}`}
-                    >
-                      <Select.Value />
-                    </Select.Trigger>
-                    <Select.Content>
-                      <Select.Item value={NO_BRANCH}>
-                        {t("stockLocations.deliveryAreas.noBranch")}
-                      </Select.Item>
-                      {branches.map((branch) => (
-                        <Select.Item key={branch.id} value={branch.id}>
-                          {branch.name}
-                        </Select.Item>
-                      ))}
-                    </Select.Content>
-                  </Select>
-                </Table.Cell>
-                <Table.Cell>
-                  <Switch
-                    checked={area.is_active !== false}
-                    disabled={isMutating}
-                    onCheckedChange={(checked) =>
-                      updateArea.mutate({
-                        areaId: area.id,
-                        body: { is_active: checked },
-                      })
-                    }
-                  />
-                </Table.Cell>
-                <Table.Cell className="text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <IconButton
-                      size="small"
-                      variant="transparent"
-                      disabled={isMutating}
-                      aria-label={`Edit ${area.area_name}`}
-                      onClick={() => openEdit(area)}
-                    >
-                      <PencilSquare className="text-ui-fg-subtle" />
-                    </IconButton>
-                    <IconButton
-                      size="small"
-                      variant="transparent"
-                      disabled={isMutating}
-                      aria-label={`Remove ${area.area_name}`}
-                      data-testid={`delivery-area-remove-${area.id}`}
-                      onClick={() => removeArea.mutate(area.id)}
-                    >
-                      <Trash className="text-ui-fg-subtle" />
-                    </IconButton>
-                  </div>
-                </Table.Cell>
+        <div className="overflow-x-auto">
+          <Table>
+            <Table.Header>
+              <Table.Row>
+                <Table.HeaderCell>
+                  {t("stockLocations.deliveryAreas.header")}
+                </Table.HeaderCell>
+                <Table.HeaderCell>
+                  {t("stockLocations.deliveryAreas.branch")}
+                </Table.HeaderCell>
+                <Table.HeaderCell className="w-[1%] whitespace-nowrap">
+                  Active
+                </Table.HeaderCell>
+                <Table.HeaderCell className="w-[1%]" />
               </Table.Row>
-            ))}
-          </Table.Body>
-        </Table>
+            </Table.Header>
+            <Table.Body>
+              {areas.map((area) => (
+                <Table.Row key={area.id}>
+                  <Table.Cell className="py-2.5 align-middle">
+                    <div className="flex flex-col gap-y-1">
+                      <span className="font-medium leading-tight text-ui-fg-base">
+                        {area.area_name}
+                      </span>
+                      <Badge
+                        size="2xsmall"
+                        color="grey"
+                        className="w-fit whitespace-nowrap"
+                      >
+                        {formatDeliveryAreaCoverage({
+                          id: area.id,
+                          area_name: area.area_name,
+                          area_type: area.area_type ?? "radius",
+                          center_lat: area.center_lat,
+                          center_lng: area.center_lng,
+                          radius_km: area.radius_km,
+                          polygon: area.polygon,
+                          postal_codes: area.postal_codes,
+                        })}
+                      </Badge>
+                    </div>
+                  </Table.Cell>
+                  <Table.Cell className="py-2.5 align-middle">
+                    <Select
+                      size="small"
+                      value={area.stock_location_id ?? NO_BRANCH}
+                      disabled={isMutating}
+                      onValueChange={(next) =>
+                        updateArea.mutate({
+                          areaId: area.id,
+                          body: {
+                            stock_location_id: next === NO_BRANCH ? null : next,
+                          },
+                        })
+                      }
+                    >
+                      <Select.Trigger
+                        data-testid={`delivery-area-branch-${area.id}`}
+                        className="w-[220px] max-w-full whitespace-nowrap [&>span]:truncate"
+                      >
+                        <Select.Value />
+                      </Select.Trigger>
+                      <Select.Content>
+                        <Select.Item value={NO_BRANCH}>
+                          {t("stockLocations.deliveryAreas.noBranch")}
+                        </Select.Item>
+                        {branches.map((branch) => (
+                          <Select.Item key={branch.id} value={branch.id}>
+                            {branch.name}
+                          </Select.Item>
+                        ))}
+                      </Select.Content>
+                    </Select>
+                  </Table.Cell>
+                  <Table.Cell className="py-2.5 align-middle">
+                    <Switch
+                      checked={area.is_active !== false}
+                      disabled={isMutating}
+                      onCheckedChange={(checked) =>
+                        updateArea.mutate({
+                          areaId: area.id,
+                          body: { is_active: checked },
+                        })
+                      }
+                    />
+                  </Table.Cell>
+                  <Table.Cell className="py-2.5 text-right align-middle">
+                    <div className="flex items-center justify-end gap-1">
+                      <IconButton
+                        size="small"
+                        variant="transparent"
+                        disabled={isMutating}
+                        aria-label={`Edit ${area.area_name}`}
+                        onClick={() => openEdit(area)}
+                      >
+                        <PencilSquare className="text-ui-fg-subtle" />
+                      </IconButton>
+                      <IconButton
+                        size="small"
+                        variant="transparent"
+                        disabled={isMutating}
+                        aria-label={`Remove ${area.area_name}`}
+                        data-testid={`delivery-area-remove-${area.id}`}
+                        onClick={() => removeArea.mutate(area.id)}
+                      >
+                        <Trash className="text-ui-fg-subtle" />
+                      </IconButton>
+                    </div>
+                  </Table.Cell>
+                </Table.Row>
+              ))}
+            </Table.Body>
+          </Table>
+        </div>
       )}
 
       {sellerId && (
-        <div className="flex flex-wrap items-center gap-3 px-6 py-3 bg-ui-bg-subtle/40">
-          <Text size="xsmall" weight="plus" className="text-ui-fg-subtle">
+        <div className="flex flex-wrap items-center gap-3 bg-ui-bg-subtle/40 px-6 py-4">
+          <Text size="xsmall" weight="plus" className="whitespace-nowrap text-ui-fg-subtle">
             Test pincode coverage
           </Text>
           <div className="flex items-center gap-2">
@@ -507,6 +521,7 @@ export const DeliveryAreasSection = ({ branches }: { branches: Branch[] }) => {
             <Badge
               size="small"
               color={testResult.deliverable ? "green" : "red"}
+              className="whitespace-nowrap"
             >
               {testResult.deliverable
                 ? `Deliverable${testResult.location_name ? ` · ${testResult.location_name}` : ""}${
