@@ -309,6 +309,7 @@ async function dispatch(container: MedusaContainer, input: DispatchInput): Promi
           ? "Choose a Utility template in Settings > Refill reminders, then press Resume."
           : "Fix the problem above, then press Resume in Settings > Refill reminders.",
         phones: config.alert_phones,
+        connection: { provider_id: messagingProviderId, input: connection },
         now,
       })
     } catch (e) {
