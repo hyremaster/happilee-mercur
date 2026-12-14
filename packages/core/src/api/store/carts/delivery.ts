@@ -111,22 +111,22 @@ const asNumber = (v: unknown): number | undefined =>
   typeof v === "number" && Number.isFinite(v) ? v : undefined
 
 /**
- * Generic delivery-availability check for a cart against its sellers' Area
- * Sense delivery areas. Reused by the cart-completion guard and the standalone
- * "check delivery availability" endpoint.
+ * Generic delivery-availability check for a cart against its sellers' native
+ * `store_delivery_area` zones. Reused by the cart-completion guard and the
+ * standalone "check delivery availability" endpoint.
  *
- * For every distinct seller in the cart it asks Area Sense (with that seller's
- * `happilee_api_key`) whether the cart's shipping location falls inside any of
- * the seller's configured delivery areas. The cart is deliverable only when
+ * For every distinct seller in the cart it evaluates locally whether the cart's
+ * shipping location falls inside any of the seller's active delivery areas
+ * (radius, polygon, pincodes, or nationwide). The cart is deliverable only when
  * every seller can deliver. A seller with no configured delivery areas is
- * treated as not deliverable, as is a seller whose Area Sense call fails — one
- * seller's failure never aborts the check for the rest of the cart.
+ * treated as not deliverable.
  *
  * Location is taken from `shipping_address.metadata.latitude/longitude`
- * (preferred) or `shipping_address.postal_code` (zipcode fallback).
+ * (preferred) or `shipping_address.postal_code` (with India pincode centroid
+ * fallback for radius/polygon zones).
  *
  * A seller whose chosen methods in the cart are all pickup delivers nothing, so
- * its delivery areas don't apply and Area Sense isn't asked about it.
+ * its delivery areas don't apply.
  */
 export const STALE_DELIVERY_OPTION_MESSAGE =
   "The delivery option you chose is no longer available for your address. Please choose a delivery option again."
