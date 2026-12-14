@@ -3,13 +3,11 @@ import {
   Button,
   CheckboxCard,
   CheckboxCardGroup,
-  ExpandableRadioCard,
   ExpandableRadioCardSection,
   InputField,
-  RadioGroup,
   Textarea,
 } from "@happilee-app/ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import {
   formatDeliveryAreaCoverage,
@@ -569,6 +567,71 @@ export type LocationFulfillmentFieldsProps = {
   }) => void;
 };
 
+/**
+ * Radio-styled expandable card that keeps its expanded body OUTSIDE any `<label>`.
+ * Wrapping interactive controls or a Google Maps canvas inside an HTML `<label>`
+ * (as React Aria's `Radio` / `ExpandableRadioCard` does) causes any click on a
+ * non-form element like the map to activate the top radio input and jump-scroll
+ * the modal back to the top of the Commerce type section.
+ */
+function CommerceTypeOptionCard({
+  selected,
+  title,
+  description,
+  onSelect,
+  children,
+}: {
+  selected: boolean;
+  title: string;
+  description: string;
+  onSelect: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      className={`relative flex w-full flex-col rounded-xl p-xl transition-all duration-100 ${
+        selected
+          ? "border-2 border-brand-600 bg-brand-25"
+          : "border border-secondary bg-bg-primary hover:bg-bg-secondary"
+      }`}
+    >
+      <button
+        type="button"
+        role="radio"
+        aria-checked={selected}
+        onClick={onSelect}
+        className="flex w-full cursor-pointer items-start gap-md rounded-md text-left outline-none focus-visible:shadow-focus-brand"
+      >
+        <span
+          className={`relative mt-[2px] flex h-[16px] w-[16px] shrink-0 items-center justify-center rounded-full transition-all duration-100 ${
+            selected
+              ? "border-2 border-brand-600 bg-brand-600"
+              : "border border-border-primary bg-transparent"
+          }`}
+        >
+          {selected && (
+            <span className="h-[6px] w-[6px] rounded-full bg-text-white" />
+          )}
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="text-sm font-semibold leading-5 text-text-primary">
+            {title}
+          </span>
+          <span className="text-sm font-normal leading-5 text-text-tertiary">
+            {description}
+          </span>
+        </span>
+      </button>
+
+      {selected && children && (
+        <div className="relative mt-lg flex flex-col gap-lg pl-2xl">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function LocationFulfillmentFields({
   commerceType,
   fulfillmentMethods,
@@ -582,6 +645,15 @@ export function LocationFulfillmentFields({
   const ecomMethods =
     commerceType === "ecommerce-shipping" ? fulfillmentMethods : [];
 
+  const selectCommerceType = (nextType: CommerceType) => {
+    if (nextType === commerceType) return;
+    onChange({
+      commerceType: nextType,
+      fulfillmentMethods: [],
+      deliveryAreas: [],
+    });
+  };
+
   return (
     <div className="flex flex-col gap-sm">
       <div className="flex items-center gap-xxs text-sm font-medium text-text-secondary">
@@ -591,23 +663,16 @@ export function LocationFulfillmentFields({
         </span>
       </div>
 
-      <RadioGroup
+      <div
+        role="radiogroup"
         aria-label="Commerce type"
-        value={commerceType}
-        onChange={(value) => {
-          if (value === commerceType) return;
-          onChange({
-            commerceType: value as CommerceType,
-            fulfillmentMethods: [],
-            deliveryAreas: [],
-          });
-        }}
-        itemsClassName="gap-md w-full"
+        className="flex w-full flex-col gap-md"
       >
-        <ExpandableRadioCard
-          value="local-delivery"
+        <CommerceTypeOptionCard
+          selected={commerceType === "local-delivery"}
           title="Local delivery"
           description="Best for restaurants, grocery, pharmacy, and hyperlocal businesses that fulfill within a city or area."
+          onSelect={() => selectCommerceType("local-delivery")}
         >
           <ExpandableRadioCardSection label="Choose how you fulfill" isRequired>
             <CheckboxCardGroup
@@ -663,12 +728,13 @@ export function LocationFulfillmentFields({
               />
             )}
           </ExpandableRadioCardSection>
-        </ExpandableRadioCard>
+        </CommerceTypeOptionCard>
 
-        <ExpandableRadioCard
-          value="ecommerce-shipping"
+        <CommerceTypeOptionCard
+          selected={commerceType === "ecommerce-shipping"}
           title="Ecommerce shipping"
           description="Best for fashion, electronics, beauty, and other sellers shipping pan-India or internationally."
+          onSelect={() => selectCommerceType("ecommerce-shipping")}
         >
           <ExpandableRadioCardSection label="Choose how you fulfill" isRequired>
             <CheckboxCardGroup
@@ -724,8 +790,8 @@ export function LocationFulfillmentFields({
               />
             )}
           </ExpandableRadioCardSection>
-        </ExpandableRadioCard>
-      </RadioGroup>
+        </CommerceTypeOptionCard>
+      </div>
     </div>
   );
 }
