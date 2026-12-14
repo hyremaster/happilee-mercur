@@ -2,11 +2,11 @@ import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { MercurModules } from "@mercurjs/types"
 
-import {
-  AreaSenseLocationInput,
-  checkAreaSenseLocation,
-} from "../../../api/vendor/store-onboarding/area-sense/client"
 import type MarketplaceProfileModuleService from "../../../modules/marketplace-profile/service"
+import {
+  evaluateDeliveryAreas,
+  NativeDeliveryAreaRow,
+} from "./delivery-area-matcher"
 import { resolveCustomerCoordinates } from "./pincode-centroids"
 
 export const NOT_DELIVERABLE_MESSAGE = "Delivery is not available to this pincode."
@@ -71,43 +71,33 @@ export async function findServingBranches(
   options: {
     /**
      * Only branches matter to the caller: when no area names a branch, answer
-     * "deliverable, no branches" without asking Area Sense.
+     * "deliverable, no branches" without evaluating geometry.
      */
     branchesOnly?: boolean
   } = {}
 ): Promise<ServingBranches> {
-  if (!process.env.AREASENSE_API_URL) {
-    return { deliverable: true, branches: [] }
-  }
-
   const service = container.resolve<MarketplaceProfileModuleService>(
     MercurModules.MARKETPLACE_PROFILE
   )
-  const areas = await service.listStoreDeliveryAreas(
+  const areas = (await service.listStoreDeliveryAreas(
     { seller_id: sellerId },
     { order: { created_at: "ASC" } }
-  )
-  if (options.branchesOnly && !areas.some((area) => !!area.stock_location_id)) {
+  )) as unknown as NativeDeliveryAreaRow[]
+  const activeAreas = areas.filter((a) => a.is_active !== false)
+
+  if (options.branchesOnly && !activeAreas.some((area) => !!area.stock_location_id)) {
     return { deliverable: true, branches: [] }
   }
-  if (!areas.length) {
+  if (!activeAreas.length) {
     return { deliverable: false, branches: [], reason: NOT_DELIVERABLE_MESSAGE }
   }
 
-  const [profile] = await service.listStoreProfiles({ seller_id: sellerId })
   const resolved = resolveCustomerCoordinates(location)
   const hasCoords = resolved.latitude !== undefined && resolved.longitude !== undefined
-  const inputs: AreaSenseLocationInput[] = areas.map((area) => ({
-    area_id: area.area_sense_id,
-    ...(hasCoords ? { latitude: resolved.latitude, longitude: resolved.longitude } : {}),
-    ...(location.postal_code ? { zipcode: location.postal_code } : {}),
-  }))
-  const results = await checkAreaSenseLocation(inputs, {
-    apiKey: profile?.happilee_api_key ?? null,
-  })
+  const results = evaluateDeliveryAreas(activeAreas, location)
 
-  const covering = new Set(results.filter((r) => r.is_deliverable).map((r) => String(r.area_id)))
-  const matched = areas.filter((area) => covering.has(area.area_sense_id))
+  const covering = new Set(results.filter((r) => r.is_deliverable).map((r) => r.area_id))
+  const matched = activeAreas.filter((area) => covering.has(area.id))
   if (!matched.length) {
     return { deliverable: false, branches: [], reason: NOT_DELIVERABLE_MESSAGE }
   }

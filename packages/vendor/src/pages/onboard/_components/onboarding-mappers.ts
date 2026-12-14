@@ -264,21 +264,39 @@ const mapOrderStatuses = (
   });
 };
 
+const VALID_AREA_TYPES = new Set(["radius", "polygon", "pincodes", "all"]);
+
 const parseLocationDeliveryAreas = (
   raw: unknown,
-): Array<{ area_sense_id: string; area_name: string }> => {
+): FulfillmentCentre["deliveryAreas"] => {
   if (!Array.isArray(raw)) {
     return [];
   }
   return raw
     .map((entry) => {
       const obj = asObject(entry);
+      const rawType = asString(obj.area_type);
+      const areaType =
+        rawType && VALID_AREA_TYPES.has(rawType)
+          ? (rawType as "radius" | "polygon" | "pincodes" | "all")
+          : "radius";
       return {
-        area_sense_id: asString(obj.area_sense_id) ?? "",
+        id: asString(obj.id),
         area_name: asString(obj.area_name) ?? "",
+        area_type: areaType,
+        is_active: asBoolean(obj.is_active) ?? true,
+        center_lat: asNumber(obj.center_lat) ?? null,
+        center_lng: asNumber(obj.center_lng) ?? null,
+        radius_km: asNumber(obj.radius_km) ?? null,
+        polygon:
+          (obj.polygon as FulfillmentCentre["deliveryAreas"][number]["polygon"]) ??
+          null,
+        postal_codes: Array.isArray(obj.postal_codes)
+          ? obj.postal_codes.filter((c): c is string => typeof c === "string")
+          : null,
       };
     })
-    .filter((entry) => entry.area_sense_id && entry.area_name);
+    .filter((entry) => Boolean(entry.area_name));
 };
 
 const mapLocationToCentre = (
@@ -338,10 +356,20 @@ export const mapApiLocationToCentre = (
         )
       : [],
     deliveryAreas: (location.delivery_areas ?? [])
-      .filter((a) => a.area_sense_id && a.area_name)
+      .filter((a) => Boolean(a.area_name))
       .map((a) => ({
-        area_sense_id: a.area_sense_id,
+        id: a.id,
         area_name: a.area_name,
+        area_type:
+          a.area_type && VALID_AREA_TYPES.has(a.area_type)
+            ? (a.area_type as "radius" | "polygon" | "pincodes" | "all")
+            : "radius",
+        is_active: a.is_active !== false,
+        center_lat: a.center_lat ?? null,
+        center_lng: a.center_lng ?? null,
+        radius_km: a.radius_km ?? null,
+        polygon: a.polygon ?? null,
+        postal_codes: a.postal_codes ?? null,
       })),
   };
 };
@@ -420,7 +448,7 @@ export const mapStoreDetailToStoreSetupState = (
         commerceType === "local-delivery" ? fulfillmentMethods : [],
       ecomFulfillment:
         commerceType === "ecommerce-shipping" ? fulfillmentMethods : [],
-      deliveryArea: firstDeliveryArea?.area_sense_id ?? "",
+      deliveryArea: firstDeliveryArea?.id ?? "",
       deliveryAreaName: firstDeliveryArea?.area_name ?? "",
       orderStatuses: mapOrderStatuses(profile?.order_statuses),
     },
@@ -599,8 +627,15 @@ export type FulfillmentDetailsDraftData = {
     commerce_type?: string | null;
     fulfillment_methods?: string[];
     delivery_areas?: Array<{
-      area_sense_id: string;
+      id?: string;
       area_name: string;
+      area_type: "radius" | "polygon" | "pincodes" | "all";
+      is_active?: boolean;
+      center_lat?: number | null;
+      center_lng?: number | null;
+      radius_km?: number | null;
+      polygon?: { type: "Polygon"; coordinates: number[][][] } | null;
+      postal_codes?: string[] | null;
     }>;
   }>;
 };
@@ -765,8 +800,15 @@ export const mapFulfillmentCentreToLocationPayload = (
     ...(apiCommerceType ? { commerce_type: apiCommerceType } : {}),
     fulfillment_methods: [...centre.fulfillmentMethods],
     delivery_areas: centre.deliveryAreas.map((a) => ({
-      area_sense_id: a.area_sense_id,
+      ...(a.id ? { id: a.id } : {}),
       area_name: a.area_name,
+      area_type: a.area_type,
+      is_active: a.is_active !== false,
+      center_lat: a.center_lat ?? null,
+      center_lng: a.center_lng ?? null,
+      radius_km: a.radius_km ?? null,
+      polygon: a.polygon ?? null,
+      postal_codes: a.postal_codes ?? null,
     })),
   };
 };

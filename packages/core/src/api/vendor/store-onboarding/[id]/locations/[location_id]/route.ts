@@ -13,6 +13,7 @@ import type MarketplaceProfileModuleService from "../../../../../../modules/mark
 import {
   deleteLocationDeliveryAreas,
   refreshStoreProfileCommerceRollup,
+  serializeDeliveryArea,
   syncLocationDeliveryAreas,
 } from "../../../../../../workflows/marketplace-profile/utils/location-delivery-areas"
 import { syncStoreFulfillmentOptionsWorkflow } from "../../../../../../workflows/marketplace-profile/workflows/sync-store-fulfillment-options"
@@ -174,12 +175,9 @@ export const POST = async (
         fresh?.fulfillment_methods ??
         (profile?.fulfillment_methods as string[] | null) ??
         null,
-      delivery_areas: linkedAreas.map((a) => ({
-        id: a.id,
-        area_sense_id: a.area_sense_id,
-        area_name: a.area_name,
-        stock_location_id: a.stock_location_id ?? null,
-      })),
+      delivery_areas: linkedAreas.map((a) =>
+        serializeDeliveryArea(a as unknown as Record<string, unknown>)
+      ),
       opening_hours: fresh?.opening_hours ?? null,
       timezone: fresh?.timezone ?? "Asia/Kolkata",
       prep_minutes: fresh?.prep_minutes ?? 45,

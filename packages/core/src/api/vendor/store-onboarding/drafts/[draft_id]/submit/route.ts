@@ -7,8 +7,10 @@ import {
   MedusaError,
 } from "@medusajs/framework/utils"
 import {
+  GeoJsonPolygon,
   MercurModules,
   StoreCommerceType,
+  StoreDeliveryAreaType,
   StoreFulfillmentMethod,
   StoreIndustry,
   StoreOnboardingDraftStatus,
@@ -151,17 +153,29 @@ export const POST = async (
     happileeApiKey = identityKey?.happilee_api_key ?? null
   }
 
+  const parseNativeAreas = (raw: unknown) => {
+    if (!Array.isArray(raw)) return []
+    return (raw as Record<string, unknown>[])
+      .map((a) => ({
+        area_name: asString(a.area_name) ?? "",
+        area_type: asString(a.area_type) as StoreDeliveryAreaType | undefined,
+        is_active: typeof a.is_active === "boolean" ? a.is_active : true,
+        center_lat: typeof a.center_lat === "number" ? a.center_lat : null,
+        center_lng: typeof a.center_lng === "number" ? a.center_lng : null,
+        radius_km: typeof a.radius_km === "number" ? a.radius_km : null,
+        polygon: (a.polygon as GeoJsonPolygon | null | undefined) ?? null,
+        postal_codes: Array.isArray(a.postal_codes)
+          ? a.postal_codes.filter((c): c is string => typeof c === "string")
+          : null,
+        metadata: (a.metadata as Record<string, unknown> | undefined) ?? null,
+      }))
+      .filter((a): a is typeof a & { area_type: StoreDeliveryAreaType } =>
+        Boolean(a.area_name && a.area_type)
+      )
+  }
+
   const parsedLocations = locations.map((l) => {
-    const rawAreas = Array.isArray(l.delivery_areas)
-      ? (l.delivery_areas as Record<string, unknown>[])
-          .map((a) => ({
-            area_sense_id: asString(a.area_sense_id) ?? "",
-            area_name: asString(a.area_name) ?? "",
-            metadata:
-              (a.metadata as Record<string, unknown> | undefined) ?? null,
-          }))
-          .filter((a) => a.area_sense_id && a.area_name)
-      : []
+    const rawAreas = parseNativeAreas(l.delivery_areas)
 
     return {
       name: asString(l.name) ?? "",
@@ -260,16 +274,7 @@ export const POST = async (
           }[])
         : null,
       locations: parsedLocations,
-      delivery_areas: Array.isArray(commerce.delivery_areas)
-        ? (commerce.delivery_areas as Record<string, unknown>[])
-            .map((a) => ({
-              area_sense_id: asString(a.area_sense_id) ?? "",
-              area_name: asString(a.area_name) ?? "",
-              metadata:
-                (a.metadata as Record<string, unknown> | undefined) ?? null,
-            }))
-            .filter((a) => a.area_sense_id && a.area_name)
-        : null,
+      delivery_areas: parseNativeAreas(commerce.delivery_areas),
       payment_gateways: paymentGateways.length ? paymentGateways : null,
     },
   })

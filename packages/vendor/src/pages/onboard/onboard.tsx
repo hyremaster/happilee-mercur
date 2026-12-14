@@ -922,17 +922,6 @@ export const OnboardPage = () => {
           centre={
             locationModal.mode === "edit" ? locationModal.centre : undefined
           }
-          assignedElsewhere={Object.fromEntries(
-            state.fulfillmentCentres
-              .filter(
-                (entry) =>
-                  locationModal.mode !== "edit" ||
-                  entry.id !== locationModal.centre.id,
-              )
-              .flatMap((entry) =>
-                entry.deliveryAreas.map((a) => [a.area_sense_id, entry.name]),
-              ),
-          )}
           onOpenChange={(open) => {
             if (!open) setLocationModal(null);
           }}

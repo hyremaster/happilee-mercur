@@ -7,8 +7,10 @@ import {
 import type { CreateStockLocationInput } from "@medusajs/framework/types"
 import {
   CreateSellerDTO,
+  GeoJsonPolygon,
   SellerStatus,
   StoreCommerceType,
+  StoreDeliveryAreaType,
   StoreFulfillmentMethod,
   StoreIndustry,
   StoreOrderStatusType,
@@ -30,6 +32,11 @@ import {
   markDraftSubmittedStep,
 } from "../steps"
 
+import {
+  buildNormalizedAreaFields,
+  LocationDeliveryAreaInput,
+} from "../utils/location-delivery-areas"
+
 export const submitStoreDraftWorkflowId = "submit-store-draft"
 
 type DraftLocation = {
@@ -40,11 +47,7 @@ type DraftLocation = {
   longitude?: number | null
   commerce_type?: StoreCommerceType | null
   fulfillment_methods?: StoreFulfillmentMethod[] | null
-  delivery_areas?: {
-    area_sense_id: string
-    area_name: string
-    metadata?: Record<string, unknown> | null
-  }[] | null
+  delivery_areas?: LocationDeliveryAreaInput[] | null
 }
 
 type SubmitStoreDraftWorkflowInput = {
@@ -80,11 +83,7 @@ type SubmitStoreDraftWorkflowInput = {
     rank?: number
   }[] | null
   locations?: DraftLocation[] | null
-  delivery_areas?: {
-    area_sense_id: string
-    area_name: string
-    metadata?: Record<string, unknown> | null
-  }[] | null
+  delivery_areas?: LocationDeliveryAreaInput[] | null
   payment_gateways?: {
     gateway: StorePaymentGatewayType
     label: string
@@ -217,35 +216,28 @@ export const submitStoreDraftWorkflow =
         )
       )
 
-      // 3b. Delivery areas (Area Sense selections) — prefer per-location
-      //     selections (binding `stock_location_id` immediately), falling back
-      //     to legacy store-level `input.delivery_areas` for older drafts.
+      // 3b. Native delivery areas — materialize per-location selections
+      //     (binding `stock_location_id` immediately).
       createStoreDeliveryAreasStep(
         transform(
           { created, createdLocations, input },
           ({ created, createdLocations, input }) => {
             const locs = (createdLocations ?? []) as { id: string }[]
             const drafts = input.locations ?? []
-            const seen = new Set<string>()
-            const perLocationAreas: Array<{
-              seller_id: string
-              area_sense_id: string
-              area_name: string
-              stock_location_id: string | null
-              metadata: Record<string, unknown> | null
-            }> = []
+            const perLocationAreas: Array<
+              ReturnType<typeof buildNormalizedAreaFields> & {
+                seller_id: string
+                stock_location_id: string | null
+              }
+            > = []
 
             locs.forEach((loc, i) => {
               for (const area of drafts[i]?.delivery_areas ?? []) {
-                if (!area.area_sense_id || !area.area_name) continue
-                if (seen.has(area.area_sense_id)) continue
-                seen.add(area.area_sense_id)
+                if (!area.area_name?.trim() || !area.area_type) continue
                 perLocationAreas.push({
                   seller_id: created.seller.id,
-                  area_sense_id: area.area_sense_id,
-                  area_name: area.area_name,
                   stock_location_id: loc.id,
-                  metadata: area.metadata ?? null,
+                  ...buildNormalizedAreaFields(area),
                 })
               }
             })
@@ -254,13 +246,13 @@ export const submitStoreDraftWorkflow =
               return perLocationAreas
             }
 
-            return (input.delivery_areas ?? []).map((a) => ({
-              seller_id: created.seller.id,
-              area_sense_id: a.area_sense_id,
-              area_name: a.area_name,
-              stock_location_id: null,
-              metadata: a.metadata ?? null,
-            }))
+            return (input.delivery_areas ?? [])
+              .filter((a) => a.area_name?.trim() && a.area_type)
+              .map((a) => ({
+                seller_id: created.seller.id,
+                stock_location_id: null,
+                ...buildNormalizedAreaFields(a),
+              }))
           }
         )
       )

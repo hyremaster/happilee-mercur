@@ -18,7 +18,15 @@ const centre: FulfillmentCentre = {
   active: true,
   commerceType: "local-delivery",
   fulfillmentMethods: ["delivery"],
-  deliveryAreas: [{ area_sense_id: "area_1", area_name: "Central" }],
+  deliveryAreas: [
+    {
+      area_name: "Central 5km",
+      area_type: "radius",
+      center_lat: 12.9716,
+      center_lng: 77.5946,
+      radius_km: 5,
+    },
+  ],
 };
 
 function payment(patch: Partial<PaymentConfig> = {}): PaymentConfig {
