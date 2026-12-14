@@ -1,15 +1,18 @@
-import { ShoppingBag } from "@medusajs/icons";
-import { Container, Heading } from "@medusajs/ui";
-import { Children, ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import { Button, Container, Text } from "@medusajs/ui";
+import { useQuery } from "@tanstack/react-query";
+import { Children, ReactNode, useMemo, useState } from "react";
 import { useLoaderData } from "react-router-dom";
 
 import { StoreFeatureKey } from "@mercurjs/types";
 
-import { SidebarLink } from "@components/common/sidebar-link/sidebar-link";
-import { TwoColumnPage } from "@components/layout/pages";
+import { SingleColumnPage } from "@components/layout/pages";
+import { useMe } from "@hooks/api/members";
 import { useStockLocations } from "@hooks/api/stock-locations";
 import { useStoreFeatures } from "@hooks/api/store-features";
+import {
+  getStoreLocations,
+  type StoreLocationRow,
+} from "@/services/storeServices";
 
 import { DeliveryAreasSection } from "./_components/delivery-areas-section";
 import { DeliveryChargesSection } from "./_components/delivery-charges-section";
@@ -19,29 +22,12 @@ import { LocationListHeader } from "./_components/location-list-header";
 import { LOCATION_LIST_FIELDS } from "./constants";
 import { shippingListLoader } from "./loader";
 
-const LinksSection = () => {
-  const { t } = useTranslation();
-
-  return (
-    <Container className="p-0">
-      <div className="flex items-center justify-between px-6 py-4">
-        <Heading level="h2">{t("stockLocations.sidebar.header")}</Heading>
-      </div>
-
-      <SidebarLink
-        to="/settings/locations/shipping-profiles"
-        labelKey={t("stockLocations.sidebar.shippingProfiles.label")}
-        descriptionKey={t(
-          "stockLocations.sidebar.shippingProfiles.description",
-        )}
-        icon={<ShoppingBag />}
-      />
-    </Container>
-  );
-};
-
 const Root = ({ children }: { children?: ReactNode }) => {
   const { isEnabled } = useStoreFeatures();
+  const { seller_member } = useMe();
+  const sellerId = seller_member?.seller?.id;
+  const [searchQuery, setSearchQuery] = useState("");
+
   const initialData = useLoaderData() as Awaited<
     ReturnType<typeof shippingListLoader>
   >;
@@ -58,6 +44,40 @@ const Root = ({ children }: { children?: ReactNode }) => {
     { initialData },
   );
 
+  const { data: onboardingLocationsData } = useQuery({
+    queryKey: ["store-onboarding-locations", sellerId ?? ""],
+    enabled: !!sellerId,
+    queryFn: () => getStoreLocations(sellerId!),
+  });
+
+  const detailById = useMemo(() => {
+    const map = new Map<string, StoreLocationRow>();
+    for (const row of onboardingLocationsData?.locations ?? []) {
+      map.set(row.id, row);
+    }
+    return map;
+  }, [onboardingLocationsData]);
+
+  const filteredLocations = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return stockLocations;
+    return stockLocations.filter((loc) => {
+      const detail = detailById.get(loc.id);
+      const haystack = [
+        loc.name,
+        loc.address?.address_1,
+        loc.address?.city,
+        loc.address?.province,
+        loc.address?.postal_code,
+        ...(detail?.delivery_areas ?? []).map((a) => a.area_name),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [stockLocations, detailById, searchQuery]);
+
   if (isError) {
     throw error;
   }
@@ -67,38 +87,54 @@ const Root = ({ children }: { children?: ReactNode }) => {
       {Children.count(children) > 0 ? (
         children
       ) : (
-        <TwoColumnPage>
-          <TwoColumnPage.Main>
-            <LocationListHeader />
-            <div className="flex flex-col gap-3 lg:col-span-2">
-              {stockLocations.map((location) => (
-                <LocationListItem key={location.id} location={location} />
-              ))}
-            </div>
-            <DeliveryAreasSection
-              branches={stockLocations.map((location) => ({
-                id: location.id,
-                name: location.name,
-              }))}
-            />
-            <DeliveryRequestsSection />
-            {isEnabled(StoreFeatureKey.DELIVERY_CHARGE_RULES) && (
-              <DeliveryChargesSection />
+        <SingleColumnPage hasOutlet>
+          <LocationListHeader
+            totalCount={stockLocations.length}
+            filteredCount={filteredLocations.length}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+          />
+          <div className="flex flex-col gap-3">
+            {filteredLocations.map((location) => (
+              <LocationListItem
+                key={location.id}
+                location={location}
+                detail={detailById.get(location.id)}
+                sellerId={sellerId}
+              />
+            ))}
+            {stockLocations.length > 0 && filteredLocations.length === 0 && (
+              <Container className="flex items-center justify-between px-6 py-6">
+                <Text size="small" className="text-ui-fg-subtle">
+                  No locations matching &ldquo;{searchQuery.trim()}&rdquo;.
+                </Text>
+                <Button
+                  size="small"
+                  variant="secondary"
+                  onClick={() => setSearchQuery("")}
+                >
+                  Clear search
+                </Button>
+              </Container>
             )}
-          </TwoColumnPage.Main>
-          <TwoColumnPage.Sidebar>
-            <LinksSection />
-          </TwoColumnPage.Sidebar>
-        </TwoColumnPage>
+          </div>
+          <DeliveryAreasSection
+            branches={stockLocations.map((location) => ({
+              id: location.id,
+              name: location.name,
+            }))}
+          />
+          <DeliveryRequestsSection />
+          {isEnabled(StoreFeatureKey.DELIVERY_CHARGE_RULES) && (
+            <DeliveryChargesSection />
+          )}
+        </SingleColumnPage>
       )}
     </>
   );
 };
 
 export const LocationListPage = Object.assign(Root, {
-  Main: TwoColumnPage.Main,
-  Sidebar: TwoColumnPage.Sidebar,
   Header: LocationListHeader,
   ListItem: LocationListItem,
-  SidebarLinksSection: LinksSection,
 });

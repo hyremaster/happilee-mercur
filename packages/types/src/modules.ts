@@ -17,4 +17,5 @@ export enum MercurModules {
     BRAND = "brand",
     STOREFRONT_NAV = "storefront_nav",
     SEARCH = "search",
+    UPI_PAYMENT = "upi_payment",
 }

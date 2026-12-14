@@ -20,35 +20,27 @@ export const ReviewSubmitContent = ({
   const industry =
     INDUSTRIES.find((i) => i.value === businessDetails.industry)?.title ?? "—";
 
-  const commerceTypeLabel =
-    commerce.commerceType === "local-delivery"
-      ? "Local delivery"
-      : commerce.commerceType === "ecommerce-shipping"
-        ? "Ecommerce shipping"
-        : "—";
-
-  const localMethods = commerce.localFulfillment
-    .map((m) => (m === "delivery" ? "Delivery" : "Pick-up"))
-    .join(" + ");
-  const ecomMethods = commerce.ecomFulfillment
-    .map((m) => (m === "shipping" ? "Shipping" : "Pickup"))
-    .join(" + ");
-
-  const commerceSummary =
-    commerce.commerceType === "local-delivery"
-      ? `${commerceTypeLabel} - ${localMethods}`
-      : commerce.commerceType === "ecommerce-shipping"
-        ? `${commerceTypeLabel} - ${ecomMethods}`
-        : commerceTypeLabel;
-
   const activeStatusCount = commerce.orderStatuses.filter(
     (s) => s.active,
   ).length;
 
-  const needsDeliveryArea =
-    commerce.localFulfillment.includes("delivery") ||
-    commerce.ecomFulfillment.includes("shipping");
-  const deliveryAreaLabel = commerce.deliveryAreaName || "—";
+  const totalDeliveryAreas = fulfillmentCentres.reduce(
+    (sum, c) => sum + c.deliveryAreas.length,
+    0,
+  );
+  const distinctCommerceLabels = [
+    ...new Set(
+      fulfillmentCentres
+        .map((c): string | null =>
+          c.commerceType === "local-delivery"
+            ? "Local delivery"
+            : c.commerceType === "ecommerce-shipping"
+              ? "Ecommerce shipping"
+              : null,
+        )
+        .filter((v): v is string => v !== null),
+    ),
+  ];
 
   const selectedOnlineMethod = payment.onlinePaymentMethods.find(
     (method) => method.isActive,
@@ -96,15 +88,11 @@ export const ReviewSubmitContent = ({
         )}
       </ReviewSection>
 
-      <ReviewSection title="Commerce & orders" onEdit={() => onEdit(2)}>
-        <SummaryRow label="Commerce type" value={commerceSummary} />
+      <ReviewSection title="Order statuses" onEdit={() => onEdit(2)}>
         <SummaryRow
           label="Active order statuses"
           value={`${activeStatusCount} Statuses enabled`}
         />
-        {needsDeliveryArea && (
-          <SummaryRow label="Delivery areas" value={deliveryAreaLabel} />
-        )}
       </ReviewSection>
 
       <ReviewSection title="Fulfillment details" onEdit={() => onEdit(3)}>
@@ -112,6 +100,18 @@ export const ReviewSubmitContent = ({
           label="Fulfillment centres"
           value={`${fulfillmentCentres.length} outlets`}
         />
+        {distinctCommerceLabels.length > 0 && (
+          <SummaryRow
+            label="Commerce type"
+            value={distinctCommerceLabels.join(", ")}
+          />
+        )}
+        {totalDeliveryAreas > 0 && (
+          <SummaryRow
+            label="Delivery areas"
+            value={`${totalDeliveryAreas} area${totalDeliveryAreas === 1 ? "" : "s"} mapped`}
+          />
+        )}
         <SummaryRow label="Payment methods" value={paymentMethods || "—"} />
       </ReviewSection>
 

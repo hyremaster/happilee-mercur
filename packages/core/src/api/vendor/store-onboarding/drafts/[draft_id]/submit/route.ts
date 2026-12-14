@@ -7,8 +7,10 @@ import {
   MedusaError,
 } from "@medusajs/framework/utils"
 import {
+  GeoJsonPolygon,
   MercurModules,
   StoreCommerceType,
+  StoreDeliveryAreaType,
   StoreFulfillmentMethod,
   StoreIndustry,
   StoreOnboardingDraftStatus,
@@ -136,20 +138,75 @@ export const POST = async (
       ? (data.locations as Record<string, unknown>[])
       : []
 
-  // SSO-created drafts carry the Happilee key in their own column; drafts
-  // started from the dashboard wizard don't, so fall back to the key bound to
-  // this identity by SSO — the same key the wizard used to list delivery areas.
-  let happileeApiKey = draft.happilee_api_key ?? null
-  if (!happileeApiKey && req.auth_context?.auth_identity_id) {
-    const profileService = req.scope.resolve<MarketplaceProfileModuleService>(
-      MercurModules.MARKETPLACE_PROFILE
-    )
-    const [identityKey] = await profileService.listHappileeIdentityKeys(
-      { auth_identity_id: req.auth_context.auth_identity_id },
-      { take: 1 }
-    )
-    happileeApiKey = identityKey?.happilee_api_key ?? null
+  const parseNativeAreas = (raw: unknown) => {
+    if (!Array.isArray(raw)) return []
+    return (raw as Record<string, unknown>[])
+      .map((a) => ({
+        area_name: asString(a.area_name) ?? "",
+        area_type: asString(a.area_type) as StoreDeliveryAreaType | undefined,
+        is_active: typeof a.is_active === "boolean" ? a.is_active : true,
+        center_lat: typeof a.center_lat === "number" ? a.center_lat : null,
+        center_lng: typeof a.center_lng === "number" ? a.center_lng : null,
+        radius_km: typeof a.radius_km === "number" ? a.radius_km : null,
+        polygon: (a.polygon as GeoJsonPolygon | null | undefined) ?? null,
+        postal_codes: Array.isArray(a.postal_codes)
+          ? a.postal_codes.filter((c): c is string => typeof c === "string")
+          : null,
+        metadata: (a.metadata as Record<string, unknown> | undefined) ?? null,
+      }))
+      .filter((a): a is typeof a & { area_type: StoreDeliveryAreaType } =>
+        Boolean(a.area_name && a.area_type)
+      )
   }
+
+  const parsedLocations = locations.map((l) => {
+    const rawAreas = parseNativeAreas(l.delivery_areas)
+
+    return {
+      name: asString(l.name) ?? "",
+      address: asObject(l.address),
+      is_active: typeof l.is_active === "boolean" ? l.is_active : true,
+      latitude: typeof l.latitude === "number" ? l.latitude : null,
+      longitude: typeof l.longitude === "number" ? l.longitude : null,
+      commerce_type:
+        (asString(l.commerce_type) as StoreCommerceType | undefined) ?? null,
+      fulfillment_methods: Array.isArray(l.fulfillment_methods)
+        ? (l.fulfillment_methods.filter(
+            (m): m is StoreFulfillmentMethod => typeof m === "string"
+          ) as StoreFulfillmentMethod[])
+        : null,
+      delivery_areas: rawAreas.length ? rawAreas : null,
+    }
+  })
+
+  // Roll up store-level commerce_type & fulfillment_methods from per-location
+  // configs when not set directly on step 2 (backward-compatible with older drafts).
+  const rolledCommerceTypes = new Set(
+    parsedLocations
+      .map((l) => l.commerce_type)
+      .filter((ct): ct is StoreCommerceType => !!ct)
+  )
+  const rolledCommerceType: StoreCommerceType | null =
+    (commerce.commerce_type as StoreCommerceType | undefined) ??
+    (rolledCommerceTypes.has(StoreCommerceType.LOCAL_DELIVERY)
+      ? StoreCommerceType.LOCAL_DELIVERY
+      : rolledCommerceTypes.has(StoreCommerceType.ECOMMERCE_SHIPPING)
+        ? StoreCommerceType.ECOMMERCE_SHIPPING
+        : null)
+
+  const rolledMethods = new Set<StoreFulfillmentMethod>()
+  for (const loc of parsedLocations) {
+    for (const m of loc.fulfillment_methods ?? []) {
+      rolledMethods.add(m)
+    }
+  }
+  const rolledFulfillmentMethods: StoreFulfillmentMethod[] | null =
+    Array.isArray(commerce.fulfillment_methods) &&
+    commerce.fulfillment_methods.length > 0
+      ? (commerce.fulfillment_methods as StoreFulfillmentMethod[])
+      : rolledMethods.size > 0
+        ? [...rolledMethods]
+        : null
 
   const { result } = await submitStoreDraftWorkflow(req.scope).run({
     input: {
@@ -173,16 +230,10 @@ export const POST = async (
       owner_handle: ownerHandle,
       store_profile: {
         industry: (business.industry as StoreIndustry | undefined) ?? null,
-        commerce_type:
-          (commerce.commerce_type as StoreCommerceType | undefined) ?? null,
-        fulfillment_methods:
-          (commerce.fulfillment_methods as StoreFulfillmentMethod[] | undefined) ??
-          null,
+        commerce_type: rolledCommerceType,
+        fulfillment_methods: rolledFulfillmentMethods,
         storefront_template:
           (storefront.storefront_template as string | undefined) ?? null,
-        // Secret seeded server-side from the SSO token (dedicated draft column,
-        // not draft_data) — carried into store_profile on submit.
-        happilee_api_key: happileeApiKey,
       },
       payment: Object.keys(payment).length
         ? (payment as {
@@ -204,23 +255,8 @@ export const POST = async (
             rank?: number
           }[])
         : null,
-      locations: locations.map((l) => ({
-        name: asString(l.name) ?? "",
-        address: asObject(l.address),
-        is_active: typeof l.is_active === "boolean" ? l.is_active : true,
-        latitude: typeof l.latitude === "number" ? l.latitude : null,
-        longitude: typeof l.longitude === "number" ? l.longitude : null,
-      })),
-      delivery_areas: Array.isArray(commerce.delivery_areas)
-        ? (commerce.delivery_areas as Record<string, unknown>[])
-            .map((a) => ({
-              area_sense_id: asString(a.area_sense_id) ?? "",
-              area_name: asString(a.area_name) ?? "",
-              metadata:
-                (a.metadata as Record<string, unknown> | undefined) ?? null,
-            }))
-            .filter((a) => a.area_sense_id && a.area_name)
-        : null,
+      locations: parsedLocations,
+      delivery_areas: parseNativeAreas(commerce.delivery_areas),
       payment_gateways: paymentGateways.length ? paymentGateways : null,
     },
   })

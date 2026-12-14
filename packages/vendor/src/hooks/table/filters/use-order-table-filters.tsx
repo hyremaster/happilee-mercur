@@ -1,9 +1,9 @@
+import { DEFAULT_STORE_ORDER_STATUSES } from "@mercurjs/types";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Filter } from "../../../components/table/data-table";
-import { useRegions } from "../../api/regions";
-import { useSalesChannels } from "../../api/sales-channels";
-import { useMemo } from "react";
+import { useStockLocations } from "../../api/stock-locations";
 
 /**
  * @Deprecated This should only be used for the deprecated DataTable component
@@ -11,54 +11,39 @@ import { useMemo } from "react";
 export const useOrderTableFilters = (): Filter[] => {
   const { t } = useTranslation();
 
-  const { regions } = useRegions({
-    limit: 1000,
-    fields: "id,name",
-  });
-
-  const { sales_channels } = useSalesChannels({
-    limit: 1000,
+  const { stock_locations } = useStockLocations({
+    limit: 100,
     fields: "id,name",
   });
 
   return useMemo(() => {
-    let filters: Filter[] = [];
+    const filters: Filter[] = [];
 
-    if (regions) {
-      const regionFilter: Filter = {
-        key: "region_id",
-        label: t("fields.region"),
-        type: "select",
-        options: regions.map((r) => ({
-          label: r.name,
-          value: r.id,
-        })),
-        multiple: true,
-        searchable: true,
-      };
-
-      filters.push(regionFilter);
-    }
-
-    if (sales_channels) {
-      const salesChannelFilter: Filter = {
-        key: "sales_channel_id",
-        label: t("fields.salesChannel"),
+    if (stock_locations?.length) {
+      filters.push({
+        key: "stock_location_id",
+        label: "Location",
         type: "select",
         multiple: true,
         searchable: true,
-        options: sales_channels.map((s) => ({
-          label: s.name,
-          value: s.id,
+        options: stock_locations.map((loc) => ({
+          label: loc.name,
+          value: loc.id,
         })),
-      };
-
-      filters.push(salesChannelFilter);
+      });
     }
 
-    
-
-    
+    filters.push({
+      key: "store_status",
+      label: "Order status",
+      type: "select",
+      multiple: true,
+      searchable: false,
+      options: DEFAULT_STORE_ORDER_STATUSES.map((s) => ({
+        label: s.display_name,
+        value: s.status,
+      })),
+    });
 
     const dateFilters: Filter[] = [
       { label: t("fields.createdAt"), key: "created_at" },
@@ -71,10 +56,6 @@ export const useOrderTableFilters = (): Filter[] => {
 
     filters.push(...dateFilters);
 
-    // TODO: enable when Payment, Fulfillments <> Orders are linked
-    // filters.push(paymentStatusFilter)
-    // filters.push(fulfillmentStatusFilter)
-
     return filters;
-  }, [regions, sales_channels, t]);
+  }, [stock_locations, t]);
 };

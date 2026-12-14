@@ -35,6 +35,25 @@ export type CommerceConfig = {
   orderStatuses: OrderStatusConfig[];
 };
 
+export type DeliveryAreaType = "radius" | "polygon" | "pincodes" | "all";
+
+export type GeoJsonPolygon = {
+  type: "Polygon";
+  coordinates: number[][][];
+};
+
+export type LocationDeliveryArea = {
+  id?: string;
+  area_name: string;
+  area_type: DeliveryAreaType;
+  is_active?: boolean;
+  center_lat?: number | null;
+  center_lng?: number | null;
+  radius_km?: number | null;
+  polygon?: GeoJsonPolygon | null;
+  postal_codes?: string[] | null;
+};
+
 export type FulfillmentCentre = {
   id: string;
   name: string;
@@ -46,6 +65,9 @@ export type FulfillmentCentre = {
   active: boolean;
   lat?: number;
   lng?: number;
+  commerceType: CommerceType;
+  fulfillmentMethods: string[];
+  deliveryAreas: LocationDeliveryArea[];
 };
 
 export type OnlinePaymentMethodCredentials = {

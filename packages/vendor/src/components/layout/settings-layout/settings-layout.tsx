@@ -96,11 +96,14 @@ const useSettingRoutes = (): INavItem[] => {
       });
     }
 
-    items.push(
-      {
+    if (isEnabled(StoreFeatureKey.REFILL_REMINDERS)) {
+      items.push({
         label: t("refillReminders.domain"),
         to: "/settings/refill-reminders",
-      },
+      });
+    }
+
+    items.push(
       {
         label: t("searchSettings.domain"),
         to: "/settings/search",

@@ -52,3 +52,6 @@ export * from "./storefront-nav"
 
 // Search types (Typesense-backed product search, synonyms, overrides, analytics)
 export * from "./search"
+
+// Razorpay S2S UPI intent payments
+export * from "./upi-payment"

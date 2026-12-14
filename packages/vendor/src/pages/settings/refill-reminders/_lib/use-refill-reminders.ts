@@ -31,6 +31,8 @@ export type RefillConfig = {
   estimated_template_name: string | null;
   template_language: string;
   halted_reason: string | null;
+  /** WhatsApp numbers alerted when sending pauses itself. */
+  alert_phones: string[];
 };
 
 export type RefillRun = {
@@ -67,6 +69,7 @@ export type RefillReminder = {
   status: string;
   cancel_reason: string | null;
   sent_at: string | null;
+  provider_broadcast_id: string | null;
   items: { item_names: string[]; last_purchased_on: string; cycle_days: number; confidence: string; next_due_on: string }[];
 };
 

@@ -5,6 +5,8 @@ import type {
   IntegrationConnectionInput,
   IntegrationProviderDefinition,
   IntegrationTestResult,
+  MessagingBroadcast,
+  MessagingBroadcastResult,
   MessagingDeliveryStatus,
   MessagingSendFailure,
   MessagingSendResult,
@@ -28,6 +30,19 @@ type HappileeResponse = {
   data?: { messageId?: string; status?: string | null }
 }
 
+type HappileeBroadcastResponse = {
+  error?: boolean
+  message?: string
+  code?: string
+  category?: string
+  broadcast_id?: string | number
+  failed?: { phone_number?: string | null; reason?: string }[]
+  data?: {
+    broadcast_id?: string | number
+    failed?: { phone_number?: string | null; reason?: string }[]
+  }
+}
+
 const STATUSES: Record<string, MessagingDeliveryStatus> = {
   sent: "sent",
   delivered: "delivered",
@@ -41,9 +56,14 @@ const ACCOUNT_PROBLEM =
 /** The recipient can't get messages from this project (unsubscribed or blocked in Happilee). */
 const RECIPIENT_REFUSED = /not subscribed|blocked/i
 const TRY_AGAIN = /retry|try again/i
+/** A broadcast row refused for its template values: the template and the reminder don't match. */
+const PARAM_PROBLEM = /^(missing params|unknown params|params is required)/i
 
 const failure = (message: string, flags: Partial<MessagingSendFailure>): MessagingSendFailure =>
   Object.assign(new Error(message), flags) as MessagingSendFailure
+
+/** `MARKETING` -> `Marketing`. */
+const categoryName = (category: string) => category.charAt(0).toUpperCase() + category.slice(1).toLowerCase()
 
 /** Network errors raised before the request left this server: safe to retry. */
 const NOT_CONNECTED = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_CONNECT_TIMEOUT"])
@@ -55,7 +75,8 @@ type RequestFailure = Error & { reached: boolean }
  * Happilee's own WhatsApp platform (D-054), through the Happilee open API:
  * `sendTemplateMessage` with the store's project API key. Sends pre-approved
  * templates only; opt-outs and blocks are enforced by Happilee, which refuses
- * the send. Message statuses come from a separate open API call (to follow).
+ * the send. Message statuses come from `checkMessageStatus`. Broadcasts go
+ * through `sendCsvBroadcast` and show in the project's Broadcast module.
  */
 export class HappileeIntegrationProvider implements IIntegrationProvider {
   static identifier = "happilee"
@@ -150,6 +171,100 @@ export class HappileeIntegrationProvider implements IIntegrationProvider {
       throw failure(text === "failed" ? "Happilee couldn't send the message." : text, { retryable: true })
     }
     throw failure(text, {})
+  }
+
+  /**
+   * `sendCsvBroadcast`: one broadcast in the project's Broadcast module, with
+   * each recipient's own values (`body_<placeholder>`). Rows Happilee refuses
+   * come back in `failed`. The idempotency key makes a retry safe for 24 hours.
+   */
+  async sendBroadcast(input: IntegrationConnectionInput, broadcast: MessagingBroadcast): Promise<MessagingBroadcastResult> {
+    const templateId = Number(broadcast.template)
+    if (!Number.isInteger(templateId) || templateId <= 0) {
+      throw failure("Broadcasts need the Happilee template id (a number) as the template.", { halt: true })
+    }
+    // Phone digits as sent -> recipient, to read back which rows Happilee refused.
+    const byPhone = new Map<string, string>()
+    const invalid: MessagingBroadcastResult["failed"] = []
+    const rows = broadcast.recipients.flatMap((recipient) => {
+      let phone: { country_code: string; phone_number: string }
+      try {
+        phone = this.splitPhone(recipient.to)
+      } catch (e) {
+        invalid.push({ to: recipient.to, reason: (e as Error).message })
+        return []
+      }
+      byPhone.set(phone.phone_number, recipient.to)
+      return [
+        {
+          name: recipient.contact_name ?? "",
+          ...phone,
+          params: Object.fromEntries(recipient.params.map((p) => [`body_${p.name}`, p.value])),
+        },
+      ]
+    })
+    if (!rows.length) {
+      return { broadcast_id: null, failed: invalid }
+    }
+
+    let status: number
+    let body: unknown
+    try {
+      ;({ status, body } = await this.request("POST", "/api/v1/sendCsvBroadcast", input, {
+        template_id: templateId,
+        name: broadcast.name,
+        idempotency_key: broadcast.idempotency_key,
+        ...(broadcast.tags ? { tags: broadcast.tags } : {}),
+        ...(broadcast.allowed_categories?.length ? { allowed_categories: broadcast.allowed_categories } : {}),
+        rows,
+      }))
+    } catch (e) {
+      const error = e as RequestFailure
+      // Retrying with the same key is safe either way; `reached` means the
+      // broadcast may exist already.
+      throw failure(error.message, { retryable: true, unknown_outcome: error.reached })
+    }
+
+    const response = (body ?? {}) as HappileeBroadcastResponse
+    const refused = (response.data?.failed ?? response.failed ?? []).map((row) => ({
+      to: byPhone.get(String(row.phone_number ?? "")) ?? "",
+      reason: String(row.reason ?? "refused").slice(0, 300),
+    }))
+    if (status === 200 && response.data?.broadcast_id) {
+      return { broadcast_id: String(response.data.broadcast_id), failed: [...invalid, ...refused.filter((row) => row.to)] }
+    }
+    const text = this.messageOf(body) ?? `Happilee refused the broadcast (${status}).`
+    if (status === 400 && Array.isArray(response.failed)) {
+      // Every row refused. When it's the placeholders, the template doesn't match.
+      if (refused.length && refused.every((row) => PARAM_PROBLEM.test(row.reason))) {
+        throw failure(`The template's placeholders don't match the reminder: ${refused[0].reason}`, { halt: true })
+      }
+      return { broadcast_id: null, failed: [...invalid, ...refused.filter((row) => row.to)] }
+    }
+    if (response.broadcast_id) {
+      // Created, then something failed: it may be sending. Never resend.
+      throw failure(text, { unknown_outcome: true, broadcast_id: String(response.broadcast_id) })
+    }
+    if (status === 409) {
+      throw failure("Happilee is still creating this broadcast.", { retryable: true, unknown_outcome: true })
+    }
+    if (status === 422 && response.code === "TEMPLATE_CATEGORY_NOT_ALLOWED" && response.category) {
+      // Meta moved the template to a category this send doesn't allow. Nothing was created or charged.
+      const category = response.category.toUpperCase()
+      const allowed = (broadcast.allowed_categories ?? []).map(categoryName).join(", ")
+      throw failure(
+        `WhatsApp moved template ${broadcast.template} to ${categoryName(category)}. Only ${allowed} is allowed here, so nothing was sent or charged.`,
+        { halt: true, template_category: category }
+      )
+    }
+    if (status === 502 || status === 504) {
+      throw failure(`Happilee returned ${status}.`, { retryable: true, unknown_outcome: true })
+    }
+    if (status === 429 || status >= 500) {
+      throw failure(`Happilee returned ${status}.`, { retryable: true })
+    }
+    // Key, feature, plan, credit or template, or a request this server got wrong.
+    throw failure(text, { halt: true })
   }
 
   /**

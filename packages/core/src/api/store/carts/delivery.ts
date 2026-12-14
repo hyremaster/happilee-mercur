@@ -7,9 +7,10 @@ import { MercurModules } from "@mercurjs/types"
 
 import type MarketplaceProfileModuleService from "../../../modules/marketplace-profile/service"
 import {
-  AreaSenseLocationInput,
-  checkAreaSenseLocation,
-} from "../../vendor/store-onboarding/area-sense/client"
+  evaluateDeliveryAreas,
+  NativeDeliveryAreaRow,
+} from "../../../workflows/marketplace-profile/utils/delivery-area-matcher"
+import { resolveCustomerCoordinates } from "../../../workflows/marketplace-profile/utils/pincode-centroids"
 
 /** Per-seller delivery verdict for a cart's shipping location. */
 export type SellerDeliveryResult = {
@@ -110,22 +111,22 @@ const asNumber = (v: unknown): number | undefined =>
   typeof v === "number" && Number.isFinite(v) ? v : undefined
 
 /**
- * Generic delivery-availability check for a cart against its sellers' Area
- * Sense delivery areas. Reused by the cart-completion guard and the standalone
- * "check delivery availability" endpoint.
+ * Generic delivery-availability check for a cart against its sellers' native
+ * `store_delivery_area` zones. Reused by the cart-completion guard and the
+ * standalone "check delivery availability" endpoint.
  *
- * For every distinct seller in the cart it asks Area Sense (with that seller's
- * `happilee_api_key`) whether the cart's shipping location falls inside any of
- * the seller's configured delivery areas. The cart is deliverable only when
+ * For every distinct seller in the cart it evaluates locally whether the cart's
+ * shipping location falls inside any of the seller's active delivery areas
+ * (radius, polygon, pincodes, or nationwide). The cart is deliverable only when
  * every seller can deliver. A seller with no configured delivery areas is
- * treated as not deliverable, as is a seller whose Area Sense call fails — one
- * seller's failure never aborts the check for the rest of the cart.
+ * treated as not deliverable.
  *
  * Location is taken from `shipping_address.metadata.latitude/longitude`
- * (preferred) or `shipping_address.postal_code` (zipcode fallback).
+ * (preferred) or `shipping_address.postal_code` (with India pincode centroid
+ * fallback for radius/polygon zones).
  *
  * A seller whose chosen methods in the cart are all pickup delivers nothing, so
- * its delivery areas don't apply and Area Sense isn't asked about it.
+ * its delivery areas don't apply.
  */
 export const STALE_DELIVERY_OPTION_MESSAGE =
   "The delivery option you chose is no longer available for your address. Please choose a delivery option again."
@@ -142,13 +143,6 @@ export async function checkCartDeliveryAvailability(
     requireServingBranch?: boolean
   } = {}
 ): Promise<CartDeliveryAvailability> {
-  // Area Sense not configured (no base URL) — the integration is off in this
-  // environment, so skip the check and treat the cart as deliverable rather
-  // than block every checkout.
-  if (!process.env.AREASENSE_API_URL) {
-    return { deliverable: true, location: {}, sellers: [] }
-  }
-
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
 
   const { data: carts } = await query.graph({
@@ -178,7 +172,12 @@ export async function checkCartDeliveryAvailability(
 
   const location: CartDeliveryLocation = { latitude, longitude, postal_code: postalCode }
 
-  const hasCoords = latitude !== undefined && longitude !== undefined
+  const resolved = resolveCustomerCoordinates({
+    postal_code: postalCode,
+    latitude,
+    longitude,
+  })
+  const hasCoords = resolved.latitude !== undefined && resolved.longitude !== undefined
   const hasZip = !!postalCode
 
   const cartSellerIds = Array.from(
@@ -226,29 +225,24 @@ export async function checkCartDeliveryAvailability(
     MercurModules.MARKETPLACE_PROFILE
   )
 
-  const deliveryAreas = await service.listStoreDeliveryAreas({
+  const deliveryAreas = (await service.listStoreDeliveryAreas({
     seller_id: sellerIds,
-  })
-  const areasBySeller = new Map<string, string[]>()
+  })) as unknown as (NativeDeliveryAreaRow & { seller_id: string })[]
+  const areasBySeller = new Map<string, (NativeDeliveryAreaRow & { seller_id: string })[]>()
   for (const area of deliveryAreas) {
+    if (area.is_active === false) continue
     const list = areasBySeller.get(area.seller_id) ?? []
-    list.push(area.area_sense_id)
+    list.push(area)
     areasBySeller.set(area.seller_id, list)
   }
 
-  const profiles = await service.listStoreProfiles({ seller_id: sellerIds })
-  const keyBySeller = new Map<string, string | null>()
-  for (const profile of profiles) {
-    keyBySeller.set(profile.seller_id, profile.happilee_api_key ?? null)
-  }
+  // Native in-process evaluation per seller — zero external HTTP calls.
+  const checked: SellerDeliveryResult[] = sellerIds.map(
+    (seller_id): SellerDeliveryResult => {
+      const sellerAreas = areasBySeller.get(seller_id) ?? []
 
-  // One Area Sense call per seller (each with its own key) — run in parallel.
-  const checked: SellerDeliveryResult[] = await Promise.all(
-    sellerIds.map(async (seller_id): Promise<SellerDeliveryResult> => {
-      const areaIds = areasBySeller.get(seller_id) ?? []
-
-      // No configured delivery areas => cannot deliver (marketplace policy).
-      if (!areaIds.length) {
+      // No configured active delivery areas => cannot deliver (marketplace policy).
+      if (!sellerAreas.length) {
         return {
           seller_id,
           deliverable: false,
@@ -257,34 +251,11 @@ export async function checkCartDeliveryAvailability(
         }
       }
 
-      // Send BOTH coordinates and zipcode when available so Area Sense can use
-      // whichever fits the area's type (geo_locations vs zip_codes) — a seller
-      // may have either kind of area, and the address usually carries both.
-      const areas: AreaSenseLocationInput[] = areaIds.map((area_id) => ({
-        area_id,
-        ...(hasCoords ? { latitude, longitude } : {}),
-        ...(hasZip ? { zipcode: postalCode as string } : {}),
-      }))
-
-      // A seller whose Area Sense call fails (misconfigured/rejected key,
-      // provider down) must not fail the whole cart: the other sellers are
-      // still checked and this seller is reported as not deliverable with the
-      // failure as its reason.
-      let results: Awaited<ReturnType<typeof checkAreaSenseLocation>>
-      try {
-        results = await checkAreaSenseLocation(areas, {
-          apiKey: keyBySeller.get(seller_id) ?? undefined,
-        })
-      } catch (e) {
-        return {
-          seller_id,
-          deliverable: false,
-          matched_area_ids: [],
-          reason: `Delivery check failed for this seller: ${
-            (e as Error).message
-          }`,
-        }
-      }
+      const results = evaluateDeliveryAreas(sellerAreas, {
+        postal_code: postalCode,
+        latitude,
+        longitude,
+      })
 
       const matched = results
         .filter((r) => r.is_deliverable)
@@ -298,7 +269,7 @@ export async function checkCartDeliveryAvailability(
           ? undefined
           : "Location outside seller's delivery areas.",
       }
-    })
+    }
   )
 
   let staleOption = false
@@ -332,7 +303,7 @@ async function markStaleDeliveryOptions(
   container: MedusaContainer,
   cart: CartRow,
   results: SellerDeliveryResult[],
-  deliveryAreas: { seller_id: string; area_sense_id: string; stock_location_id?: string | null }[]
+  deliveryAreas: { id: string; seller_id: string; stock_location_id?: string | null }[]
 ): Promise<boolean> {
   const optionIds = (cart.shipping_methods ?? [])
     .map((method) => method.shipping_option_id)
@@ -364,7 +335,7 @@ async function markStaleDeliveryOptions(
         .filter(
           (area) =>
             area.seller_id === result.seller_id &&
-            result.matched_area_ids.includes(area.area_sense_id) &&
+            result.matched_area_ids.includes(area.id) &&
             !!area.stock_location_id
         )
         .map((area) => area.stock_location_id as string)

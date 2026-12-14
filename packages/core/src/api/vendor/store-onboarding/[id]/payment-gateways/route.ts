@@ -9,6 +9,7 @@ import { VendorCreatePaymentGatewayType } from "../../validators"
 import {
   assertStoreOwnership,
   deactivateSiblingGateways,
+  keepOperatorUpiSettings,
   maskGateway,
   prepareRazorpayGatewayForSave,
   validateGatewayCredentials,
@@ -74,8 +75,10 @@ export const POST = async (
     gateway,
     label,
     is_active: is_active ?? false,
-    credentials: prepared.credentials as typeof credentials,
-    metadata: mergedMetadata,
+    ...keepOperatorUpiSettings(undefined, {
+      credentials: prepared.credentials as typeof credentials,
+      metadata: mergedMetadata,
+    }),
   })
 
   res.status(201).json({ payment_gateway: maskGateway(created) })

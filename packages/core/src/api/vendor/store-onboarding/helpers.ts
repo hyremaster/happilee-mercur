@@ -14,7 +14,11 @@ import {
 import type MarketplaceProfileModuleService from "../../../modules/marketplace-profile/service"
 
 // Credential fields that must never be returned in an API response.
-const SECRET_CREDENTIAL_KEYS = ["key_secret", "webhook_secret"]
+const SECRET_CREDENTIAL_KEYS = [
+  "key_secret",
+  "webhook_secret",
+  "upi_webhook_secret",
+]
 
 // Character used to blank out the interior of a masked secret. Real secrets are
 // ASCII (Razorpay keys, webhook secrets), so a value containing this bullet is a
@@ -41,6 +45,44 @@ export function maskSecretValue(value: string): string {
     return MASK_CHAR.repeat(len)
   }
   return value[0] + MASK_CHAR.repeat(len - 2) + value[len - 1]
+}
+
+/** UPI intent settings only the marketplace operator may write. */
+const OPERATOR_UPI_KEYS = {
+  credentials: ["upi_webhook_secret"],
+  metadata: ["upi_intent_enabled", "razorpay_upi_webhook_id"],
+}
+
+/**
+ * A vendor saving a gateway must neither set nor drop the operator's UPI intent
+ * settings: they are removed from the vendor's values and carried over from the
+ * stored row. Fields the save leaves out (undefined) stay untouched.
+ */
+export function keepOperatorUpiSettings<C, M>(
+  existing: { credentials?: unknown; metadata?: unknown } | undefined,
+  next: { credentials?: C; metadata?: M }
+): { credentials: C; metadata: M } {
+  const merge = <T>(field: "credentials" | "metadata", value: T): T => {
+    const stored = existing?.[field]
+    const kept = OPERATOR_UPI_KEYS[field].filter(
+      (key) => isObject(stored) && stored[key] !== undefined
+    )
+    if (value === undefined || (value === null && !kept.length)) {
+      return value
+    }
+    const out: Record<string, unknown> = isObject(value) ? { ...value } : {}
+    for (const key of OPERATOR_UPI_KEYS[field]) {
+      delete out[key]
+    }
+    for (const key of kept) {
+      out[key] = (stored as Record<string, unknown>)[key]
+    }
+    return out as T
+  }
+  return {
+    credentials: merge("credentials", next.credentials as C),
+    metadata: merge("metadata", next.metadata as M),
+  }
 }
 
 /** True if a value is a masked secret (contains the mask bullet), not a real one. */
@@ -160,7 +202,8 @@ export async function syncRazorpayWebhook(
   keyId: string,
   keySecret: string,
   url: string,
-  secret: string
+  secret: string,
+  events: Record<string, boolean> = RAZORPAY_WEBHOOK_EVENTS
 ): Promise<string> {
   const auth = Buffer.from(`${keyId}:${keySecret}`).toString("base64")
   const headers = {
@@ -188,7 +231,7 @@ export async function syncRazorpayWebhook(
   const payload = JSON.stringify({
     url,
     secret,
-    events: RAZORPAY_WEBHOOK_EVENTS,
+    events,
     active: true,
   })
   const target = existingId

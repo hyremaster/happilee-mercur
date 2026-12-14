@@ -45,6 +45,7 @@ type FormState = {
   messaging_provider_id: string;
   template_name: string;
   estimated_template_name: string;
+  alert_phones: string;
   single_purchase_mode: SinglePurchaseMode;
   single_purchase_min_quantity: string;
   numbers: Record<NumberField, string>;
@@ -59,6 +60,7 @@ const toForm = (config: RefillConfig): FormState => ({
   messaging_provider_id: config.messaging_provider_id ?? NO_PROVIDER,
   template_name: config.template_name ?? "",
   estimated_template_name: config.estimated_template_name ?? "",
+  alert_phones: (config.alert_phones ?? []).join(", "),
   single_purchase_mode: config.single_purchase_mode,
   single_purchase_min_quantity: String(config.single_purchase_min_quantity),
   numbers: Object.fromEntries(NUMBER_FIELDS.map((f) => [f, String(config[f])])) as Record<NumberField, string>,
@@ -113,6 +115,10 @@ export const SettingsSection = () => {
         send_window_end_min: fromTime(form.window_end),
         messaging_provider_id: form.messaging_provider_id === NO_PROVIDER ? null : form.messaging_provider_id,
         template_name: form.template_name.trim() || null,
+        alert_phones: form.alert_phones
+          .split(",")
+          .map((phone) => phone.replace(/[\s-]/g, ""))
+          .filter(Boolean),
         ...(config.provider_id || !provider ? {} : { provider_id: provider.id }),
       },
       {
@@ -217,6 +223,22 @@ export const SettingsSection = () => {
           />
           <Text size="xsmall" className="text-ui-fg-subtle">
             {t("refillReminders.settings.templateHint")}
+          </Text>
+        </div>
+        <div className="flex flex-col gap-y-1">
+          <Label htmlFor="refill-alert-phones" size="small">
+            {t("refillReminders.settings.fields.alert_phones")}
+          </Label>
+          <Input
+            id="refill-alert-phones"
+            size="small"
+            inputMode="tel"
+            placeholder="+919000000000"
+            value={form.alert_phones}
+            onChange={(e) => setForm({ ...form, alert_phones: e.target.value })}
+          />
+          <Text size="xsmall" className="text-ui-fg-subtle">
+            {t("refillReminders.settings.alertPhonesHint")}
           </Text>
         </div>
         {NUMBER_FIELDS.map((field) => (

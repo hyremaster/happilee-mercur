@@ -22,7 +22,10 @@ import type {
 } from "@mercurjs/types"
 
 import type MarketplaceProfileModuleService from "../../../modules/marketplace-profile/service"
-import { prepareRazorpayGatewayForSave } from "../../../api/vendor/store-onboarding/helpers"
+import {
+  keepOperatorUpiSettings,
+  prepareRazorpayGatewayForSave,
+} from "../../../api/vendor/store-onboarding/helpers"
 import { assertTransitionAllowed } from "../utils/order-status-transitions"
 import { resolveOrderStoreStatusContext } from "../utils/resolve-order-store-status"
 
@@ -242,10 +245,13 @@ export const createStorePaymentGatewaysStep = createStep(
         gateway: g.gateway,
         label: g.label,
         is_active: isActive,
-        credentials: prepared.credentials as CreatePaymentGatewayInput["credentials"],
-        metadata: Object.keys(prepared.metadata).length
-          ? { ...(g.metadata ?? {}), ...prepared.metadata }
-          : g.metadata ?? null,
+        ...keepOperatorUpiSettings(undefined, {
+          credentials:
+            prepared.credentials as CreatePaymentGatewayInput["credentials"],
+          metadata: Object.keys(prepared.metadata).length
+            ? { ...(g.metadata ?? {}), ...prepared.metadata }
+            : g.metadata ?? null,
+        }),
       })
     }
 

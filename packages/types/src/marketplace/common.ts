@@ -258,6 +258,8 @@ export interface StoreLocationDetailDTO {
   is_active: boolean
   latitude: number | null
   longitude: number | null
+  commerce_type?: string | null
+  fulfillment_methods?: string[] | null
   metadata: Record<string, unknown> | null
   created_at: Date
   updated_at: Date
@@ -269,6 +271,8 @@ export interface CreateStoreLocationDetailDTO {
   is_active?: boolean
   latitude?: number | null
   longitude?: number | null
+  commerce_type?: StoreCommerceType | null
+  fulfillment_methods?: StoreFulfillmentMethod[] | null
   metadata?: Record<string, unknown> | null
 }
 
@@ -277,6 +281,8 @@ export interface UpdateStoreLocationDetailDTO {
   is_active?: boolean
   latitude?: number | null
   longitude?: number | null
+  commerce_type?: StoreCommerceType | null
+  fulfillment_methods?: StoreFulfillmentMethod[] | null
   metadata?: Record<string, unknown> | null
 }
 
@@ -357,17 +363,37 @@ export interface UpdateStorePaymentGatewayDTO {
   metadata?: Record<string, unknown> | null
 }
 
+export enum StoreDeliveryAreaType {
+  RADIUS = "radius",
+  POLYGON = "polygon",
+  PINCODES = "pincodes",
+  ALL = "all",
+}
+
+/** Standard GeoJSON Polygon (`coordinates`: array of `[lng, lat]` linear rings). */
+export type GeoJsonPolygon = {
+  type: "Polygon"
+  coordinates: number[][][]
+}
+
 /**
- * A delivery area a store serves (wizard step 2, Local delivery). Areas are
- * sourced from the external Area Sense system (via OpenAPI) and persisted here
- * so the marketplace keeps its own copy for future use. Seller-scoped standalone
- * table (plain `seller_id` ref, no defineLink) — mirrors StorePaymentGateway.
+ * A native delivery area a store serves (radius circle, custom polygon,
+ * postal code list, or nationwide). Seller-scoped standalone table (plain
+ * `seller_id` + `stock_location_id` refs, no defineLink).
  */
 export interface StoreDeliveryAreaDTO {
   id: string
   seller_id: string
-  area_sense_id: string
+  area_sense_id: string | null
   area_name: string
+  area_type: StoreDeliveryAreaType | string | null
+  is_active: boolean
+  center_lat: number | null
+  center_lng: number | null
+  radius_km: number | null
+  polygon: GeoJsonPolygon | null
+  postal_codes: string[] | null
+  stock_location_id?: string | null
   metadata: Record<string, unknown> | null
   created_at: Date
   updated_at: Date
@@ -376,21 +402,30 @@ export interface StoreDeliveryAreaDTO {
 
 export interface CreateStoreDeliveryAreaDTO {
   seller_id: string
-  area_sense_id: string
+  area_sense_id?: string | null
   area_name: string
+  area_type?: StoreDeliveryAreaType | null
+  is_active?: boolean
+  center_lat?: number | null
+  center_lng?: number | null
+  radius_km?: number | null
+  polygon?: GeoJsonPolygon | null
+  postal_codes?: string[] | null
+  stock_location_id?: string | null
   metadata?: Record<string, unknown> | null
 }
 
 export interface UpdateStoreDeliveryAreaDTO {
-  area_sense_id?: string
+  area_sense_id?: string | null
   area_name?: string
-  metadata?: Record<string, unknown> | null
-}
-
-/** Shape returned by the Area Sense proxy (one available external area). */
-export interface AreaSenseAreaDTO {
-  area_sense_id: string
-  area_name: string
+  area_type?: StoreDeliveryAreaType | null
+  is_active?: boolean
+  center_lat?: number | null
+  center_lng?: number | null
+  radius_km?: number | null
+  polygon?: GeoJsonPolygon | null
+  postal_codes?: string[] | null
+  stock_location_id?: string | null
   metadata?: Record<string, unknown> | null
 }
 

@@ -1784,11 +1784,15 @@
     "domain": "Locations & Shipping",
     "deliveryAreas": {
       "header": "Delivery areas",
-      "hint": "Customers enter their pincode; the branch of the delivery area that covers it serves the order and shows its stock.",
-      "empty": "No delivery areas yet. Add them in your store setup.",
+      "hint": "Define radius circles, custom map polygons, or serviceable pincodes for each branch.",
+      "empty": "No delivery areas yet. Click Add area above or configure zones inside a location.",
       "branch": "Branch",
       "noBranch": "No branch",
-      "saved": "Delivery area updated"
+      "saved": "Delivery area updated",
+      "add": "Add area",
+      "areaLabel": "Delivery zone",
+      "added": "Delivery area added",
+      "removed": "Delivery area removed"
     },
     "deliveryRequests": {
       "header": "Requested areas",
@@ -4164,6 +4168,7 @@
       "cancelDescription": "{{name}} won't get this reminder.",
       "cancelled": "Reminder cancelled",
       "sentAt": "Sent {{when}}",
+      "sentInBroadcast": "In broadcast {{id}}",
       "restore": "Restore",
       "restored": "Reminder restored",
       "cycleEstimated_one": "Estimated {{count}} day, bought once on {{last}}",
@@ -4193,7 +4198,8 @@
         "template": "Template ID",
         "single_purchase_mode": "Remind customers who bought once",
         "single_purchase_min_quantity": "Fewest days of supply bought (tablets: tablets bought)",
-        "estimated_template": "Template ID for estimated reminders"
+        "estimated_template": "Template ID for estimated reminders",
+        "alert_phones": "Alert WhatsApp numbers"
       },
       "halted": "Sending stopped: {{reason}}. Fix it in your messaging account, then resume.",
       "resume": "Resume sending",
@@ -4201,6 +4207,7 @@
       "noMessaging": "Not set",
       "connectMessaging": "Connect Happilee WhatsApp under Integrations to send reminders.",
       "templateHint": "Placeholders: customer_name, store_name, last_purchase_date, refill_due_date.",
+      "alertPhonesHint": "Comma separated, with country code (e.g. +919000000000). These numbers get a WhatsApp alert when sending pauses itself, for example when WhatsApp moves the template to Marketing.",
       "wholeNumbers": "Use whole numbers.",
       "saved": "Settings saved",
       "singlePurchase": "Customers who bought once",

@@ -11,6 +11,7 @@ import {
   assertStoreOwnership,
   deactivateSiblingGateways,
   isMaskedSecret,
+  keepOperatorUpiSettings,
   maskGateway,
   prepareRazorpayGatewayForSave,
   validateGatewayCredentials,
@@ -105,14 +106,22 @@ export const POST = async (
           }
         : undefined
 
+  const saved = keepOperatorUpiSettings(existing, {
+    credentials:
+      credentials !== undefined && !credentialsMasked
+        ? nextCredentials
+        : undefined,
+    metadata: mergedMetadata,
+  })
+
   const updated = await service.updateStorePaymentGateways({
     id: gatewayId,
     ...(label !== undefined ? { label } : {}),
     ...(is_active !== undefined ? { is_active } : {}),
-    ...(credentials !== undefined && !credentialsMasked
-      ? { credentials: nextCredentials }
+    ...(saved.credentials !== undefined
+      ? { credentials: saved.credentials }
       : {}),
-    ...(mergedMetadata !== undefined ? { metadata: mergedMetadata } : {}),
+    ...(saved.metadata !== undefined ? { metadata: saved.metadata } : {}),
   })
 
   res.json({ payment_gateway: maskGateway(updated) })

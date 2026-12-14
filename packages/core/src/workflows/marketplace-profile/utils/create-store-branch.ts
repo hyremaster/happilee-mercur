@@ -1,10 +1,20 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { MercurModules } from "@mercurjs/types"
+import {
+  MercurModules,
+  StoreCommerceType,
+  StoreFulfillmentMethod,
+} from "@mercurjs/types"
 
 import type MarketplaceProfileModuleService from "../../../modules/marketplace-profile/service"
 import { createSellerStockLocationsWorkflow } from "../../stock-location"
 import { syncStoreFulfillmentOptionsWorkflow } from "../workflows/sync-store-fulfillment-options"
+import {
+  LocationDeliveryAreaInput,
+  refreshStoreProfileCommerceRollup,
+  SerializedDeliveryArea,
+  syncLocationDeliveryAreas,
+} from "./location-delivery-areas"
 
 export type StoreBranchAddress = {
   address_1: string
@@ -24,6 +34,9 @@ export type CreateStoreBranchInput = {
   is_active?: boolean
   latitude?: number | null
   longitude?: number | null
+  commerce_type?: StoreCommerceType | null
+  fulfillment_methods?: StoreFulfillmentMethod[] | null
+  delivery_areas?: LocationDeliveryAreaInput[]
 }
 
 export type CreatedStoreBranch = {
@@ -31,13 +44,16 @@ export type CreatedStoreBranch = {
   is_active: boolean
   latitude: number | null
   longitude: number | null
+  commerce_type: StoreCommerceType | null
+  fulfillment_methods: StoreFulfillmentMethod[] | null
+  delivery_areas: SerializedDeliveryArea[]
 }
 
 /**
  * Create a store branch (fulfillment centre) the way store onboarding does:
- * a seller-scoped StockLocation, its StoreLocationDetail (active flag + map
- * pin), and the same shipping setup the store's other locations have, without
- * which checkout never offers the new branch.
+ * a seller-scoped StockLocation, its StoreLocationDetail (active flag, map pin,
+ * commerce type, fulfillment methods), any Area Sense delivery areas bound to
+ * this branch, and the Medusa shipping/pickup setup for this location.
  *
  * Shared by the onboarding locations route and "create branch from external
  * location" so both produce identical branches.
@@ -57,15 +73,28 @@ export async function createStoreBranch(
   const service = container.resolve<MarketplaceProfileModuleService>(
     MercurModules.MARKETPLACE_PROFILE
   )
+  const [profile] = await service.listStoreProfiles({ seller_id: input.seller_id })
+
+  const resolvedCommerceType =
+    input.commerce_type !== undefined
+      ? input.commerce_type
+      : ((profile?.commerce_type as StoreCommerceType | null | undefined) ?? null)
+  const resolvedFulfillmentMethods =
+    input.fulfillment_methods !== undefined
+      ? input.fulfillment_methods
+      : ((profile?.fulfillment_methods as StoreFulfillmentMethod[] | null | undefined) ??
+          null)
+
   const detail = await service.createStoreLocationDetails({
     stock_location_id: locationId,
     is_active: input.is_active ?? true,
     latitude: input.latitude ?? null,
     longitude: input.longitude ?? null,
+    commerce_type: resolvedCommerceType,
+    fulfillment_methods: resolvedFulfillmentMethods,
   })
 
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const [profile] = await service.listStoreProfiles({ seller_id: input.seller_id })
   const {
     data: [seller],
   } = await query.graph({
@@ -86,16 +115,39 @@ export async function createStoreBranch(
       currency_code: sellerRow?.currency_code ?? "inr",
       country_code:
         input.address?.country_code ?? sellerRow?.address?.country_code ?? null,
-      fulfillment_methods:
-        (profile?.fulfillment_methods as string[] | null | undefined) ?? null,
+      fulfillment_methods: resolvedFulfillmentMethods,
       location_ids: [locationId],
     },
   })
+
+  const savedAreas =
+    input.delivery_areas !== undefined
+      ? await syncLocationDeliveryAreas(
+          container,
+          input.seller_id,
+          locationId,
+          input.delivery_areas
+        )
+      : []
+
+  if (
+    input.commerce_type !== undefined ||
+    input.fulfillment_methods !== undefined
+  ) {
+    await refreshStoreProfileCommerceRollup(container, input.seller_id)
+  }
 
   return {
     location_id: locationId,
     is_active: detail.is_active,
     latitude: detail.latitude ?? null,
     longitude: detail.longitude ?? null,
+    commerce_type:
+      ((detail as { commerce_type?: StoreCommerceType | null }).commerce_type ??
+        null),
+    fulfillment_methods:
+      ((detail as { fulfillment_methods?: StoreFulfillmentMethod[] | null })
+        .fulfillment_methods ?? null),
+    delivery_areas: savedAreas,
   }
 }

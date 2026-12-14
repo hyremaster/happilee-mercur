@@ -194,10 +194,27 @@ function toHighlightsMap(highlights?: TypesenseHighlight[]): Record<string, stri
   return Object.keys(map).length ? map : undefined
 }
 
+/**
+ * Restricts products to one branch's stock. A left join: a product with no stock row at the branch (a branch
+ * linked after the last rebuild, or one that has no inventory yet) still matches and counts as out of stock.
+ * Only `in_stock_only` needs a row, and it must show stock.
+ */
+function branchStockFilter(
+  branchStockCollection: string,
+  locationId: string,
+  inStockOnly: boolean
+): string {
+  const loc = `location_id:=${escapeTypesenseFilterValue(locationId)}`
+  return inStockOnly
+    ? `$${branchStockCollection}(${loc} && availability_rank:>0)`
+    : `(id:* || $${branchStockCollection}(${loc}))`
+}
+
+/** Stock at the branch the search was made for. No joined row means the branch has none. */
 function extractJoinedStockState(
   doc: Record<string, unknown>,
   branchStockCollection: string
-): SearchStockState | null {
+): SearchStockState {
   const joined = doc[branchStockCollection] as
     | { stock_state?: unknown }
     | { stock_state?: unknown }[]
@@ -207,7 +224,7 @@ function extractJoinedStockState(
   if (state === "in_stock" || state === "low_stock" || state === "out_of_stock") {
     return state
   }
-  return null
+  return "out_of_stock"
 }
 
 function toProductHit(
@@ -1338,12 +1355,7 @@ export default class SearchModuleService extends MedusaService({
     }
 
     if (input.location_id) {
-      const locFilter = `location_id:=${escapeTypesenseFilterValue(input.location_id)}`
-      clauses.push(
-        f?.in_stock_only
-          ? `$${branchStockCollection}(${locFilter} && availability_rank:>0)`
-          : `$${branchStockCollection}(${locFilter})`
-      )
+      clauses.push(branchStockFilter(branchStockCollection, input.location_id, Boolean(f?.in_stock_only)))
     } else if (f?.in_stock_only) {
       clauses.push(`has_any_stock:=true`)
     }
@@ -1572,7 +1584,7 @@ export default class SearchModuleService extends MedusaService({
       infix: "fallback,fallback,fallback,off,fallback,always",
       filter_by:
         withLocation && locationId
-          ? `${sellerFilter} && seller_status:=open && $${branch}(location_id:=${escapeTypesenseFilterValue(locationId)})`
+          ? `${sellerFilter} && seller_status:=open && ${branchStockFilter(branch, locationId, false)}`
           : `${sellerFilter} && seller_status:=open`,
       sort_by:
         withLocation && locationId

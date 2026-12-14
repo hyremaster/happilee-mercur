@@ -75,9 +75,24 @@ export type StoreProfile = {
   payment_config?: StorePaymentConfig | null;
 };
 
+export type StoreDeliveryAreaType = "radius" | "polygon" | "pincodes" | "all";
+
+export type StoreGeoJsonPolygon = {
+  type: "Polygon";
+  coordinates: number[][][];
+};
+
 export type StoreDeliveryArea = {
-  area_sense_id: string;
+  id?: string;
   area_name: string;
+  area_type?: StoreDeliveryAreaType | string | null;
+  is_active?: boolean;
+  center_lat?: number | null;
+  center_lng?: number | null;
+  radius_km?: number | null;
+  polygon?: StoreGeoJsonPolygon | null;
+  postal_codes?: string[] | null;
+  stock_location_id?: string | null;
   metadata?: Record<string, unknown> | null;
 };
 
@@ -121,6 +136,9 @@ export type StoreLocationRow = {
   is_active: boolean;
   latitude: number | null;
   longitude: number | null;
+  commerce_type?: string | null;
+  fulfillment_methods?: string[] | null;
+  delivery_areas?: StoreDeliveryArea[] | null;
   address?: StoreAddress | null;
 };
 
@@ -144,6 +162,19 @@ export type CreateStoreLocationPayload = {
   is_active?: boolean;
   latitude?: number | null;
   longitude?: number | null;
+  commerce_type?: string | null;
+  fulfillment_methods?: string[] | null;
+  delivery_areas?: Array<{
+    id?: string;
+    area_name: string;
+    area_type: StoreDeliveryAreaType;
+    is_active?: boolean;
+    center_lat?: number | null;
+    center_lng?: number | null;
+    radius_km?: number | null;
+    polygon?: StoreGeoJsonPolygon | null;
+    postal_codes?: string[] | null;
+  }>;
 };
 
 export type UpdateStoreLocationPayload = Partial<CreateStoreLocationPayload>;

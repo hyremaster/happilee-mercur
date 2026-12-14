@@ -8,7 +8,15 @@ import {
   FIELD_LIMIT_LOCATION_NAME,
   FIELD_LIMIT_PIN_CODE,
 } from "../field-limits";
-import type { FulfillmentCentre } from "../types";
+import type {
+  CommerceType,
+  FulfillmentCentre,
+  LocationDeliveryArea,
+} from "../types";
+import {
+  isLocationFulfillmentValid,
+  LocationFulfillmentFields,
+} from "../shared/location-fulfillment-fields";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadGoogleMaps } from "@/lib/google-maps";
 
@@ -194,6 +202,15 @@ export const LocationModal = ({
   const [state, setState] = useState(() => (isEdit ? centre.state : ""));
   const [city, setCity] = useState(() => (isEdit ? centre.city : ""));
   const [pinCode, setPinCode] = useState(() => (isEdit ? centre.pinCode : ""));
+  const [commerceType, setCommerceType] = useState<CommerceType>(() =>
+    isEdit ? centre.commerceType : "",
+  );
+  const [fulfillmentMethods, setFulfillmentMethods] = useState<string[]>(() =>
+    isEdit ? [...centre.fulfillmentMethods] : [],
+  );
+  const [deliveryAreas, setDeliveryAreas] = useState<LocationDeliveryArea[]>(
+    () => (isEdit ? [...centre.deliveryAreas] : []),
+  );
 
   const [center, setCenter] = useState<LatLng>(() => resolveInitialCenter(centre));
   const [isLocating, setIsLocating] = useState(false);
@@ -554,7 +571,14 @@ export const LocationModal = ({
   }, [center.lat, center.lng, isOpen]);
 
   const canSubmit =
-    name.trim().length > 0 && address.trim().length > 0 && country.trim().length > 0;
+    name.trim().length > 0 &&
+    address.trim().length > 0 &&
+    country.trim().length > 0 &&
+    isLocationFulfillmentValid({
+      commerceType,
+      fulfillmentMethods,
+      deliveryAreas,
+    });
 
   const handleClose = () => {
     setMapError(null);
@@ -583,6 +607,9 @@ export const LocationModal = ({
       active: isEdit ? centre.active : true,
       lat: center.lat,
       lng: center.lng,
+      commerceType,
+      fulfillmentMethods,
+      deliveryAreas,
     };
 
     try {
@@ -794,6 +821,25 @@ export const LocationModal = ({
             </span>
           </div>
         </div>
+
+        <LocationFulfillmentFields
+          commerceType={commerceType}
+          fulfillmentMethods={fulfillmentMethods}
+          deliveryAreas={deliveryAreas}
+          defaultCenter={center}
+          defaultName={name.trim()}
+          onChange={(patch) => {
+            if (patch.commerceType !== undefined) {
+              setCommerceType(patch.commerceType);
+            }
+            if (patch.fulfillmentMethods !== undefined) {
+              setFulfillmentMethods(patch.fulfillmentMethods);
+            }
+            if (patch.deliveryAreas !== undefined) {
+              setDeliveryAreas(patch.deliveryAreas);
+            }
+          }}
+        />
       </div>
     </Modal>
   );
