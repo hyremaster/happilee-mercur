@@ -18,11 +18,17 @@ const SEND_FLAG = "REFILL_REMINDER_SEND_ENABLED"
 const ALLOWED_PHONES = "REFILL_REMINDER_ALLOWED_PHONES"
 /**
  * How reminders go out: `broadcast` (one provider broadcast per run, shown in
- * its broadcast list) or `per_message` (one template message each). Set here,
- * not per store. Per message is also used when the provider can't broadcast.
+ * its broadcast list) or `per_message` (one template message each). Broadcast
+ * by default; a server can set REFILL_SEND_MODE=per_message, e.g. while its
+ * messaging provider can't take broadcasts yet. Never a store setting. Per
+ * message is also used when the provider can't broadcast at all.
  */
 export type RefillSendMode = "broadcast" | "per_message"
 export const REFILL_SEND_MODE: RefillSendMode = "broadcast"
+
+/** REFILL_SEND_MODE from the server env; anything but `per_message` means the default. */
+export const refillSendMode = (env: Record<string, string | undefined> = process.env): RefillSendMode =>
+  env.REFILL_SEND_MODE?.trim().toLowerCase() === "per_message" ? "per_message" : REFILL_SEND_MODE
 
 /** Refill reminders never go out as Marketing (cost, and stricter delivery rules). */
 export const REFILL_ALLOWED_CATEGORIES = ["UTILITY"]
@@ -150,8 +156,9 @@ type ScheduleRow = { id: string; last_purchased_on: string; unanswered: number; 
  * a connected messaging integration and template, inside the sending hours
  * and under the daily cap. Runs once at a time per store.
  *
- * By default (REFILL_SEND_MODE) the reminders go out as one provider broadcast
- * per template; per message when the provider can't send broadcasts.
+ * By default the reminders go out as one provider broadcast per template; per
+ * message when the server sets REFILL_SEND_MODE=per_message or the provider
+ * can't send broadcasts.
  */
 export async function dispatchRefillReminders(
   container: MedusaContainer,
@@ -165,7 +172,7 @@ export async function dispatchRefillReminders(
 type DispatchInput = {
   seller_id: string
   now?: Date
-  /** Overrides REFILL_SEND_MODE (tests, or a caller that needs per-message sends). */
+  /** Overrides the server's send mode (tests, or a caller that needs per-message sends). */
   send_mode?: RefillSendMode
 }
 
@@ -207,7 +214,7 @@ async function dispatch(container: MedusaContainer, input: DispatchInput): Promi
   const scope = { seller_id: input.seller_id }
   const messagingProviderId = config.messaging_provider_id
   const broadcastMode =
-    (input.send_mode ?? REFILL_SEND_MODE) === "broadcast" && integration.supportsMessagingBroadcast(messagingProviderId)
+    (input.send_mode ?? refillSendMode()) === "broadcast" && integration.supportsMessagingBroadcast(messagingProviderId)
 
   const stuck = await refill.listRefillDispatches(
     { ...scope, status: RefillDispatchStatus.SENDING, updated_at: { $lt: new Date(now.getTime() - STUCK_MS) } },
