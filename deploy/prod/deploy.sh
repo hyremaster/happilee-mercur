@@ -11,14 +11,14 @@
 #
 # Deploy flags:
 #   --dump               also pg_dump the database to backups/ before migrating
-#                        (off by default: take an RDS snapshot instead, see README)
+#                        (off by default; RDS automated backups cover releases)
 #   --allow-off-branch   deploy a tag that is not on $RELEASE_BRANCH
 #
 # How a deploy works (see README.md next to this file):
 #   1. check out <tag> into releases/<timestamp>-<tag>/ while the current
 #      release keeps serving traffic
 #   2. link the shared env files in, install, build API packages and panels
-#   3. run migrations (take an RDS snapshot first — a manual release step)
+#   3. run migrations (no backup here; RDS automated backups cover them)
 #   4. atomically repoint `current` at the new release, restart the API
 #   5. health-check; on failure, repoint `current` back and restart again
 #
@@ -326,10 +326,10 @@ cmd_deploy() {
   ( cd "$release/apps/vendor" && NODE_OPTIONS="--max-old-space-size=$BUILD_HEAP_MB" bunx vite build --mode production )
 
   # ── Database: migrate while the old release still serves ──
-  # No backup is taken here. Migrations are not undone by a rollback, so the
-  # release procedure is to take an RDS snapshot BEFORE deploying (README →
-  # "Release checklist"): it is block-level, needs no disk on this box, and
-  # keeps customer data inside encrypted RDS instead of a dump file here.
+  # No backup is taken here, and a rollback does not undo migrations. RDS
+  # automated backups (7 days, point-in-time restore) are the safety net; a
+  # manual RDS snapshot before deploying is turned off (README → "Release
+  # checklist" has it commented out, to turn back on when needed).
   # --dump additionally writes a portable pg_dump to backups/ (watch the disk:
   # it grows with your data, alongside releases and the swapfile).
   if (( want_dump )); then
