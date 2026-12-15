@@ -7,7 +7,7 @@ import { Form } from "@components/common/form";
 import { SwitchBox } from "@components/common/switch-box";
 import { Combobox } from "@components/inputs/combobox";
 import { useComboboxData } from "@hooks/use-combobox-data";
-import { sdk, fetchQuery } from "@lib/client";
+import { fetchQuery } from "@lib/client";
 import { useTabbedForm } from "@components/tabbed-form";
 import { ProductCreateSchemaType } from "../../../types";
 import { CategoryCombobox } from "@pages/products/common/components/category-combobox";
@@ -15,17 +15,6 @@ import { CategoryCombobox } from "@pages/products/common/components/category-com
 export const ProductCreateOrganizationSection = () => {
   const { t } = useTranslation();
   const form = useTabbedForm<ProductCreateSchemaType>();
-
-  const collections = useComboboxData({
-    queryKey: ["product_collections"],
-    queryFn: (params) =>
-      sdk.vendor.collections.query({ offset: 0, limit: 100, ...params }),
-    getOptions: (data) =>
-      data.collections.map((collection: any) => ({
-        label: collection.title!,
-        value: collection.id!,
-      })),
-  });
 
   const types = useComboboxData({
     queryKey: ["product_types", "creating"],
@@ -156,32 +145,6 @@ export const ProductCreateOrganizationSection = () => {
                   <CategoryCombobox
                     {...field}
                     value={field.value || []}
-                  />
-                </Form.Control>
-                <Form.ErrorMessage />
-              </Form.Item>
-            );
-          }}
-        />
-      </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Form.Field
-          control={form.control}
-          name="collection_id"
-          render={({ field }) => {
-            return (
-              <Form.Item>
-                <Form.Label optional>
-                  {t("products.fields.collection.label")}
-                </Form.Label>
-                <Form.Control>
-                  <Combobox
-                    {...field}
-                    options={collections.options}
-                    searchValue={collections.searchValue}
-                    onSearchValueChange={collections.onSearchValueChange}
-                    fetchNextPage={collections.fetchNextPage}
-                    allowClear
                   />
                 </Form.Control>
                 <Form.ErrorMessage />

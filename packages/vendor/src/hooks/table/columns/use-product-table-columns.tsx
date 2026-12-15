@@ -2,10 +2,6 @@ import { createColumnHelper } from "@tanstack/react-table";
 import { useMemo } from "react";
 
 import {
-  CollectionCell,
-  CollectionHeader,
-} from "../../../components/table/table-cells/product/collection-cell/collection-cell";
-import {
   ProductCell,
   ProductHeader,
 } from "../../../components/table/table-cells/product/product-cell";
@@ -32,12 +28,6 @@ export const useProductTableColumns = () => {
         id: "product",
         header: () => <ProductHeader />,
         cell: ({ row }) => <ProductCell product={row.original} />,
-      }),
-      columnHelper.accessor("collection", {
-        header: () => <CollectionHeader />,
-        cell: ({ row }) => (
-          <CollectionCell collection={row.original.collection} />
-        ),
       }),
       columnHelper.accessor("sales_channels", {
         header: () => <SalesChannelHeader />,
