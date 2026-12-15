@@ -13,6 +13,7 @@ import {
   toStoreHandle,
 } from "../../../workflows/marketplace-profile/utils/store-product-handles"
 import { resolveDefaultShippingProfileId } from "../../../workflows/marketplace-profile/utils/default-shipping-profile"
+import { resolveVariantTitleForCreate } from "../../../workflows/inventory-item/utils/inventory-item-naming"
 import { VendorCreateProductType, VendorGetProductsParamsType } from "./validators"
 
 export const GET = async (
@@ -95,6 +96,18 @@ export const POST = async (
       req.scope,
       sellerId
     )
+  }
+
+  if (Array.isArray(productData.variants) && productData.title) {
+    const totalVariants = productData.variants.length
+    productData.variants = productData.variants.map((variant) => ({
+      ...variant,
+      title: resolveVariantTitleForCreate(
+        productData.title,
+        variant.title,
+        totalVariants
+      ),
+    }))
   }
 
   const {

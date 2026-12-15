@@ -9,7 +9,9 @@ import { InventoryActions } from "./inventory-actions"
 
 
 interface ExtendedInventoryItem extends InventoryTypes.InventoryItemDTO {
-  variants?: ProductVariantDTO[] | null
+  variants?: (ProductVariantDTO & {
+    product?: { id?: string; title?: string | null } | null
+  })[] | null
   stocked_quantity?: number
   reserved_quantity?: number
   location_levels?: {
@@ -18,6 +20,39 @@ interface ExtendedInventoryItem extends InventoryTypes.InventoryItemDTO {
     stocked_quantity?: number
     location_id?: string
   }[]
+}
+
+const isGenericDefaultTitle = (value?: string | null) => {
+  const normalized = value?.trim().toLowerCase() ?? ""
+  return normalized === "" || normalized === "default" || normalized === "default variant"
+}
+
+const resolveInventoryDisplayTitle = (item: ExtendedInventoryItem) => {
+  const rawTitle = item.title?.trim() ?? ""
+  const linkedVariant = item.variants?.[0]
+  const productTitle = linkedVariant?.product?.title?.trim() ?? ""
+
+  if (isGenericDefaultTitle(rawTitle)) {
+    return { primary: productTitle || rawTitle, secondary: null as string | null }
+  }
+
+  if (productTitle) {
+    const lowerRaw = rawTitle.toLowerCase()
+    const lowerProduct = productTitle.toLowerCase()
+    if (lowerRaw === lowerProduct) {
+      return { primary: productTitle, secondary: null }
+    }
+    if (
+      lowerRaw.startsWith(`${lowerProduct} —`) ||
+      lowerRaw.startsWith(`${lowerProduct} -`) ||
+      lowerRaw.startsWith(`${lowerProduct} ·`)
+    ) {
+      return { primary: rawTitle, secondary: null }
+    }
+    return { primary: productTitle, secondary: rawTitle }
+  }
+
+  return { primary: rawTitle, secondary: null }
 }
 
 const columnHelper = createColumnHelper<ExtendedInventoryItem>()
@@ -57,16 +92,23 @@ export const useInventoryTableColumns = () => {
       }),
       columnHelper.accessor("title", {
         header: t("fields.title"),
-        cell: ({ getValue }) => {
-          const title = getValue()
+        cell: ({ row }) => {
+          const { primary, secondary } = resolveInventoryDisplayTitle(
+            row.original
+          )
 
-          if (!title) {
+          if (!primary) {
             return <PlaceholderCell />
           }
 
           return (
-            <div className="flex size-full items-center overflow-hidden">
-              <span className="truncate">{title}</span>
+            <div className="flex size-full items-center gap-1.5 overflow-hidden">
+              <span className="truncate">{primary}</span>
+              {secondary && (
+                <span className="text-ui-fg-subtle shrink-0 truncate text-xs">
+                  · {secondary}
+                </span>
+              )}
             </div>
           )
         },
