@@ -12,6 +12,7 @@ import { SellerStatus } from "@mercurjs/types"
 import * as QueryConfig from "./query-config"
 import { StoreGetSellersParams, StoreGetSellerParams } from "./validators"
 import { StoreServiceabilityNotify } from "./[id]/serviceability/notify/validators"
+import { StoreCreateStockSubscription } from "./[id]/stock-subscriptions/validators"
 import { StoreSearchProductsBody } from "./[id]/products/search/validators"
 import { StoreRecordSearchPick } from "./[id]/search/picks/validators"
 
@@ -61,6 +62,26 @@ export const storeSellersMiddlewares: MiddlewareRoute[] = [
       authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }),
       validateAndTransformBody(StoreServiceabilityNotify),
     ],
+  },
+  {
+    method: ["GET"],
+    matcher: "/store/sellers/:id/stock-subscriptions",
+    middlewares: [
+      authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }),
+    ],
+  },
+  {
+    method: ["POST"],
+    matcher: "/store/sellers/:id/stock-subscriptions",
+    middlewares: [
+      authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }),
+      validateAndTransformBody(StoreCreateStockSubscription),
+    ],
+  },
+  {
+    method: ["DELETE"],
+    matcher: "/store/sellers/:id/stock-subscriptions/:subscription_id",
+    middlewares: [authenticate("customer", ["session", "bearer"])],
   },
   {
     method: ["GET"],

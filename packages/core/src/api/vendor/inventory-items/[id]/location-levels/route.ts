@@ -7,6 +7,7 @@ import { createInventoryLevelsWorkflow } from "@medusajs/core-flows"
 import { HttpTypes } from "@mercurjs/types"
 
 import { refetchInventoryItem, validateSellerInventoryItem } from "../../helpers"
+import { notifyRestockedInventoryItems } from "../../../../../workflows/marketplace-profile/utils/notify-back-in-stock"
 import {
   VendorCreateInventoryLocationLevelType,
   VendorGetInventoryLocationLevelsParamsType,
@@ -55,6 +56,16 @@ export const POST = async (
       ],
     },
   })
+
+  if (Number(req.validatedBody.stocked_quantity ?? 0) > 0) {
+    await notifyRestockedInventoryItems(req.scope, [
+      {
+        inventory_item_id: id,
+        location_id: req.validatedBody.location_id,
+        seller_id: req.seller_context!.seller_id,
+      },
+    ])
+  }
 
   const inventoryItem = await refetchInventoryItem(
     id,
