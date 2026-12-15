@@ -8,6 +8,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import type IntegrationModuleService from "../../../modules/integration/service"
 import { toSyncRunLogMessage } from "../../../modules/integration/utils/integration-error"
 import type { StockChange } from "../../../modules/integration/utils/inventory-staging"
+import { notifyRestockedInventoryItems } from "../../marketplace-profile/utils/notify-back-in-stock"
 
 type Scope = { seller_id: string; provider_id: string }
 
@@ -48,6 +49,12 @@ export async function projectInventoryPage(
         synced_stock_location_id: entry.target_location_id,
       }))
     )
+    if (written.restocked.length) {
+      await notifyRestockedInventoryItems(
+        container,
+        written.restocked.map((r) => ({ ...r, seller_id: scope.seller_id }))
+      )
+    }
     counts.created += written.created
     counts.updated += written.updated
   }
@@ -73,7 +80,11 @@ export async function projectInventoryPage(
 async function writeLevels(
   container: MedusaContainer,
   changes: StockChange[]
-): Promise<{ created: number; updated: number }> {
+): Promise<{
+  created: number
+  updated: number
+  restocked: Array<{ inventory_item_id: string; location_id: string }>
+}> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data: variants } = await query.graph({
     entity: "variant",
@@ -114,18 +125,35 @@ async function writeLevels(
 
   const levels = [...targets.values()]
   if (!levels.length) {
-    return { created: 0, updated: 0 }
+    return { created: 0, updated: 0, restocked: [] }
   }
   const existing = await container.resolve(Modules.INVENTORY).listInventoryLevels({
     inventory_item_id: levels.map((level) => level.inventory_item_id),
     location_id: levels.map((level) => level.location_id),
   })
-  const existingKeys = new Set(existing.map((l) => levelKey(l.inventory_item_id, l.location_id)))
-  const update = levels.filter((l) => existingKeys.has(levelKey(l.inventory_item_id, l.location_id)))
+  const existingByKey = new Map(
+    existing.map((l) => [levelKey(l.inventory_item_id, l.location_id), l])
+  )
+  const update = levels.filter((l) => existingByKey.has(levelKey(l.inventory_item_id, l.location_id)))
   // A zero with no level needs nothing: no level already means none to sell.
   const create = levels.filter(
-    (l) => !existingKeys.has(levelKey(l.inventory_item_id, l.location_id)) && l.stocked_quantity > 0
+    (l) => !existingByKey.has(levelKey(l.inventory_item_id, l.location_id)) && l.stocked_quantity > 0
   )
+
+  const restocked: Array<{ inventory_item_id: string; location_id: string }> = []
+  for (const c of create) {
+    if (c.stocked_quantity > 0) {
+      restocked.push({ inventory_item_id: c.inventory_item_id, location_id: c.location_id })
+    }
+  }
+  for (const u of update) {
+    const prev = existingByKey.get(levelKey(u.inventory_item_id, u.location_id))
+    const prevAvail = Number(prev?.stocked_quantity ?? 0) - Number(prev?.reserved_quantity ?? 0)
+    const nextAvail = Number(u.stocked_quantity) - Number(prev?.reserved_quantity ?? 0)
+    if (prevAvail <= 0 && nextAvail > 0) {
+      restocked.push({ inventory_item_id: u.inventory_item_id, location_id: u.location_id })
+    }
+  }
 
   if (create.length) {
     await createInventoryLevelsWorkflow(container).run({ input: { inventory_levels: create } })
@@ -133,5 +161,5 @@ async function writeLevels(
   if (update.length) {
     await updateInventoryLevelsWorkflow(container).run({ input: { updates: update } })
   }
-  return { created: create.length, updated: update.length }
+  return { created: create.length, updated: update.length, restocked }
 }

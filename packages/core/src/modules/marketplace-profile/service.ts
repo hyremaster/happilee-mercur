@@ -23,6 +23,7 @@ import {
   PhoneOtp,
   StoreProductHandle,
   ServiceabilityRequest,
+  StockSubscription,
 } from "./models"
 
 type InjectedDependencies = {
@@ -61,6 +62,7 @@ class MarketplaceProfileModuleService extends MedusaService({
   PhoneOtp,
   StoreProductHandle,
   ServiceabilityRequest,
+  StockSubscription,
 }) {
   protected readonly baseRepository_: DAL.RepositoryService
 
