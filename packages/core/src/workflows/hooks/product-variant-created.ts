@@ -5,6 +5,8 @@ import { LinkDefinition } from "@medusajs/framework/types"
 import { Link } from "@medusajs/framework/modules-sdk"
 import { MercurModules } from "@mercurjs/types"
 
+import { syncCreatedVariantInventoryTitles } from "../inventory-item/utils/inventory-item-naming"
+
 createProductVariantsWorkflow.hooks.productVariantsCreated(
   async ({ product_variants, additional_data }, { container }) => {
     if (!additional_data?.seller_id) {
@@ -46,6 +48,14 @@ createProductVariantsWorkflow.hooks.productVariantsCreated(
 
     if (inventoryLinks.length) {
       await link.create(inventoryLinks)
+    }
+
+    if (variantIds.length) {
+      try {
+        await syncCreatedVariantInventoryTitles(container, variantIds)
+      } catch {
+        // Non-blocking: variant and inventory links are already created.
+      }
     }
 
     return new StepResponse(

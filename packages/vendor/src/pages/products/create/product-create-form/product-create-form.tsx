@@ -257,11 +257,13 @@ export const ProductCreateForm = ({
         currentOptions.length === 0 &&
         currentVariants.length === 0
       ) {
+        const defaultTitle =
+          form.getValues("title")?.trim() || "Default variant"
         form.setValue(
           "variants",
           decorateVariantsWithDefaultValues([
             {
-              title: "Default variant",
+              title: defaultTitle,
               should_create: true,
               variant_rank: 0,
               options: {},
@@ -269,6 +271,21 @@ export const ProductCreateForm = ({
             },
           ])
         )
+      } else if (
+        currentOptions.length === 0 &&
+        currentVariants.length === 1 &&
+        currentVariants[0]?.is_default
+      ) {
+        const productTitle = form.getValues("title")?.trim()
+        const variantTitle = currentVariants[0].title?.trim().toLowerCase() ?? ""
+        if (
+          productTitle &&
+          (!variantTitle ||
+            variantTitle === "default variant" ||
+            variantTitle === "default")
+        ) {
+          form.setValue("variants.0.title", productTitle)
+        }
       }
     }
   }, [tab, form])
@@ -652,8 +669,21 @@ export const ProductCreateForm = ({
           ...variantWithoutMedia
         } = variant
 
+        const rawVariantTitle = (variantWithoutMedia.title ?? "").trim()
+        const isGenericDefault =
+          !rawVariantTitle ||
+          rawVariantTitle.toLowerCase() === "default variant" ||
+          rawVariantTitle.toLowerCase() === "default"
+        const resolvedVariantTitle =
+          variantsToCreate.length === 1 &&
+          isGenericDefault &&
+          finalPayload.title?.trim()
+            ? finalPayload.title.trim()
+            : variantWithoutMedia.title
+
         return {
           ...variantWithoutMedia,
+          title: resolvedVariantTitle,
           options:
             Object.keys(mappedOptions).length > 0
               ? mappedOptions

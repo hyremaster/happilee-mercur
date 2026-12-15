@@ -204,11 +204,13 @@ export const ProductCreateVariantsForm = ({
     }
 
     const currentVariants = form.getValues("variants") || []
+    const defaultVariantTitle =
+      form.getValues("title")?.trim() || "Default variant"
 
     if (currentVariants.length === 0) {
       const defaultVariant = decorateVariantsWithDefaultValues([
         {
-          title: "Default variant",
+          title: defaultVariantTitle,
           should_create: true,
           variant_rank: 0,
           options: {},
@@ -228,7 +230,7 @@ export const ProductCreateVariantsForm = ({
     if (!hasOnlyDefaultVariant) {
       const defaultVariant = decorateVariantsWithDefaultValues([
         {
-          title: "Default variant",
+          title: defaultVariantTitle,
           should_create: true,
           variant_rank: 0,
           options: {},
