@@ -47,7 +47,7 @@ const TAG_BASE_WIDTH = 28;
 export const CategoryCombobox = forwardRef<
   HTMLInputElement,
   CategoryComboboxProps
->(({ value, onChange, className, isSingleSelect: _isSingleSelect, allowClear: _allowClear, ...props }, ref) => {
+>(({ value, onChange, className, isSingleSelect = false, allowClear = true, ...props }, ref) => {
   const innerRef = useRef<HTMLInputElement>(null);
 
   useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(
@@ -130,7 +130,18 @@ export const CategoryCombobox = forwardRef<
         e.preventDefault();
         e.stopPropagation();
 
-        if (isSelected(value, option.value)) {
+        if (isSingleSelect) {
+          if (isSelected(value, option.value)) {
+            if (allowClear) {
+              onChange([]);
+            }
+          } else {
+            onChange([option.value]);
+            setOpen(false);
+            onSearchValueChange("");
+            setLevel([]);
+          }
+        } else if (isSelected(value, option.value)) {
           onChange(value.filter((v) => v !== option.value));
         } else {
           onChange([...value, option.value]);
@@ -139,7 +150,7 @@ export const CategoryCombobox = forwardRef<
         innerRef.current?.focus();
       };
     },
-    [value, onChange],
+    [value, onChange, isSingleSelect, allowClear, onSearchValueChange],
   );
 
   function handleOpenChange(open: boolean) {
@@ -279,19 +290,24 @@ export const CategoryCombobox = forwardRef<
             } as CSSProperties
           }
         >
-          {showTag && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                onChange([]);
-              }}
-              className="bg-ui-bg-base hover:bg-ui-bg-base-hover txt-compact-small-plus text-ui-fg-subtle focus-within:border-ui-fg-interactive transition-fg absolute start-0.5 top-0.5 flex h-[28px] items-center rounded-[4px] border py-[3px] ps-1.5 pe-1 outline-none"
-            >
-              <span className="tabular-nums">{value.length}</span>
-              <XMarkMini className="text-ui-fg-muted" />
-            </button>
-          )}
+          {showTag &&
+            (allowClear ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onChange([]);
+                }}
+                className="bg-ui-bg-base hover:bg-ui-bg-base-hover txt-compact-small-plus text-ui-fg-subtle focus-within:border-ui-fg-interactive transition-fg absolute start-0.5 top-0.5 flex h-[28px] items-center rounded-[4px] border py-[3px] ps-1.5 pe-1 outline-none"
+              >
+                <span className="tabular-nums">{value.length}</span>
+                <XMarkMini className="text-ui-fg-muted" />
+              </button>
+            ) : (
+              <span className="bg-ui-bg-base txt-compact-small-plus text-ui-fg-subtle pointer-events-none absolute start-0.5 top-0.5 flex h-[28px] items-center justify-center rounded-[4px] border px-2">
+                <span className="tabular-nums">{value.length}</span>
+              </span>
+            ))}
           {showSelected && (
             <div className="pointer-events-none absolute inset-y-0 start-[calc(var(--tag-width)+8px)] flex size-full items-center">
               <Text size="small" leading="compact">
