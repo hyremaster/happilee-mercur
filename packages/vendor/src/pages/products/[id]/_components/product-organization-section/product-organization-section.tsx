@@ -67,18 +67,6 @@ export const ProductOrganizationSection = () => {
       />
 
       <SectionRow
-        title={t("fields.collection")}
-        value={
-          product.collection ? (
-            <OrganizationTag
-              label={product.collection.title}
-              to={`/collections/${product.collection.id}`}
-            />
-          ) : undefined
-        }
-      />
-
-      <SectionRow
         title={t("products.fields.primaryCategory.label")}
         value={
           primaryCategory ? (

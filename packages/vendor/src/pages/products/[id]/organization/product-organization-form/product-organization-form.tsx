@@ -12,7 +12,7 @@ import { RouteDrawer, useRouteModal } from "@components/modals";
 import { KeyboundForm } from "@components/utilities/keybound-form";
 import { useUpdateProduct } from "@hooks/api/products";
 import { useComboboxData } from "@hooks/use-combobox-data";
-import { fetchQuery, sdk } from "@lib/client";
+import { fetchQuery } from "@lib/client";
 import { CategoryCombobox } from "@pages/products/common/components/category-combobox";
 import {
   PRIMARY_CATEGORY_METADATA_KEY,
@@ -27,7 +27,6 @@ type ProductOrganizationFormProps = {
 
 const ProductOrganizationSchema = zod.object({
   type_id: zod.string().nullable(),
-  collection_id: zod.string().nullable(),
   categories: zod.array(zod.string()).min(1),
   secondary_categories: zod.array(zod.string()).optional(),
   tag_ids: zod.array(zod.string()).nullable(),
@@ -36,16 +35,6 @@ const ProductOrganizationSchema = zod.object({
 export const ProductOrganizationForm = ({ product }: ProductOrganizationFormProps) => {
   const { t } = useTranslation();
   const { handleSuccess } = useRouteModal();
-
-  const collections = useComboboxData({
-    queryKey: ["product_collections"],
-    queryFn: (params) => sdk.vendor.collections.query(params as any),
-    getOptions: (data) =>
-      data.collections.map((collection: any) => ({
-        label: collection.title!,
-        value: collection.id!,
-      })),
-  });
 
   const types = useComboboxData({
     queryKey: ["product_types"],
@@ -87,7 +76,6 @@ export const ProductOrganizationForm = ({ product }: ProductOrganizationFormProp
   const form = useForm({
     defaultValues: {
       type_id: product.type_id ?? "",
-      collection_id: product.collection_id ?? "",
       categories: categorySnapshot.primaryCategoryIds,
       secondary_categories: categorySnapshot.secondaryCategoryIds,
       tag_ids: product.tags?.map((t) => t.id) || [],
@@ -105,7 +93,6 @@ export const ProductOrganizationForm = ({ product }: ProductOrganizationFormProp
 
     const payload: HttpTypes.AdminUpdateProduct = {
       type_id: data.type_id || null,
-      collection_id: data.collection_id || null,
       categories: categoryIds.map((id) => ({ id })),
       tags: data.tag_ids?.map((t) => ({ id: t })) ?? [],
       ...(primaryCategoryId
@@ -198,26 +185,6 @@ export const ProductOrganizationForm = ({ product }: ProductOrganizationFormProp
                   </Form.Label>
                   <Form.Control>
                     <CategoryCombobox {...field} value={field.value || []} />
-                  </Form.Control>
-                  <Form.ErrorMessage />
-                </Form.Item>
-              )}
-            />
-            <Form.Field
-              control={form.control}
-              name="collection_id"
-              render={({ field }) => (
-                <Form.Item>
-                  <Form.Label optional>{t("products.fields.collection.label")}</Form.Label>
-                  <Form.Control>
-                    <Combobox
-                      {...field}
-                      multiple={false}
-                      options={collections.options}
-                      onSearchValueChange={collections.onSearchValueChange}
-                      searchValue={collections.searchValue}
-                      allowClear
-                    />
                   </Form.Control>
                   <Form.ErrorMessage />
                 </Form.Item>
