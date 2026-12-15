@@ -29,6 +29,10 @@ import { ProductCreateDetailsForm } from "../product-create-details-form"
 import { ProductCreateInventoryKitForm } from "../product-create-inventory-kit-form"
 import { ProductCreateOrganizeForm } from "../product-create-organize-form"
 import { ProductCreateVariantsForm } from "../product-create-variants-form"
+import {
+  PRIMARY_CATEGORY_METADATA_KEY,
+  mergeProductCategoryIds,
+} from "@pages/products/common/utils/product-categories"
 
 enum Tab {
   DETAILS = "details",
@@ -52,7 +56,6 @@ type UploadedMedia = HttpTypes.AdminFile & {
 }
 
 const SAVE_DRAFT_BUTTON = "save-draft-button"
-const SEC_CAT_PRODUCT_KEY = "sec_cat_product_key"
 
 const TAB_ORDER: Tab[] = [
   Tab.DETAILS,
@@ -308,11 +311,6 @@ export const ProductCreateForm = ({
 
     const media = values.media || []
     const { secondary_categories, ...rest } = values as any
-    const secCatProductKey =
-      Array.isArray(secondary_categories) &&
-      secondary_categories.length > 0
-        ? `sec-cat-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
-        : undefined
 
     const adminAttributes: Array<{
       attribute_id: string
@@ -733,10 +731,14 @@ export const ProductCreateForm = ({
             ],
       metadata: (() => {
         const existing = (finalPayload as any)?.metadata ?? undefined
-        if (!secCatProductKey) return existing
+        const { primaryCategoryId } = mergeProductCategoryIds(
+          finalPayload.categories,
+          Array.isArray(secondary_categories) ? secondary_categories : [],
+        )
+        if (!primaryCategoryId) return existing
         return {
           ...(existing ?? {}),
-          [SEC_CAT_PRODUCT_KEY]: secCatProductKey,
+          [PRIMARY_CATEGORY_METADATA_KEY]: primaryCategoryId,
         }
       })(),
       additional_data: (() => {
@@ -747,18 +749,6 @@ export const ProductCreateForm = ({
         if (vendorAttributes.length > 0) {
           additionalData.vendor_attributes = vendorAttributes
         }
-        if (
-          Array.isArray(secondary_categories) &&
-          secondary_categories.length > 0 &&
-          secCatProductKey
-        ) {
-          additionalData.secondary_categories = [
-            {
-              sec_cat_product_key: secCatProductKey,
-              category_ids: secondary_categories,
-            },
-          ]
-        }
         if (variantsImages.length > 0) {
           additionalData.variants_images = variantsImages
         }
@@ -766,9 +756,10 @@ export const ProductCreateForm = ({
           ? additionalData
           : undefined
       })(),
-      categories: finalPayload.categories.map((cat: any) => ({
-        id: cat,
-      })),
+      categories: mergeProductCategoryIds(
+        finalPayload.categories,
+        Array.isArray(secondary_categories) ? secondary_categories : [],
+      ).categoryIds.map((id) => ({ id })),
       variants: mappedVariants.map((variant: any) => {
         const {
           media: _m,

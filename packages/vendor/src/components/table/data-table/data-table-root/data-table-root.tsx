@@ -1,3 +1,4 @@
+import { Spinner } from "@medusajs/icons"
 import { CommandBar, Table, clx } from "@medusajs/ui"
 import {
   ColumnDef,
@@ -57,6 +58,10 @@ export interface DataTableRootProps<TData> {
    */
   noHeader?: boolean
   /**
+   * Whether the table is currently refetching filtered/sorted/paginated data
+   */
+  isFetching?: boolean
+  /**
    * The layout of the table
    */
   layout?: "fill" | "fit"
@@ -85,6 +90,7 @@ export const DataTableRoot = <TData,>({
   count = 0,
   noResults = false,
   noHeader = false,
+  isFetching = false,
   layout = "fit",
 }: DataTableRootProps<TData>) => {
   const { t } = useTranslation()
@@ -124,16 +130,34 @@ export const DataTableRoot = <TData,>({
 
   return (
     <div
-      className={clx("flex w-full flex-col overflow-hidden", {
+      className={clx("relative flex w-full flex-col overflow-hidden", {
         "flex flex-1 flex-col": layout === "fill",
       })}
     >
+      {isFetching && (
+        <>
+          <div className="bg-ui-bg-subtle absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden">
+            <div className="bg-ui-fg-interactive h-full w-full animate-pulse" />
+          </div>
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-none absolute inset-x-0 top-14 z-20 flex justify-center"
+          >
+            <div className="bg-ui-bg-base shadow-elevation-flyout border-ui-border-base text-ui-fg-base flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-medium">
+              <Spinner className="text-ui-fg-interactive animate-spin" />
+              <span>{t("general.loading", "Loading...")}</span>
+            </div>
+          </div>
+        </>
+      )}
       <div
         ref={scrollableRef}
         onScroll={handleHorizontalScroll}
-        className={clx("w-full", {
+        className={clx("w-full transition-opacity duration-150", {
           "min-h-0 flex-grow overflow-auto": layout === "fill",
           "overflow-x-auto": layout === "fit",
+          "pointer-events-none opacity-45": isFetching,
         })}
       >
         {!noResults ? (

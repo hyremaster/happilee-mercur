@@ -43,7 +43,7 @@ export const ProductListDataTable = () => {
     pageSize: PAGE_SIZE,
   });
 
-  const { products, count, isLoading, isError, error } = useProducts(
+  const { products, count, isLoading, isFetching, isError, error } = useProducts(
     searchParams,
     {
       placeholderData: keepPreviousData,
@@ -121,6 +121,7 @@ export const ProductListDataTable = () => {
       search
       pagination
       isLoading={isLoading}
+      isFetching={isFetching}
       queryObject={raw}
       navigateTo={(row) => `${row.original.id}`}
       orderBy={[

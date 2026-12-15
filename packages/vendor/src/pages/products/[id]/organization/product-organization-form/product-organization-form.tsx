@@ -12,80 +12,17 @@ import { RouteDrawer, useRouteModal } from "@components/modals";
 import { KeyboundForm } from "@components/utilities/keybound-form";
 import { useUpdateProduct } from "@hooks/api/products";
 import { useComboboxData } from "@hooks/use-combobox-data";
-import { sdk } from "@lib/client";
+import { fetchQuery, sdk } from "@lib/client";
 import { CategoryCombobox } from "@pages/products/common/components/category-combobox";
+import {
+  PRIMARY_CATEGORY_METADATA_KEY,
+  mergeProductCategoryIds,
+  splitProductCategories,
+} from "@pages/products/common/utils/product-categories";
 import { ExtendedAdminProduct } from "@custom-types/products";
 
 type ProductOrganizationFormProps = {
   product: ExtendedAdminProduct;
-};
-
-type ProductWithAdditionalData = ExtendedAdminProduct & {
-  additional_data?: {
-    secondary_categories?: Array<{
-      sec_cat_product_key?: string;
-      category_ids?: string[];
-      secondary_categories_ids?: string[];
-    }>;
-  };
-  secondary_categories?: HttpTypes.AdminProductCategory[];
-};
-
-const uniq = (arr: string[]) => Array.from(new Set(arr.filter(Boolean)));
-const isCategoryId = (id: string) => id.startsWith("pcat_");
-const isSecondaryCategoryRelationId = (id: string) => id.startsWith("sec_cat_");
-
-const getSecondaryCategoriesSnapshot = (product: ProductWithAdditionalData) => {
-  const relationEntries = (product.secondary_categories ?? []) as any[];
-
-  const relationSecCatIds = relationEntries
-    .map((cat: any) => cat?.id)
-    .filter((id: any): id is string => typeof id === "string" && isSecondaryCategoryRelationId(id));
-
-  const relationCategoryIds = relationEntries
-    .map((cat: any) => {
-      const candidates = [
-        cat?.id, cat?.category_id, cat?.product_category_id,
-        cat?.product_category?.id, cat?.category?.id,
-      ].filter(Boolean) as string[];
-      return candidates.find(isCategoryId);
-    })
-    .filter((id): id is string => Boolean(id));
-
-  const entries = product.additional_data?.secondary_categories ?? [];
-  const additionalCategoryIds = entries.flatMap((entry) => (entry as any)?.category_ids ?? []);
-  const additionalIds = entries.flatMap((entry) => (entry as any)?.secondary_categories_ids ?? []);
-  const additionalCategoryIdsFromSecondaryIds = additionalIds.filter(isCategoryId);
-  const additionalSecCatIds = additionalIds.filter(isSecondaryCategoryRelationId);
-
-  const categoryIds = uniq(
-    relationCategoryIds.length
-      ? relationCategoryIds
-      : additionalCategoryIds.length
-        ? additionalCategoryIds
-        : additionalCategoryIdsFromSecondaryIds
-  );
-
-  const secCatIdByCategoryId = new Map<string, string>();
-  relationEntries.forEach((entry: any) => {
-    const secCatId = typeof entry?.id === "string" && isSecondaryCategoryRelationId(entry.id) ? entry.id : undefined;
-    const catIdCandidates = [entry?.category_id, entry?.product_category_id, entry?.product_category?.id, entry?.category?.id].filter(Boolean) as string[];
-    const catId = catIdCandidates.find(isCategoryId);
-    if (secCatId && catId) secCatIdByCategoryId.set(catId, secCatId);
-  });
-
-  if (additionalCategoryIds.length > 0 && additionalSecCatIds.length > 0 && additionalCategoryIds.length === additionalSecCatIds.length) {
-    for (let i = 0; i < additionalCategoryIds.length; i++) {
-      secCatIdByCategoryId.set(additionalCategoryIds[i], additionalSecCatIds[i]);
-    }
-  }
-
-  return { categoryIds, secCatIds: uniq([...relationSecCatIds, ...additionalSecCatIds]), secCatIdByCategoryId };
-};
-
-const diff = (next: string[], prev: string[]) => {
-  const prevSet = new Set(prev);
-  return next.filter((id) => !prevSet.has(id));
 };
 
 const ProductOrganizationSchema = zod.object({
@@ -138,17 +75,21 @@ export const ProductOrganizationForm = ({ product }: ProductOrganizationFormProp
       })),
   });
 
-  const secondarySnapshot = useMemo(
-    () => getSecondaryCategoriesSnapshot(product as ProductWithAdditionalData),
-    [product]
+  const categorySnapshot = useMemo(
+    () =>
+      splitProductCategories(
+        product.categories,
+        product.metadata as Record<string, unknown> | null | undefined,
+      ),
+    [product.categories, product.metadata],
   );
 
   const form = useForm({
     defaultValues: {
       type_id: product.type_id ?? "",
       collection_id: product.collection_id ?? "",
-      categories: product.categories?.map((cat) => cat.id) || [],
-      secondary_categories: secondarySnapshot.categoryIds,
+      categories: categorySnapshot.primaryCategoryIds,
+      secondary_categories: categorySnapshot.secondaryCategoryIds,
       tag_ids: product.tags?.map((t) => t.id) || [],
     },
     resolver: zodResolver(ProductOrganizationSchema),
@@ -157,47 +98,31 @@ export const ProductOrganizationForm = ({ product }: ProductOrganizationFormProp
   const { mutateAsync, isPending } = useUpdateProduct(product.id);
 
   const handleSubmit = form.handleSubmit(async (data) => {
-    const nextCategoryIds = uniq(Array.isArray(data.secondary_categories) ? data.secondary_categories : []);
-    const currentCategoryIds = secondarySnapshot.categoryIds;
-    const addCategoryIds = diff(nextCategoryIds, currentCategoryIds);
-    const removedCategoryIds = diff(currentCategoryIds, nextCategoryIds);
-
-    const existingSecCatIds = secondarySnapshot.secCatIds;
-    const removeSecCatIdsFromMap = removedCategoryIds
-      .map((catId) => secondarySnapshot.secCatIdByCategoryId.get(catId))
-      .filter((id): id is string => Boolean(id));
-    const canMapAllRemovals = removedCategoryIds.length === removeSecCatIdsFromMap.length;
-    const removeSecCatIds = uniq(
-      removedCategoryIds.length === 0 ? [] : canMapAllRemovals ? removeSecCatIdsFromMap : existingSecCatIds
+    const { primaryCategoryId, categoryIds } = mergeProductCategoryIds(
+      data.categories,
+      data.secondary_categories,
     );
 
-    const hasSecondaryCatsChanges = addCategoryIds.length > 0 || removedCategoryIds.length > 0;
-
-    const payload = {
+    const payload: HttpTypes.AdminUpdateProduct = {
       type_id: data.type_id || null,
       collection_id: data.collection_id || null,
-      categories: data.categories?.map((id) => ({ id })) || [],
+      categories: categoryIds.map((id) => ({ id })),
       tags: data.tag_ids?.map((t) => ({ id: t })) ?? [],
-      ...(hasSecondaryCatsChanges && {
-        additional_data: {
-          secondary_categories: [
-            {
-              product_id: product.id,
-              add: canMapAllRemovals ? addCategoryIds : nextCategoryIds,
-              remove: removeSecCatIds,
-              secondary_categories_ids: existingSecCatIds,
+      ...(primaryCategoryId
+        ? {
+            metadata: {
+              [PRIMARY_CATEGORY_METADATA_KEY]: primaryCategoryId,
             },
-          ],
-        },
-      }),
-    } as HttpTypes.AdminUpdateProduct;
+          }
+        : {}),
+    };
 
-    await mutateAsync(payload as any, {
-      onSuccess: ({ product }: any) => {
+    await mutateAsync(payload, {
+      onSuccess: ({ product }) => {
         toast.success(t("products.organization.edit.toasts.success", { title: product?.title }));
         handleSuccess();
       },
-      onError: (error: any) => {
+      onError: (error) => {
         toast.error(error.message);
       },
     });
