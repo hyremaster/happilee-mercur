@@ -24,7 +24,7 @@ export function slugifyCategoryHandle(value: string): string {
 
 /**
  * Strips the seller's deterministic `<prefix>-` from an internal category
- * handle so callers get clean SEO slugs (e.g. `q4f8984e-beauty` -> `beauty`).
+ * handle so callers get clean SEO slugs (e.g. `ab12cd34-beauty` -> `beauty`).
  */
 export function toPublicCategoryHandle(
   sellerId: string,
