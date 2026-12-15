@@ -1,5 +1,6 @@
 export * from "./product-additional-attribute-section"
 export * from "./product-attribute-section"
+export * from "./product-content-sections"
 export * from "./product-general-section"
 export * from "./product-media-section"
 export * from "./product-option-section"

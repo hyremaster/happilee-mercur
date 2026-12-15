@@ -20,6 +20,7 @@ const EditProductSchema = zod.object({
   title: zod.string().min(1),
   handle: zod.string().min(1),
   description: zod.string().optional(),
+  pack_size: zod.string().optional(),
   discountable: zod.boolean(),
 });
 
@@ -27,11 +28,23 @@ export const EditProductForm = ({ product }: EditProductFormProps) => {
   const { t } = useTranslation();
   const { handleSuccess } = useRouteModal();
 
+  const existingMeta = (product.metadata ?? {}) as Record<string, any>;
+  const existingPdp =
+    existingMeta.pdp && typeof existingMeta.pdp === "object"
+      ? (existingMeta.pdp as Record<string, any>)
+      : {};
+
   const form = useForm({
     defaultValues: {
       title: product.title,
       handle: product.handle || "",
       description: product.description || "",
+      pack_size:
+        (typeof existingPdp.pack_size === "string"
+          ? existingPdp.pack_size
+          : typeof existingMeta.pack_size === "string"
+            ? existingMeta.pack_size
+            : "") || "",
       discountable: product.discountable,
     },
     resolver: zodResolver(EditProductSchema),
@@ -40,7 +53,14 @@ export const EditProductForm = ({ product }: EditProductFormProps) => {
   const { mutateAsync, isPending } = useUpdateProduct(product.id);
 
   const handleSubmit = form.handleSubmit(async (data) => {
-    const { description, discountable, handle, title } = data;
+    const { description, discountable, handle, pack_size, title } = data;
+    const cleanPackSize = pack_size?.trim() || "";
+    const nextPdp: Record<string, any> = { ...existingPdp };
+    if (cleanPackSize) {
+      nextPdp.pack_size = cleanPackSize;
+    } else {
+      delete nextPdp.pack_size;
+    }
 
     await mutateAsync(
       {
@@ -48,6 +68,10 @@ export const EditProductForm = ({ product }: EditProductFormProps) => {
         discountable,
         handle,
         title,
+        metadata: {
+          ...existingMeta,
+          pdp: nextPdp,
+        },
       },
       {
         onSuccess: ({ product }) => {
@@ -196,6 +220,24 @@ export const EditProductForm = ({ product }: EditProductFormProps) => {
                       </Form.Label>
                       <Form.Control>
                         <Textarea {...field} />
+                      </Form.Control>
+                      <Form.ErrorMessage />
+                    </Form.Item>
+                  );
+                }}
+              />
+              <Form.Field
+                control={form.control}
+                name="pack_size"
+                render={({ field }) => {
+                  return (
+                    <Form.Item>
+                      <Form.Label optional>Pack size</Form.Label>
+                      <Form.Control>
+                        <Input
+                          {...field}
+                          placeholder="e.g. 15g tube, Strip of 10 tablets, 200ml bottle"
+                        />
                       </Form.Control>
                       <Form.ErrorMessage />
                     </Form.Item>

@@ -23,6 +23,11 @@ export type StorefrontProductDetailRow = {
   value: string
 }
 
+export type StorefrontProductSection = {
+  title: string
+  content: string
+}
+
 export type StorefrontPdpContent = {
   how_to_use: string | null
   safety_info: string | null
@@ -31,6 +36,7 @@ export type StorefrontPdpContent = {
   manufacturer: string | null
   min_shelf_life_months: number | null
   details: StorefrontProductDetailRow[]
+  sections: StorefrontProductSection[]
 }
 
 function asNonEmptyString(value: unknown): string | null {
@@ -59,6 +65,21 @@ function asDetailRows(value: unknown): StorefrontProductDetailRow[] {
     }
   }
   return rows
+}
+
+function asSections(value: unknown): StorefrontProductSection[] {
+  if (!Array.isArray(value)) return []
+  const sections: StorefrontProductSection[] = []
+  for (const entry of value) {
+    if (!entry || typeof entry !== "object") continue
+    const rec = entry as Record<string, unknown>
+    const title = asNonEmptyString(rec.title)
+    const content = asNonEmptyString(rec.content)
+    if (title && content) {
+      sections.push({ title, content })
+    }
+  }
+  return sections
 }
 
 function asPositiveInt(value: unknown): number | null {
@@ -176,6 +197,11 @@ export function resolvePdpContent(
       ? asDetailRows(nested.details)
       : asDetailRows(meta.details)
 
+  const sections =
+    asSections(nested.sections).length > 0
+      ? asSections(nested.sections)
+      : asSections(meta.sections)
+
   return {
     how_to_use,
     safety_info,
@@ -184,5 +210,6 @@ export function resolvePdpContent(
     manufacturer,
     min_shelf_life_months,
     details,
+    sections,
   }
 }
