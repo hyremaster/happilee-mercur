@@ -2,7 +2,6 @@ import {
   Buildings,
   CogSixTooth,
   CurrencyDollar,
-  CreditCardRefresh,
   EllipsisHorizontal,
   MagnifyingGlass,
   Plus,
@@ -355,11 +354,6 @@ export const useCoreRoutes = (): Omit<INavItem, "pathname">[] => {
       icon: <CurrencyDollar />,
       label: t("priceLists.domain"),
       to: "/price-lists",
-    },
-    {
-      icon: <CreditCardRefresh />,
-      label: t("payouts.domain"),
-      to: "/payouts",
     },
   ];
 };
