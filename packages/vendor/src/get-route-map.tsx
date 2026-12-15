@@ -173,6 +173,11 @@ export function getRouteMap({
                               import("./pages/products/[id]/sale-rules"),
                           },
                           {
+                            path: "sections",
+                            lazy: () =>
+                              import("./pages/products/[id]/sections"),
+                          },
+                          {
                             path: "prices",
                             lazy: () => import("./pages/products/[id]/prices"),
                           },
