@@ -9,6 +9,7 @@ interface DataTableProps<TData>
   extends Omit<DataTableRootProps<TData>, "noResults">,
     DataTableQueryProps<TData> {
   isLoading?: boolean
+  isFetching?: boolean
   pageSize: number
   queryObject?: Record<string, any>
   noRecords?: Pick<NoResultsProps, "title" | "message">
@@ -35,6 +36,7 @@ export const _DataTable = <TData,>({
   queryObject = {},
   pageSize,
   isLoading = false,
+  isFetching = false,
   noHeader = false,
   layout = "fit",
   noRecords: noRecordsProps = {},
@@ -54,8 +56,8 @@ export const _DataTable = <TData,>({
 
   const noQuery =
     Object.values(queryObject).filter((v) => Boolean(v)).length === 0
-  const noResults = !isLoading && count === 0 && !noQuery
-  const noRecords = !isLoading && count === 0 && noQuery
+  const noResults = !isLoading && !isFetching && count === 0 && !noQuery
+  const noRecords = !isLoading && !isFetching && count === 0 && noQuery
 
   if (noRecords) {
     return (
@@ -89,6 +91,7 @@ export const _DataTable = <TData,>({
         commands={commands}
         noResults={noResults}
         noHeader={noHeader}
+        isFetching={isFetching}
         layout={layout}
       />
     </div>

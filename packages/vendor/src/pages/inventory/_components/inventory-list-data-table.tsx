@@ -29,6 +29,7 @@ export const InventoryListDataTable = () => {
     inventory_items,
     count,
     isPending: isLoading,
+    isFetching,
     isError,
     error,
   } = useInventoryItems(
@@ -68,6 +69,7 @@ export const InventoryListDataTable = () => {
       pageSize={PAGE_SIZE}
       count={count}
       isLoading={isLoading}
+      isFetching={isFetching}
       pagination
       search
       filters={filters}
