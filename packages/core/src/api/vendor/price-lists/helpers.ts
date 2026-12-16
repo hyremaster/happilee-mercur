@@ -6,6 +6,8 @@ import {
   MedusaError,
 } from "@medusajs/framework/utils"
 
+import { assertNotSystemManaged } from "../../../workflows/store-pricing"
+
 export const validateSellerPriceList = async (
   scope: MedusaContainer,
   sellerId: string,
@@ -30,6 +32,20 @@ export const validateSellerPriceList = async (
       `Price list with id: ${priceListId} was not found`
     )
   }
+}
+
+/**
+ * A price list of this store that its owner may change. Price lists the
+ * store's pricing manages by itself (POS sync, product selling prices) are
+ * refused.
+ */
+export const validateEditablePriceList = async (
+  scope: MedusaContainer,
+  sellerId: string,
+  priceListId: string
+) => {
+  await validateSellerPriceList(scope, sellerId, priceListId)
+  await assertNotSystemManaged(scope, sellerId, priceListId)
 }
 
 export const fetchPriceList = async (

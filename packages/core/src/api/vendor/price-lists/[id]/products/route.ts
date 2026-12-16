@@ -10,8 +10,9 @@ import { HttpTypes as VendorHttpTypes } from "@mercurjs/types"
 import {
   fetchPriceList,
   fetchPriceListPriceIdsForProduct,
-  validateSellerPriceList,
+  validateEditablePriceList,
 } from "../../helpers"
+import { emitProductsChanged } from "../../../../../workflows/store-pricing"
 
 export const POST = async (
   req: AuthenticatedMedusaRequest<HttpTypes.AdminLinkPriceListProducts>,
@@ -21,7 +22,7 @@ export const POST = async (
   const sellerId = req.seller_context!.seller_id
   const { remove = [] } = req.validatedBody
 
-  await validateSellerPriceList(req.scope, sellerId, id)
+  await validateEditablePriceList(req.scope, sellerId, id)
 
   if (!remove.length) {
     throw new MedusaError(
@@ -47,6 +48,8 @@ export const POST = async (
       },
     },
   })
+
+  await emitProductsChanged(req.scope, remove)
 
   const priceList = await fetchPriceList(id, req.scope, req.queryConfig.fields)
 
