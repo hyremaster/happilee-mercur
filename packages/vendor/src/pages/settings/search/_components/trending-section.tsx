@@ -44,7 +44,8 @@ const EXCLUSION_COLOR: Record<StateKey, "green" | "grey" | "orange" | "red"> = {
 
 const testKey = (key: string) => key.replace(/[^a-z0-9]+/g, "-")
 
-export const TrendingSection = () => {
+/** `suggestions`: top searches the vendor can pin in one click. */
+export const TrendingSection = ({ suggestions = [] }: { suggestions?: string[] }) => {
   const { t } = useTranslation()
   const prompt = usePrompt()
   const { data, isPending, isError, refetch } = useVendorSearchTrending()
@@ -114,6 +115,10 @@ export const TrendingSection = () => {
   const hidden = data?.hidden ?? []
   const candidates = data?.candidates ?? []
   const pinnedKeys = new Set(pinned.map((p) => p.term_key))
+  const taken = new Set([...pinned, ...hidden].map((p) => p.label.trim().toLowerCase()))
+  const suggestionChips = suggestions
+    .filter((label) => label.length >= 2 && label.length <= 40 && !taken.has(label.toLowerCase()))
+    .slice(0, 5)
 
   const stateOf = (c: VendorTrendingCandidate): StateKey =>
     pinnedKeys.has(c.term_key) ? "none" : (c.excluded ?? "none")
@@ -224,6 +229,19 @@ export const TrendingSection = () => {
               </Button>
             </form>
           </Form>
+
+          {suggestionChips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 px-6 py-3" data-testid="search-trending-suggestions">
+              <Text size="xsmall" className="text-ui-fg-subtle">
+                {t("searchSettings.trending.suggest")}
+              </Text>
+              {suggestionChips.map((label) => (
+                <Button key={label} size="small" variant="secondary" disabled={upsert.isPending} onClick={() => void save(label, "pinned")}>
+                  + {label}
+                </Button>
+              ))}
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-6 px-6 py-4 md:grid-cols-2">
             <div className="flex flex-col gap-2" data-testid="search-trending-pinned">

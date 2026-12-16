@@ -244,6 +244,20 @@ export interface SearchOverrideDTO {
 export interface SearchAnalyticsEntry {
   query: string
   count: number
+  /** The same count over the period just before, for popular searches. */
+  previous_count?: number
+}
+
+/** Totals for one period. */
+export interface SearchAnalyticsTotals {
+  searches: number
+  /** Searches that found nothing. */
+  nohits: number
+  /**
+   * Different shoppers who picked a product from search. Null when the period
+   * reaches past the days picks are kept for.
+   */
+  pickers: number | null
 }
 
 export interface SearchAnalyticsResult {
@@ -251,6 +265,8 @@ export interface SearchAnalyticsResult {
   nohits_queries: SearchAnalyticsEntry[]
   /** Days of history the lists cover. */
   window_days: number
+  /** This period, and the period of the same length just before it. */
+  summary: { current: SearchAnalyticsTotals; previous: SearchAnalyticsTotals }
 }
 
 /** What the shopper did with a product found by search. */
