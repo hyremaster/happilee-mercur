@@ -3,11 +3,12 @@ import {
   CategoryMerchandisingDTO,
   StoreNavigationResponse,
 } from "@mercurjs/types";
-import { Button, Container, Heading, Prompt, Text, toast, usePrompt } from "@medusajs/ui";
+import { Button, Container, Heading, Prompt, Select, Text, toast, usePrompt } from "@medusajs/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { FullPreview, PreviewActions, PreviewPanel, usePreviewPanel } from "@components/storefront-preview";
 import { fetchQuery } from "@lib/client";
 
 import { CategoryEditor } from "./category-editor";
@@ -20,7 +21,8 @@ import {
   type AttributeRef,
   type CategoryDraft,
 } from "./nav-draft";
-import { NavPreview } from "./nav-preview";
+import { NavFullPreview } from "./nav-full-preview";
+import { NavPreview, type PreviewColumn } from "./nav-preview";
 
 type VendorNavigationResponse = {
   configs: CategoryMerchandisingDTO[];
@@ -71,6 +73,9 @@ export const NavigationSection = () => {
   }, [categories]);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [panelOpen, setPanelOpen] = usePreviewPanel("navigation");
+  const [fullOpen, setFullOpen] = useState(false);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<CategoryDraft | null>(null);
   const [baseline, setBaseline] = useState<CategoryDraft | null>(null);
@@ -226,15 +231,38 @@ export const NavigationSection = () => {
     ? t("storefrontNav.topBar.positionValue", { index: navOrder.findIndex((r) => r.id === selectedId) + 1, total: navOrder.length })
     : t("storefrontNav.topBar.positionHidden");
 
-  const refs = { subcategories: selected?.subcategories ?? [], brands, attributes };
-  const previewColumns = (draft?.sections ?? [])
-    .filter((s) => s.is_active)
-    .map((s) => ({ key: s.key, title: s.title || t("storefrontNav.columns.untitled"), items: previewItems(s, refs), viewAll: s.show_view_all }))
-    .filter((c) => c.items.length > 0);
-  const fallbackColumns =
-    draft && draft.sections.length === 0 && selected && selected.subcategories.length > 0
-      ? [{ key: "fallback", title: "Shop by type", items: selected.subcategories.map((s) => s.name), viewAll: true }]
-      : [];
+  // A category's menu columns: the open draft for the chosen category, the
+  // saved settings for the others. With no columns the storefront lists the
+  // sub-categories under "Shop by type".
+  const columnsFor = (id: string): PreviewColumn[] => {
+    const cat = categories.find((c) => c.id === id);
+    if (!cat) return [];
+    const d = id === selectedId && draft ? draft : toDraft(configById.get(id), cat);
+    const refs = { subcategories: cat.subcategories, brands, attributes };
+    if (d.sections.length === 0) {
+      return cat.subcategories.length > 0 ? [{ key: "fallback", title: "Shop by type", items: cat.subcategories.map((sc) => sc.name), viewAll: true }] : [];
+    }
+    return d.sections
+      .filter((sec) => sec.is_active)
+      .map((sec) => ({ key: sec.key, title: sec.title || t("storefrontNav.columns.untitled"), items: previewItems(sec, refs), viewAll: sec.show_view_all }))
+      .filter((c) => c.items.length > 0);
+  };
+  const promoFor = (id: string) => (id === selectedId && draft ? draft.mega_image_url : categories.find((c) => c.id === id)?.mega_image_url ?? "");
+  const tiles = rows
+    .filter((r) => r.inTiles)
+    .map((r) => {
+      const c = categories.find((x) => x.id === r.id);
+      const isSel = r.id === selectedId;
+      return {
+        id: r.id,
+        label: r.label,
+        accent: (isSel ? draft?.accent_tint : c?.accent_tint) || "",
+        imageUrl: (isSel ? draft?.tile_image_url : c?.tile_image_url) || "",
+        selected: isSel,
+      };
+    });
+  const fullMenuFor = menuFor ?? selectedId ?? "";
+  const fullRow = rows.find((r) => r.id === fullMenuFor);
 
   return (
     <div className="flex flex-col gap-y-4 pb-24">
@@ -245,6 +273,15 @@ export const NavigationSection = () => {
             {t("storefrontNav.subtitle")}
           </Text>
         </div>
+        <PreviewActions
+          panelOpen={panelOpen}
+          onTogglePanel={() => setPanelOpen(!panelOpen)}
+          onOpenFull={() => {
+            setMenuFor(selectedId);
+            setFullOpen(true);
+          }}
+          disabled={!selected}
+        />
       </Container>
 
       {isPending ? (
@@ -267,7 +304,7 @@ export const NavigationSection = () => {
             />
           </div>
 
-          <div className="min-w-0 flex-[3_1_400px]">
+          <div className="min-w-0 flex-[3_1_320px]">
             {selected && draft && selectedRow ? (
               <CategoryEditor
                 category={selected}
@@ -293,32 +330,70 @@ export const NavigationSection = () => {
             )}
           </div>
 
-          {selected && draft && selectedRow && (
-            <div className="min-w-0 flex-[2_1_300px] lg:sticky lg:top-4 lg:max-w-[440px]">
-              <NavPreview
-                label={labelOf(selected.id)}
-                inNav={selectedRow.inNav}
-                navItems={navOrder.map((r) => ({ id: r.id, label: r.label, selected: r.id === selectedId }))}
-                columns={previewColumns.length > 0 ? previewColumns : fallbackColumns}
-                promoImageUrl={draft.mega_image_url}
-                tiles={rows
-                  .filter((r) => r.inTiles)
-                  .map((r) => {
-                    const c = categories.find((x) => x.id === r.id);
-                    const isSel = r.id === selectedId;
-                    return {
-                      id: r.id,
-                      label: r.label,
-                      accent: (isSel ? draft.accent_tint : c?.accent_tint) || "",
-                      imageUrl: (isSel ? draft.tile_image_url : c?.tile_image_url) || "",
-                      selected: isSel,
-                    };
-                  })}
-              />
+          {panelOpen && selected && draft && selectedRow && (
+            <div className="min-w-0 flex-[0_1_360px] lg:sticky lg:top-4">
+              <PreviewPanel
+                onExpand={() => {
+                  setMenuFor(selectedId);
+                  setFullOpen(true);
+                }}
+                onClose={() => setPanelOpen(false)}
+                note={t("storefrontNav.preview.note")}
+              >
+                <NavPreview
+                  label={labelOf(selected.id)}
+                  inNav={selectedRow.inNav}
+                  navItems={navOrder.map((r) => ({ id: r.id, label: r.label, selected: r.id === selectedId }))}
+                  columns={columnsFor(selected.id)}
+                  promoImageUrl={draft.mega_image_url}
+                  tiles={tiles}
+                />
+              </PreviewPanel>
             </div>
           )}
         </div>
       )}
+
+      <FullPreview
+        open={fullOpen}
+        onOpenChange={setFullOpen}
+        title={t("storefrontPreview.navTitle")}
+        unsaved={dirty}
+        controls={
+          <div className="flex items-center gap-2">
+            <Text size="small" className="text-ui-fg-subtle" id="nav-full-menu-for">
+              {t("storefrontPreview.menuFor")}
+            </Text>
+            <div className="w-44">
+              <Select value={fullMenuFor} onValueChange={setMenuFor}>
+                <Select.Trigger aria-labelledby="nav-full-menu-for" data-testid="nav-full-menu-for">
+                  <Select.Value />
+                </Select.Trigger>
+                <Select.Content>
+                  {navOrder.map((r) => (
+                    <Select.Item key={r.id} value={r.id}>
+                      {r.label}
+                    </Select.Item>
+                  ))}
+                </Select.Content>
+              </Select>
+            </div>
+          </div>
+        }
+      >
+        {(device) => (
+          <NavFullPreview
+            device={device}
+            navItems={navOrder.map((r) => ({ id: r.id, label: r.label }))}
+            menuFor={fullMenuFor}
+            label={labelOf(fullMenuFor)}
+            inNav={Boolean(fullRow?.inNav)}
+            columns={columnsFor(fullMenuFor)}
+            promoImageUrl={promoFor(fullMenuFor)}
+            tiles={tiles}
+          />
+        )}
+      </FullPreview>
 
       {dirty && (
         <section
