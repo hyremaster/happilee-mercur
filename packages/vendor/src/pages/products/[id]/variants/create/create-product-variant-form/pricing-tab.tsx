@@ -84,13 +84,20 @@ const useVariantPriceGridColumns = ({
       >({
         currencies: currencies.map((c) => c.currency_code),
         pricePreferences,
-        getFieldName: (context, value) => {
-          if (context.column.id?.startsWith("currency_prices")) {
-            return `prices.${value}`
-          }
-          return `prices.${value}`
-        },
+        getFieldName: (_context, value) => `prices.${value}`,
         t,
+        nameTemplateKey: "storePricing.create.mrpTemplate",
+      }),
+      ...createDataGridPriceColumns<
+        HttpTypes.AdminProductVariant,
+        z.infer<typeof CreateProductVariantSchema>
+      >({
+        currencies: currencies.map((c) => c.currency_code),
+        pricePreferences,
+        getFieldName: (_context, value) => `offer_prices.${value}`,
+        t,
+        nameTemplateKey: "storePricing.create.sellingTemplate",
+        idPrefix: "offer_prices",
       }),
     ]
   }, [t, currencies, pricePreferences])

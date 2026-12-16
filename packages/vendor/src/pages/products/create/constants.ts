@@ -32,6 +32,8 @@ const ProductCreateVariantSchema = z.object({
   options: z.record(z.string(), z.string()),
   variant_rank: z.number(),
   prices: z.record(z.string(), optionalFloat).optional(),
+  /** Optional selling price per currency; saved after the product is created. */
+  offer_prices: z.record(z.string(), optionalFloat).optional(),
   inventory: z
     .array(
       z.object({
