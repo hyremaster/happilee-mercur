@@ -4895,5 +4895,23 @@
         "label": "Enter 2 to 40 characters."
       }
     }
+  },
+  "storefrontPreview": {
+    "show": "Preview",
+    "hide": "Hide preview",
+    "full": "Full preview",
+    "expand": "Expand",
+    "panelTitle": "Preview",
+    "close": "Close preview",
+    "computer": "Computer",
+    "phone": "Phone",
+    "device": "Device",
+    "unsaved": "Showing unsaved changes",
+    "storeName": "Your store",
+    "search": "Search products",
+    "cart": "Cart",
+    "menuFor": "Menu open for",
+    "navTitle": "Top bar, menus and home tiles",
+    "seeAll": "See all"
   }
 }

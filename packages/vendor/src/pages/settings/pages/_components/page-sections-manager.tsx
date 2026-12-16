@@ -4,9 +4,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { FullPreview, PreviewActions, PreviewPanel, StorefrontFrame, usePreviewPanel } from "@components/storefront-preview";
 import { fetchQuery } from "@lib/client";
 
-import { PagePreview, type HomeTile } from "./page-preview";
+import { PagePreview, PageSectionsView, type HomeTile } from "./page-preview";
 import { usePickedProducts } from "./product-picker";
 import {
   isBlocking,
@@ -102,6 +103,11 @@ export const PageSectionsManager = () => {
     [navData]
   );
 
+  const topBar = useMemo(
+    () => (navData?.navigation?.categories ?? []).filter((c) => c.show_in_nav).map((c) => ({ id: c.id, label: c.nav_label || c.name, selected: false })),
+    [navData]
+  );
+
   const sections = useMemo(() => data?.sections ?? [], [data?.sections]);
   const byId = useMemo(() => new Map(sections.map((s) => [s.id, s])), [sections]);
 
@@ -118,6 +124,9 @@ export const PageSectionsManager = () => {
   const [baseline, setBaseline] = useState<SectionDraft | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = usePreviewPanel("pages");
+  const [fullOpen, setFullOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   const dirty = Boolean(draft && (draft.id === null || (baseline && !sameDraft(draft, baseline))));
   const now = new Date();
@@ -356,11 +365,14 @@ export const PageSectionsManager = () => {
   return (
     <div className="flex flex-col gap-y-4 pb-24">
       <Container className="flex flex-col gap-3 px-6 pb-0 pt-4">
-        <div>
-          <Heading level="h1">{t("storefrontPages.domain")}</Heading>
-          <Text size="small" className="text-ui-fg-subtle">
-            {t("storefrontPages.subtitle")}
-          </Text>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <Heading level="h1">{t("storefrontPages.domain")}</Heading>
+            <Text size="small" className="text-ui-fg-subtle">
+              {t("storefrontPages.subtitle")}
+            </Text>
+          </div>
+          <PreviewActions panelOpen={panelOpen} onTogglePanel={() => setPanelOpen(!panelOpen)} onOpenFull={() => setFullOpen(true)} disabled={isPending} />
         </div>
         <Tabs value={page} onValueChange={(slug) => request({ kind: "page", slug })}>
           <Tabs.List aria-label={t("storefrontPages.pages.label")} className="flex-wrap pb-3">
@@ -394,7 +406,7 @@ export const PageSectionsManager = () => {
             />
           </div>
 
-          <div className="min-w-0 flex-[3_1_400px]">
+          <div className="min-w-0 flex-[3_1_320px]">
             {draft ? (
               <SectionEditor
                 key={draft.key}
@@ -417,18 +429,51 @@ export const PageSectionsManager = () => {
             )}
           </div>
 
-          <div className="min-w-0 flex-[2_1_300px] lg:sticky lg:top-4 lg:max-w-[400px]">
-            <PagePreview
-              pageLabel={pageLabel}
-              entries={rowDrafts.map((d) => ({ draft: d, status: statusOf(d) }))}
-              selectedKey={selectedKey}
-              refs={refs}
-              homeTiles={homeTiles}
-              products={products}
-            />
-          </div>
+          {panelOpen && (
+            <div className="min-w-0 flex-[0_1_360px] lg:sticky lg:top-4">
+              <PreviewPanel onExpand={() => setFullOpen(true)} onClose={() => setPanelOpen(false)} note={t("storefrontPages.preview.hint")}>
+                <PagePreview
+                  entries={rowDrafts.map((d) => ({ draft: d, status: statusOf(d) }))}
+                  selectedKey={selectedKey}
+                  refs={refs}
+                  homeTiles={homeTiles}
+                  products={products}
+                  showAll={showAll}
+                  onToggleAll={() => setShowAll((v) => !v)}
+                />
+              </PreviewPanel>
+            </div>
+          )}
         </div>
       )}
+
+      <FullPreview
+        open={fullOpen}
+        onOpenChange={setFullOpen}
+        title={t("storefrontPages.preview.title", { page: pageLabel })}
+        unsaved={dirty}
+        controls={
+          <Button size="small" variant="secondary" aria-pressed={showAll} onClick={() => setShowAll((v) => !v)} data-testid="page-full-show-all">
+            {showAll ? t("storefrontPages.preview.onlyLive") : t("storefrontPages.preview.includeAll")}
+          </Button>
+        }
+      >
+        {(device) => (
+          <StorefrontFrame device={device} navItems={topBar}>
+            <div className={device === "phone" ? "p-4" : "p-6"}>
+              <PageSectionsView
+                entries={rowDrafts.map((d) => ({ draft: d, status: statusOf(d) }))}
+                selectedKey={selectedKey}
+                refs={refs}
+                homeTiles={homeTiles}
+                products={products}
+                showAll={showAll}
+                size={device}
+              />
+            </div>
+          </StorefrontFrame>
+        )}
+      </FullPreview>
 
       <SectionGallery open={galleryOpen} onOpenChange={setGalleryOpen} pageLabel={pageLabel} onPick={add} />
 

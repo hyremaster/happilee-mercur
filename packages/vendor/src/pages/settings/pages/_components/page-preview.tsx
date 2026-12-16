@@ -1,6 +1,6 @@
 import { ProductRailSource, StorefrontSectionType } from "@mercurjs/types";
-import { Button, Container, Heading, Text, clx } from "@medusajs/ui";
-import { useState } from "react";
+import { Button, Text, clx } from "@medusajs/ui";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ProductRef } from "./product-picker";
@@ -12,85 +12,114 @@ export type HomeTile = { id: string; label: string; imageUrl: string; accent: st
 
 export type PreviewEntry = { draft: SectionDraft; status: RowStatus };
 
-type PagePreviewProps = {
-  pageLabel: string;
+/** compact: the side panel; computer and phone: the full preview at real size. */
+export type ViewSize = "compact" | "computer" | "phone";
+
+type ViewProps = {
   entries: PreviewEntry[];
   selectedKey: string | null;
   refs: PickerRefs;
   homeTiles: HomeTile[];
   products: Map<string, ProductRef>;
+  showAll: boolean;
+  size: ViewSize;
 };
 
 const live = (s: RowStatus) => s.kind === "live" || s.kind === "new";
 
-/** The page as shoppers see it now, drawn from the drafts so it follows unsaved edits. */
-export const PagePreview = ({ pageLabel, entries, selectedKey, refs, homeTiles, products }: PagePreviewProps) => {
+const SIZES = {
+  compact: { gap: "gap-3", title: "text-[11px] leading-4", hero: "min-h-[96px]", promo: "min-h-[40px]", bannerPad: "p-2.5", bannerText: "text-[10px]", tileCols: "grid-cols-3", tileGap: "gap-1", tileText: "text-[9px] leading-3", tileRadius: "rounded-md", card: "w-16 p-1", cardImg: "h-10", cardText: "text-[9px] leading-3", pill: "px-2 text-[10px] leading-5", maxCards: 6, brand: "h-10 w-16 text-[9px]" },
+  computer: { gap: "gap-8", title: "text-lg font-semibold", hero: "min-h-[280px]", promo: "min-h-[88px]", bannerPad: "p-6", bannerText: "text-sm", tileCols: "grid-cols-6", tileGap: "gap-3", tileText: "text-sm", tileRadius: "rounded-xl", card: "w-44 p-2.5", cardImg: "aspect-square", cardText: "text-sm", pill: "px-4 py-1.5 text-sm", maxCards: 6, brand: "h-16 w-32 text-sm" },
+  phone: { gap: "gap-6", title: "text-base font-semibold", hero: "min-h-[180px]", promo: "min-h-[64px]", bannerPad: "p-4", bannerText: "text-xs", tileCols: "grid-cols-3", tileGap: "gap-2", tileText: "text-xs", tileRadius: "rounded-lg", card: "w-32 p-2", cardImg: "aspect-square", cardText: "text-xs", pill: "px-3 py-1 text-xs", maxCards: 6, brand: "h-12 w-24 text-xs" },
+} as const;
+
+/**
+ * The page's sections as shoppers see them, drawn from the drafts so they
+ * follow unsaved edits. At full size the selected section scrolls into view.
+ */
+export const PageSectionsView = ({ entries, selectedKey, refs, homeTiles, products, showAll, size }: ViewProps) => {
   const { t } = useTranslation();
   const statusText = useStatusText();
-  const [showAll, setShowAll] = useState(false);
+  const selectedRef = useRef<HTMLDivElement>(null);
+  const sz = SIZES[size];
   const shown = entries.filter((e) => showAll || live(e.status));
 
-  return (
-    <div className="flex flex-col gap-2">
-      <Container className="overflow-hidden p-0" data-testid="page-preview">
-        <div className="border-ui-border-base flex items-center justify-between gap-2 border-b px-3 py-2">
-          <Heading level="h3">{t("storefrontPages.preview.title", { page: pageLabel })}</Heading>
-          <Button size="small" variant="secondary" aria-pressed={showAll} onClick={() => setShowAll((v) => !v)}>
-            {showAll ? t("storefrontPages.preview.onlyLive") : t("storefrontPages.preview.includeAll")}
-          </Button>
-        </div>
-        <div className="bg-ui-bg-subtle p-3">
-          <div className="border-ui-border-base bg-ui-bg-base mx-auto flex max-w-[340px] flex-col gap-3 rounded-2xl border p-2.5">
-            <div className="h-5 rounded-md bg-[#7F1D1D]" />
-            {shown.length === 0 && (
-              <Text size="xsmall" className="text-ui-fg-subtle py-2">
-                {t("storefrontPages.preview.empty")}
-              </Text>
-            )}
-            {shown.map(({ draft, status }) => (
-              <div
-                key={draft.key}
-                className={clx("rounded-md", draft.key === selectedKey && "outline outline-2 outline-offset-2 outline-[var(--fg-interactive)]", !live(status) && "opacity-50")}
-              >
-                {!live(status) && <div className="text-ui-fg-subtle mb-0.5 text-[10px] leading-3">{statusText(status)}</div>}
-                {!isBanner(draft.type) && draft.title.trim() && (
-                  <div className="mb-1 flex items-baseline justify-between gap-2">
-                    <span className="truncate text-[11px] font-semibold leading-4">{draft.title}</span>
-                    {draft.see_all && <span className="text-ui-fg-interactive shrink-0 text-[10px]">›</span>}
-                  </div>
-                )}
-                <SectionBody draft={draft} refs={refs} homeTiles={homeTiles} products={products} />
-              </div>
-            ))}
-          </div>
-        </div>
-      </Container>
-      <Text size="xsmall" className="text-ui-fg-subtle px-1">
-        {t("storefrontPages.preview.hint")}
+  useEffect(() => {
+    if (size !== "compact") selectedRef.current?.scrollIntoView({ block: "center" });
+  }, [size]);
+
+  if (shown.length === 0) {
+    return (
+      <Text size="small" className="text-ui-fg-subtle py-2">
+        {t("storefrontPages.preview.empty")}
       </Text>
+    );
+  }
+
+  return (
+    <div className={clx("flex flex-col", sz.gap)}>
+      {shown.map(({ draft, status }) => {
+        const selected = draft.key === selectedKey;
+        return (
+          <div
+            key={draft.key}
+            ref={selected ? selectedRef : undefined}
+            className={clx("rounded-md", selected && "outline outline-2 outline-offset-4 outline-[var(--fg-interactive)]", !live(status) && "opacity-50")}
+          >
+            {!live(status) && <div className="text-ui-fg-subtle mb-1 text-[10px] leading-3">{statusText(status)}</div>}
+            {!isBanner(draft.type) && draft.title.trim() && (
+              <div className="mb-2 flex items-baseline justify-between gap-2">
+                <span className={clx("truncate font-semibold", sz.title)}>{draft.title}</span>
+                {draft.see_all && <span className={clx("text-ui-fg-interactive shrink-0", size === "compact" ? "text-[10px]" : "text-sm")}>{t("storefrontPreview.seeAll")}</span>}
+              </div>
+            )}
+            <SectionBody draft={draft} refs={refs} homeTiles={homeTiles} products={products} size={size} />
+          </div>
+        );
+      })}
     </div>
   );
 };
 
-const SectionBody = ({ draft, refs, homeTiles, products }: { draft: SectionDraft; refs: PickerRefs; homeTiles: HomeTile[]; products: Map<string, ProductRef> }) => {
+type PagePreviewProps = Omit<ViewProps, "size"> & { onToggleAll: () => void };
+
+/** The compact preview for the side panel: a phone-sized page with a hidden & scheduled toggle. */
+export const PagePreview = ({ onToggleAll, ...props }: PagePreviewProps) => {
   const { t } = useTranslation();
+  return (
+    <div className="bg-ui-bg-subtle flex flex-col gap-2 p-3" data-testid="page-preview">
+      <Button size="small" variant="secondary" className="self-end" aria-pressed={props.showAll} onClick={onToggleAll}>
+        {props.showAll ? t("storefrontPages.preview.onlyLive") : t("storefrontPages.preview.includeAll")}
+      </Button>
+      <div className="border-ui-border-base bg-ui-bg-base mx-auto flex w-full max-w-[340px] flex-col gap-3 rounded-2xl border p-2.5">
+        <div className="h-5 rounded-md bg-[#7F1D1D]" />
+        <PageSectionsView {...props} size="compact" />
+      </div>
+    </div>
+  );
+};
+
+const SectionBody = ({ draft, refs, homeTiles, products, size }: { draft: SectionDraft; refs: PickerRefs; homeTiles: HomeTile[]; products: Map<string, ProductRef>; size: ViewSize }) => {
+  const { t } = useTranslation();
+  const sz = SIZES[size];
   const limit = draft.limit;
 
   if (isBanner(draft.type)) {
     const hero = draft.type === StorefrontSectionType.HERO_BANNER;
+    const image = size === "phone" && draft.mobile_image_url ? draft.mobile_image_url : draft.image_url;
     return (
       <div
-        className={clx("relative flex flex-col justify-end gap-1 overflow-hidden rounded-lg p-2.5", hero ? "min-h-[96px]" : "min-h-[40px]")}
+        className={clx("relative flex flex-col justify-end gap-1.5 overflow-hidden rounded-lg", hero ? sz.hero : sz.promo, sz.bannerPad)}
         style={{ background: draft.accent_tint || "var(--bg-component)" }}
       >
-        {draft.image_url ? (
-          <img src={draft.image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        {image ? (
+          <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" />
         ) : (
-          <span className="text-ui-fg-muted text-[10px]">{t("storefrontPages.preview.noImage")}</span>
+          <span className={clx("text-ui-fg-muted", sz.bannerText)}>{t("storefrontPages.preview.noImage")}</span>
         )}
-        {draft.badge_text && <span className="relative w-fit rounded bg-white/90 px-1.5 text-[10px] font-medium">{draft.badge_text}</span>}
+        {draft.badge_text && <span className={clx("relative w-fit rounded bg-white/90 px-1.5 font-medium", sz.bannerText)}>{draft.badge_text}</span>}
         {draft.cta_label && draft.link.type !== "none" && (
-          <span className="relative w-fit rounded-full bg-black px-2 py-0.5 text-[10px] font-medium text-white">{draft.cta_label}</span>
+          <span className={clx("relative w-fit rounded-full bg-black px-3 py-0.5 font-medium text-white", sz.bannerText)}>{draft.cta_label}</span>
         )}
       </div>
     );
@@ -106,11 +135,11 @@ const SectionBody = ({ draft, refs, homeTiles, products }: { draft: SectionDraft
           })
         : homeTiles.filter((h) => draft.tiles_mode === "all" || h.inTiles);
     return (
-      <div className="grid grid-cols-3 gap-1">
+      <div className={clx("grid", sz.tileCols, sz.tileGap)}>
         {tiles.slice(0, limit).map((tile) => (
-          <div key={tile.id} className="flex aspect-square flex-col items-center justify-end overflow-hidden rounded-md p-1" style={{ background: tile.accent || "var(--bg-component)" }}>
+          <div key={tile.id} className={clx("flex aspect-square flex-col items-center justify-end overflow-hidden p-1", sz.tileRadius)} style={{ background: tile.accent || "var(--bg-component)" }}>
             {tile.imageUrl && <img src={tile.imageUrl} alt="" className="mb-0.5 h-3/5 w-full object-contain" />}
-            <span className="w-full truncate text-center text-[9px] leading-3">{tile.label}</span>
+            <span className={clx("w-full truncate text-center font-medium", sz.tileText)}>{tile.label}</span>
           </div>
         ))}
       </div>
@@ -121,9 +150,9 @@ const SectionBody = ({ draft, refs, homeTiles, products }: { draft: SectionDraft
     const values = [...(refs.attributes.find((a) => a.handle === draft.attribute_handle)?.possible_values ?? [])].sort((a, b) => a.rank - b.rank);
     const picked = draft.values_mode === "pick" ? draft.possible_value_ids.flatMap((id) => values.filter((v) => v.id === id)) : values;
     return (
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-1.5">
         {picked.slice(0, limit).map((v) => (
-          <span key={v.id} className="border-ui-border-base rounded-full border px-2 text-[10px] leading-5">
+          <span key={v.id} className={clx("border-ui-border-base rounded-full border", sz.pill)}>
             {v.value}
           </span>
         ))}
@@ -137,9 +166,9 @@ const SectionBody = ({ draft, refs, homeTiles, products }: { draft: SectionDraft
         ? draft.brand_ids.flatMap((id) => refs.brands.filter((b) => b.id === id))
         : refs.brands.filter((b) => draft.brands_mode === "all" || b.is_featured);
     return (
-      <div className="flex gap-1 overflow-hidden">
+      <div className="flex gap-2 overflow-hidden">
         {brands.slice(0, limit).map((b) => (
-          <span key={b.id} className="border-ui-border-base flex h-10 w-16 shrink-0 items-center justify-center rounded-md border px-1 text-center text-[9px] leading-3">
+          <span key={b.id} className={clx("border-ui-border-base flex shrink-0 items-center justify-center rounded-md border px-1 text-center", sz.brand)}>
             {b.name}
           </span>
         ))}
@@ -149,18 +178,22 @@ const SectionBody = ({ draft, refs, homeTiles, products }: { draft: SectionDraft
 
   // Product shelf
   if (draft.source === ProductRailSource.BUY_AGAIN) {
-    return <Text size="xsmall" className="text-ui-fg-subtle">{t("storefrontPages.preview.buyAgain")}</Text>;
+    return (
+      <Text size="xsmall" className="text-ui-fg-subtle">
+        {t("storefrontPages.preview.buyAgain")}
+      </Text>
+    );
   }
   const cards =
     draft.source === ProductRailSource.MANUAL
       ? draft.product_ids.map((id) => ({ id, title: products.get(id)?.title ?? t("storefrontPages.preview.product"), thumbnail: products.get(id)?.thumbnail ?? null }))
-      : Array.from({ length: Math.min(limit, 6) }, (_, i) => ({ id: `p${i}`, title: t("storefrontPages.preview.product"), thumbnail: null }));
+      : Array.from({ length: Math.min(limit, sz.maxCards) }, (_, i) => ({ id: `p${i}`, title: t("storefrontPages.preview.product"), thumbnail: null }));
   return (
-    <div className="flex gap-1 overflow-hidden">
+    <div className="flex gap-2 overflow-hidden">
       {cards.slice(0, limit).map((p) => (
-        <div key={p.id} className="border-ui-border-base w-16 shrink-0 rounded-md border p-1">
-          <div className="bg-ui-bg-component mb-0.5 h-10 overflow-hidden rounded">{p.thumbnail && <img src={p.thumbnail} alt="" className="h-full w-full object-cover" />}</div>
-          <div className="line-clamp-2 text-[9px] leading-3">{p.title}</div>
+        <div key={p.id} className={clx("border-ui-border-base shrink-0 rounded-md border", sz.card)}>
+          <div className={clx("bg-ui-bg-component mb-1 overflow-hidden rounded", sz.cardImg)}>{p.thumbnail && <img src={p.thumbnail} alt="" className="h-full w-full object-cover" />}</div>
+          <div className={clx("line-clamp-2", sz.cardText)}>{p.title}</div>
         </div>
       ))}
     </div>

@@ -1,4 +1,4 @@
-import { Container, Heading, Tabs, Text, clx } from "@medusajs/ui";
+import { Tabs, Text, clx } from "@medusajs/ui";
 import { useTranslation } from "react-i18next";
 
 export type PreviewNavItem = { id: string; label: string; selected: boolean };
@@ -19,11 +19,9 @@ export const NavPreview = ({ label, inNav, navItems, columns, promoImageUrl, til
   const { t } = useTranslation();
 
   return (
-    <div className="flex flex-col gap-2">
-      <Container className="overflow-hidden p-0" data-testid="nav-preview">
+    <div data-testid="nav-preview">
         <Tabs defaultValue="mega">
-          <div className="border-ui-border-base flex items-center justify-between gap-2 border-b px-3 py-2">
-            <Heading level="h3">{t("storefrontNav.preview.title")}</Heading>
+          <div className="border-ui-border-base flex items-center gap-2 border-b px-3 py-2">
             <Tabs.List>
               <Tabs.Trigger value="mega">{t("storefrontNav.preview.megaTab")}</Tabs.Trigger>
               <Tabs.Trigger value="tiles">{t("storefrontNav.preview.tilesTab")}</Tabs.Trigger>
@@ -110,10 +108,6 @@ export const NavPreview = ({ label, inNav, navItems, columns, promoImageUrl, til
             )}
           </Tabs.Content>
         </Tabs>
-      </Container>
-      <Text size="xsmall" className="text-ui-fg-subtle px-1">
-        {t("storefrontNav.preview.note")}
-      </Text>
     </div>
   );
 };
