@@ -86,6 +86,14 @@ export const ProductGeneralSection = () => {
       </div>
 
       <SectionRow title={t("fields.description")} value={product.description || "-"} />
+      <SectionRow
+        title="Pack size"
+        value={
+          ((product.metadata as Record<string, any> | null)?.pdp?.pack_size as string | undefined) ||
+          ((product.metadata as Record<string, any> | null)?.pack_size as string | undefined) ||
+          "-"
+        }
+      />
       <SectionRow title={t("fields.subtitle")} value={product.subtitle || "-"} />
       <SectionRow title={t("fields.handle")} value={`/${product.handle}`} />
       <SectionRow

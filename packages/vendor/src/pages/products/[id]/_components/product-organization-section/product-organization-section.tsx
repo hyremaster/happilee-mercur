@@ -5,40 +5,21 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { ActionMenu } from "@components/common/action-menu";
 import { SectionRow } from "@components/common/section";
-import { useProductCategories } from "@hooks/api/categories";
+import { splitProductCategories } from "@pages/products/common/utils/product-categories";
 import { useProductDetailContext } from "../../context";
 
 export const ProductOrganizationSection = () => {
   const { product } = useProductDetailContext();
   const { t } = useTranslation();
 
-  const additionalSecondaryCategoryIds = useMemo(() => {
-    const additional = (product as any).additional_data?.secondary_categories
-    if (!additional || !Array.isArray(additional)) return []
-    return additional.flatMap((entry: any) =>
-      Array.isArray(entry.category_ids) ? entry.category_ids : []
-    )
-  }, [product])
-
-  const hasSecondaryFromAdditional = additionalSecondaryCategoryIds.length > 0
-
-  const { product_categories: allCategories } = useProductCategories(
-    {
-      id: additionalSecondaryCategoryIds,
-      limit: 100,
-    },
-    { enabled: hasSecondaryFromAdditional }
-  )
-
-  const secondaryCategories = useMemo(() => {
-    if ((product as any).secondary_categories?.length) {
-      return (product as any).secondary_categories
-    }
-    if (hasSecondaryFromAdditional && allCategories) {
-      return allCategories
-    }
-    return []
-  }, [product, hasSecondaryFromAdditional, allCategories])
+  const { primaryCategory, secondaryCategories } = useMemo(
+    () =>
+      splitProductCategories(
+        product.categories,
+        product.metadata as Record<string, unknown> | null | undefined,
+      ),
+    [product.categories, product.metadata],
+  );
 
   return (
     <Container className="divide-y p-0">
@@ -86,37 +67,23 @@ export const ProductOrganizationSection = () => {
       />
 
       <SectionRow
-        title={t("fields.collection")}
+        title={t("products.fields.primaryCategory.label")}
         value={
-          product.collection ? (
+          primaryCategory ? (
             <OrganizationTag
-              label={product.collection.title}
-              to={`/collections/${product.collection.id}`}
+              key={primaryCategory.id}
+              label={primaryCategory.name}
+              to={`/categories/${primaryCategory.id}`}
             />
           ) : undefined
         }
       />
 
       <SectionRow
-        title={t("products.fields.primaryCategory.label")}
-        value={
-          product.categories?.length
-            ? product.categories.map((pcat) => (
-                <OrganizationTag
-                  key={pcat.id}
-                  label={pcat.name}
-                  to={`/categories/${pcat.id}`}
-                />
-              ))
-            : undefined
-        }
-      />
-
-      <SectionRow
         title={t("products.fields.secondaryCategories.label", "Secondary Categories")}
         value={
-          secondaryCategories?.length
-            ? secondaryCategories.map((cat: any) => (
+          secondaryCategories.length
+            ? secondaryCategories.map((cat) => (
                 <OrganizationTag
                   key={cat.id}
                   label={cat.name}

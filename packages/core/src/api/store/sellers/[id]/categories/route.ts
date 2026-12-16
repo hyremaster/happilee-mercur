@@ -5,6 +5,8 @@ import {
 } from "@medusajs/framework/utils"
 import { SellerStatus } from "@mercurjs/types"
 
+import { toPublicCategoryHandle } from "../../../../../workflows/marketplace-profile/utils/store-category-handles"
+
 /**
  * GET /store/sellers/:id/categories
  *
@@ -118,6 +120,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     product_categories as {
       id: string
       name: string
+      handle: string
       rank?: number | null
       category_children?: {
         id: string
@@ -131,8 +134,13 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
   )
     .map((cat) => ({
       ...cat,
+      handle: toPublicCategoryHandle(seller_id, cat.handle),
       category_children: (cat.category_children ?? [])
         .filter((child) => child.is_active !== false && !child.is_internal)
+        .map((child) => ({
+          ...child,
+          handle: toPublicCategoryHandle(seller_id, child.handle),
+        }))
         .sort(
           (a, b) =>
             (a.rank ?? 0) - (b.rank ?? 0) || a.name.localeCompare(b.name)

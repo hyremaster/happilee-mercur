@@ -730,9 +730,6 @@ export const PageSectionsManager = () => {
                         <Select.Item value={ProductRailSource.CATEGORY}>
                           {t("storefrontPages.sources.category")}
                         </Select.Item>
-                        <Select.Item value={ProductRailSource.COLLECTION}>
-                          {t("storefrontPages.sources.collection")}
-                        </Select.Item>
                         <Select.Item value={ProductRailSource.TAG}>
                           {t("storefrontPages.sources.tag")}
                         </Select.Item>

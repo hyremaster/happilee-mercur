@@ -9,6 +9,7 @@ import type { IntegrationStockDrift } from "@mercurjs/types"
 import type IntegrationModuleService from "../../../modules/integration/service"
 import { toSyncRunLogMessage } from "../../../modules/integration/utils/integration-error"
 import type { ReconcileItem } from "../../../modules/integration/utils/inventory-staging"
+import { notifyRestockedInventoryItems } from "../../marketplace-profile/utils/notify-back-in-stock"
 
 type Scope = { seller_id: string; provider_id: string }
 
@@ -104,6 +105,8 @@ export async function reconcileInventoryPage(
       )
       .map(({ id, synced_stock, synced_stock_location_id }) => ({ id, synced_stock, synced_stock_location_id }))
 
+  const restocked: Array<{ inventory_item_id: string; location_id: string; seller_id: string }> = []
+
   for (const item of items) {
     const inventoryItemId = inventoryItemByVariant.get(item.variant_id)
     if (!inventoryItemId) {
@@ -113,6 +116,7 @@ export async function reconcileInventoryPage(
     const creates: LevelTarget[] = []
     const updates: LevelTarget[] = []
     const drifts: IntegrationStockDrift[] = []
+    const itemRestocked: Array<{ inventory_item_id: string; location_id: string; seller_id: string }> = []
 
     for (const locationId of managedLocationIds) {
       const key = `${inventoryItemId}:${locationId}`
@@ -128,6 +132,13 @@ export async function reconcileInventoryPage(
       }
       const target = { inventory_item_id: inventoryItemId, location_id: locationId, stocked_quantity: want }
       ;(hasLevel ? updates : creates).push(target)
+      if (actual <= 0 && want > 0) {
+        itemRestocked.push({
+          inventory_item_id: inventoryItemId,
+          location_id: locationId,
+          seller_id: scope.seller_id,
+        })
+      }
       drifts.push({
         item_external_id: item.external_id,
         item_name: item.name,
@@ -155,6 +166,9 @@ export async function reconcileInventoryPage(
       }
       applied.push(...recordOf(item))
       result.corrected += drifts.length
+      if (itemRestocked.length) {
+        restocked.push(...itemRestocked)
+      }
     } catch (e) {
       result.failed += drifts.length
       logger.error(
@@ -165,5 +179,8 @@ export async function reconcileInventoryPage(
 
   // Keep the inventory sync's record in step, so it doesn't rewrite on its next run.
   await service.recordAppliedStock(scope, applied)
+  if (restocked.length) {
+    await notifyRestockedInventoryItems(container, restocked)
+  }
   return result
 }

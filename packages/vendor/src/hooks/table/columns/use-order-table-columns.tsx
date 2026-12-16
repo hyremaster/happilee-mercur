@@ -1,37 +1,34 @@
 import { Buildings, Clock } from "@medusajs/icons"
 import { HttpTypes } from "@medusajs/types"
-import { Badge, Text, Tooltip } from "@medusajs/ui"
+import { Badge, Tooltip, clx } from "@medusajs/ui"
 import { StoreFeatureKey } from "@mercurjs/types"
 import {
   ColumnDef,
   ColumnDefBase,
   createColumnHelper,
 } from "@tanstack/react-table"
+import { format, isToday } from "date-fns"
 import { useMemo } from "react"
-import { format, isToday, isTomorrow } from "date-fns"
+import { useTranslation } from "react-i18next"
 
-import { DateHeader } from "../../../components/table/table-cells/common/date-cell"
 import {
   CustomerCell,
   CustomerHeader,
 } from "../../../components/table/table-cells/order/customer-cell"
+import { DisplayIdHeader } from "../../../components/table/table-cells/order/display-id-cell"
+import { FulfillmentStatusHeader } from "../../../components/table/table-cells/order/fulfillment-status-cell"
+import { PaymentStatusHeader } from "../../../components/table/table-cells/order/payment-status-cell"
+import { TotalHeader } from "../../../components/table/table-cells/order/total-cell"
+import { getStylizedAmount } from "../../../lib/money-amount-helpers"
 import {
-  DisplayIdCell,
-  DisplayIdHeader,
-} from "../../../components/table/table-cells/order/display-id-cell"
-import {
-  FulfillmentStatusCell,
-  FulfillmentStatusHeader,
-} from "../../../components/table/table-cells/order/fulfillment-status-cell"
-import {
-  PaymentStatusCell,
-  PaymentStatusHeader,
-} from "../../../components/table/table-cells/order/payment-status-cell"
-import {
-  TotalCell,
-  TotalHeader,
-} from "../../../components/table/table-cells/order/total-cell"
+  getOrderFulfillmentStatus,
+  getOrderPaymentStatus,
+} from "../../../lib/order-helpers"
 import { useStoreFeatures } from "../../api/store-features"
+import {
+  formatDeliverySlotBadge,
+  OrderDeliverySlot,
+} from "../../../lib/delivery-slot"
 
 type EnrichedOrder = HttpTypes.AdminOrder & {
   stock_location?: { id: string; name: string } | null
@@ -43,18 +40,26 @@ type EnrichedOrder = HttpTypes.AdminOrder & {
   } | null
   payment_mode?: "cod" | "online" | null
   item_count?: number
-  delivery_slot?: {
-    slot_key: string
-    starts_at: string
-    ends_at: string
-    promise_type: string
-    status: string
-  } | null
+  delivery_slot?: OrderDeliverySlot | null
 }
 
 const columnHelper = createColumnHelper<EnrichedOrder>()
 
-const formatOrderDateTime = (raw: string | Date): { short: string; full: string } => {
+const STATUS_DOT_COLOR: Record<
+  "green" | "red" | "blue" | "orange" | "grey" | "purple",
+  string
+> = {
+  grey: "bg-ui-tag-neutral-icon",
+  green: "bg-ui-tag-green-icon",
+  red: "bg-ui-tag-red-icon",
+  blue: "bg-ui-tag-blue-icon",
+  orange: "bg-ui-tag-orange-icon",
+  purple: "bg-ui-tag-purple-icon",
+}
+
+const formatOrderDateTime = (
+  raw: string | Date
+): { short: string; full: string } => {
   const date = new Date(raw)
   if (Number.isNaN(date.getTime())) {
     return { short: "-", full: "-" }
@@ -65,28 +70,9 @@ const formatOrderDateTime = (raw: string | Date): { short: string; full: string 
     ? `Today, ${format(date, "h:mm a")}`
     : sameYear
       ? format(date, "MMM d, h:mm a")
-      : format(date, "MMM d, yyyy · h:mm a")
+      : format(date, "MMM d, yyyy")
   const full = format(date, "PPpp")
   return { short, full }
-}
-
-const formatDeliverySlotBadge = (
-  slot: NonNullable<EnrichedOrder["delivery_slot"]>
-): string => {
-  if (slot.promise_type === "within_12h") {
-    return "Within 12h"
-  }
-  const start = new Date(slot.starts_at)
-  const end = new Date(slot.ends_at)
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    return "Scheduled"
-  }
-  const dayLabel = isToday(start)
-    ? "Today"
-    : isTomorrow(start)
-      ? "Tomorrow"
-      : format(start, "MMM d")
-  return `${dayLabel}, ${format(start, "h:mm a")}–${format(end, "h:mm a")}`
 }
 
 type UseOrderTableColumnsProps = {
@@ -95,6 +81,7 @@ type UseOrderTableColumnsProps = {
 
 export const useOrderTableColumns = (props: UseOrderTableColumnsProps) => {
   const { exclude = [] } = props ?? {}
+  const { t } = useTranslation()
   const { isEnabled } = useStoreFeatures()
   const showDeliverySlots = isEnabled(StoreFeatureKey.DELIVERY_SLOTS)
 
@@ -102,19 +89,20 @@ export const useOrderTableColumns = (props: UseOrderTableColumnsProps) => {
     () => [
       columnHelper.accessor("display_id", {
         header: () => <DisplayIdHeader />,
-        cell: ({ getValue }) => {
+        cell: ({ getValue, row }) => {
           const id = getValue()
-          return <DisplayIdCell displayId={id!} />
-        },
-      }),
-      columnHelper.accessor("created_at", {
-        header: () => <DateHeader />,
-        cell: ({ getValue }) => {
-          const { short, full } = formatOrderDateTime(getValue())
+          const { short, full } = formatOrderDateTime(row.original.created_at)
           return (
-            <Tooltip content={full}>
-              <span className="truncate text-ui-fg-subtle">{short}</span>
-            </Tooltip>
+            <div className="flex flex-col justify-center gap-0.5 py-2">
+              <span className="txt-compact-small-plus text-ui-fg-base whitespace-nowrap">
+                {id ? `#${id}` : "-"}
+              </span>
+              <Tooltip content={full}>
+                <span className="txt-compact-xsmall text-ui-fg-subtle whitespace-nowrap">
+                  {short}
+                </span>
+              </Tooltip>
+            </div>
           )
         },
       }),
@@ -122,7 +110,11 @@ export const useOrderTableColumns = (props: UseOrderTableColumnsProps) => {
         header: () => <CustomerHeader />,
         cell: ({ getValue }) => {
           const customer = getValue()
-          return <CustomerCell customer={customer} />
+          return (
+            <div className="max-w-[180px] overflow-hidden">
+              <CustomerCell customer={customer} />
+            </div>
+          )
         },
       }),
       columnHelper.display({
@@ -134,9 +126,12 @@ export const useOrderTableColumns = (props: UseOrderTableColumnsProps) => {
             return <span className="text-ui-fg-muted">-</span>
           }
           return (
-            <div className="flex items-center gap-1.5 overflow-hidden">
+            <div
+              className="flex max-w-[185px] items-center gap-1.5 overflow-hidden"
+              title={loc.name}
+            >
               <Buildings className="text-ui-fg-subtle size-3.5 shrink-0" />
-              <span className="truncate" title={loc.name}>
+              <span className="txt-compact-small text-ui-fg-subtle truncate">
                 {loc.name}
               </span>
             </div>
@@ -152,12 +147,14 @@ export const useOrderTableColumns = (props: UseOrderTableColumnsProps) => {
             return <span className="text-ui-fg-muted">-</span>
           }
           return (
-            <div className="flex items-center gap-x-2 overflow-hidden">
+            <div className="flex items-center gap-x-2 whitespace-nowrap">
               <span
                 className="size-2 shrink-0 rounded-full"
                 style={{ backgroundColor: st.color || "#71717A" }}
               />
-              <span className="truncate">{st.display_name}</span>
+              <span className="txt-compact-small text-ui-fg-base">
+                {st.display_name}
+              </span>
             </div>
           )
         },
@@ -166,12 +163,27 @@ export const useOrderTableColumns = (props: UseOrderTableColumnsProps) => {
         header: () => <PaymentStatusHeader />,
         cell: ({ getValue, row }) => {
           const status = getValue()
+          const { label, color } = getOrderPaymentStatus(t, status)
           const mode = row.original.payment_mode
           return (
-            <div className="flex items-center gap-2 overflow-hidden">
-              <PaymentStatusCell status={status} />
+            <div className="flex flex-col justify-center gap-1 py-2">
+              <div className="flex items-center gap-x-2 whitespace-nowrap">
+                <span
+                  className={clx(
+                    "size-2 shrink-0 rounded-sm shadow-[0px_0px_0px_1px_rgba(0,0,0,0.12)_inset]",
+                    STATUS_DOT_COLOR[color]
+                  )}
+                />
+                <span className="txt-compact-small text-ui-fg-subtle">
+                  {label}
+                </span>
+              </div>
               {mode && (
-                <Badge size="2xsmall" color={mode === "cod" ? "orange" : "blue"}>
+                <Badge
+                  size="2xsmall"
+                  color={mode === "cod" ? "orange" : "blue"}
+                  className="w-fit whitespace-nowrap"
+                >
                   {mode === "cod" ? "COD" : "Online"}
                 </Badge>
               )}
@@ -185,23 +197,47 @@ export const useOrderTableColumns = (props: UseOrderTableColumnsProps) => {
           const status = getValue()
           const fulfillmentType = row.original.fulfillment_type
           const slot = showDeliverySlots ? row.original.delivery_slot : null
+          const slotFmt = slot ? formatDeliverySlotBadge(slot) : null
+          const statusInfo = status ? getOrderFulfillmentStatus(t, status) : null
 
           return (
-            <div className="flex flex-col justify-center gap-0.5 overflow-hidden py-1">
-              <div className="flex items-center gap-1.5">
-                <FulfillmentStatusCell status={status} />
-                {fulfillmentType && (
-                  <Badge size="2xsmall" color="grey">
-                    {fulfillmentType === "pickup" ? "Pick-up" : "Delivery"}
-                  </Badge>
+            <div className="flex flex-col justify-center gap-1 py-2">
+              <div className="flex items-center gap-x-2 whitespace-nowrap">
+                {statusInfo ? (
+                  <>
+                    <span
+                      className={clx(
+                        "size-2 shrink-0 rounded-sm shadow-[0px_0px_0px_1px_rgba(0,0,0,0.12)_inset]",
+                        STATUS_DOT_COLOR[statusInfo.color]
+                      )}
+                    />
+                    <span className="txt-compact-small text-ui-fg-subtle">
+                      {statusInfo.label}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-ui-fg-muted">-</span>
                 )}
               </div>
-              {slot && (
-                <div className="text-ui-fg-subtle flex items-center gap-1 text-[11px] leading-tight">
-                  <Clock className="size-3 shrink-0" />
-                  <span className="truncate">
-                    {formatDeliverySlotBadge(slot)}
-                  </span>
+              {(fulfillmentType || slotFmt) && (
+                <div className="flex items-center gap-1.5 whitespace-nowrap">
+                  {fulfillmentType && (
+                    <Badge
+                      size="2xsmall"
+                      color="grey"
+                      className="shrink-0 whitespace-nowrap"
+                    >
+                      {fulfillmentType === "pickup" ? "Pick-up" : "Delivery"}
+                    </Badge>
+                  )}
+                  {slotFmt && (
+                    <Tooltip content={slotFmt.full}>
+                      <span className="text-ui-fg-subtle inline-flex items-center gap-1 text-[11px] leading-none whitespace-nowrap">
+                        <Clock className="size-3 shrink-0" />
+                        <span>{slotFmt.short}</span>
+                      </span>
+                    </Tooltip>
+                  )}
                 </div>
               )}
             </div>
@@ -220,30 +256,34 @@ export const useOrderTableColumns = (props: UseOrderTableColumnsProps) => {
               ) || 0
           const currencyCode = row.original.currency_code
           const itemCount = row.original.item_count
+          const formatted =
+            typeof total === "number"
+              ? getStylizedAmount(total, currencyCode)
+              : "-"
 
           return (
-            <div className="flex flex-col items-end justify-center">
-              <TotalCell
-                currencyCode={currencyCode}
-                total={total}
-                className={
-                  isFullyRefunded ? "text-ui-fg-muted line-through" : ""
-                }
-              />
+            <div className="flex flex-col items-end justify-center gap-0.5 py-2 whitespace-nowrap">
+              <span
+                className={clx(
+                  "txt-compact-small-plus tabular-nums",
+                  isFullyRefunded
+                    ? "text-ui-fg-muted line-through"
+                    : "text-ui-fg-base"
+                )}
+              >
+                {formatted}
+              </span>
               {typeof itemCount === "number" && itemCount > 0 && (
-                <Text
-                  size="xsmall"
-                  className="text-ui-fg-muted leading-none"
-                >
+                <span className="txt-compact-xsmall text-ui-fg-subtle leading-none">
                   {itemCount} {itemCount === 1 ? "item" : "items"}
-                </Text>
+                </span>
               )}
             </div>
           )
         },
       }),
     ],
-    [showDeliverySlots]
+    [showDeliverySlots, t]
   )
 
   const isAccessorColumnDef = (

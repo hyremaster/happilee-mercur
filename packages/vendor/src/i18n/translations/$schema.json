@@ -5651,6 +5651,38 @@
           ],
           "additionalProperties": false
         },
+        "delivery": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "method": {
+              "type": "string"
+            },
+            "delivery": {
+              "type": "string"
+            },
+            "pickup": {
+              "type": "string"
+            },
+            "slot": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "branch",
+            "method",
+            "delivery",
+            "pickup",
+            "slot"
+          ],
+          "additionalProperties": false
+        },
         "customer": {
           "type": "object",
           "properties": {
@@ -6018,6 +6050,7 @@
         "shipment",
         "fulfillment",
         "refund",
+        "delivery",
         "customer",
         "activity",
         "fields"

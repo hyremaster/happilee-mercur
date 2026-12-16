@@ -5,6 +5,7 @@ import {
 import {
   ContainerRegistrationKeys,
   MedusaError,
+  Modules,
 } from "@medusajs/framework/utils"
 import {
   deleteInventoryLevelsWorkflow,
@@ -12,6 +13,7 @@ import {
 } from "@medusajs/core-flows"
 import { HttpTypes } from "@mercurjs/types"
 
+import { notifyRestockedInventoryItems } from "../../../../../../workflows/marketplace-profile/utils/notify-back-in-stock"
 import { refetchInventoryItem, validateSellerInventoryItem } from "../../../helpers"
 import { VendorUpdateInventoryLocationLevelType } from "../../../validators"
 
@@ -23,11 +25,35 @@ export const POST = async (
 
   await validateSellerInventoryItem(req.scope,  req.seller_context!.seller_id, id)
 
+  const inventoryService = req.scope.resolve(Modules.INVENTORY)
+  const [prevLevel] = await inventoryService.listInventoryLevels({
+    inventory_item_id: id,
+    location_id,
+  })
+  const prevAvail =
+    Number(prevLevel?.stocked_quantity ?? 0) -
+    Number(prevLevel?.reserved_quantity ?? 0)
+
   await updateInventoryLevelsWorkflow(req.scope).run({
     input: {
       updates: [{ ...req.validatedBody, inventory_item_id: id, location_id }],
     },
   })
+
+  if (req.validatedBody.stocked_quantity !== undefined) {
+    const nextAvail =
+      Number(req.validatedBody.stocked_quantity) -
+      Number(prevLevel?.reserved_quantity ?? 0)
+    if (prevAvail <= 0 && nextAvail > 0) {
+      await notifyRestockedInventoryItems(req.scope, [
+        {
+          inventory_item_id: id,
+          location_id,
+          seller_id: req.seller_context!.seller_id,
+        },
+      ])
+    }
+  }
 
   const inventoryItem = await refetchInventoryItem(
     id,

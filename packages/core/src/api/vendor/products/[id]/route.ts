@@ -18,6 +18,10 @@ import { validateSellerProduct } from "../helpers"
 import { VendorUpdateProductType } from "../validators"
 import { transformProductWithInformationalAttributes } from "../utils/transform-product-attributes"
 import { updateProductWithVariantImagesWorkflow } from "../../../../workflows/product-attribute/workflows/update-product-with-variant-images"
+import {
+  captureProductRenameSnapshot,
+  syncProductRenameTitles,
+} from "../../../../workflows/inventory-item/utils/inventory-item-naming"
 
 export const GET = async (
   req: AuthenticatedMedusaRequest,
@@ -71,6 +75,11 @@ export const POST = async (
     )
   }
 
+  const renameSnapshot =
+    typeof update.title === "string" && update.title.trim()
+      ? await captureProductRenameSnapshot(req.scope, req.params.id)
+      : null
+
   const { result } = await updateProductWithVariantImagesWorkflow(
     req.scope
   ).run({
@@ -83,6 +92,14 @@ export const POST = async (
       },
     },
   })
+
+  if (renameSnapshot && typeof update.title === "string") {
+    try {
+      await syncProductRenameTitles(req.scope, renameSnapshot, update.title)
+    } catch {
+      // Non-blocking: product update itself succeeded.
+    }
+  }
 
   if (storeHandle) {
     await setStoreProductHandle(req.scope, {

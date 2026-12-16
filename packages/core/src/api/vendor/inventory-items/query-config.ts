@@ -32,6 +32,10 @@ export const defaultVendorInventoryItemFields = [
   "created_at",
   "updated_at",
   "*location_levels",
+  "variants.id",
+  "variants.title",
+  "variants.product.id",
+  "variants.product.title",
 ]
 
 export const vendorInventoryItemQueryConfig = {

@@ -6,6 +6,7 @@ import { Link, Query } from "@medusajs/framework/modules-sdk"
 import { MercurModules } from "@mercurjs/types"
 
 import type MarketplaceProfileModuleService from "../../modules/marketplace-profile/service"
+import { syncCreatedVariantInventoryTitles } from "../inventory-item/utils/inventory-item-naming"
 import { productsCreatedHookHandler } from "../product-attribute/utils/products-created-handler"
 
 type HookCompensation = {
@@ -75,6 +76,14 @@ createProductsWorkflow.hooks.productsCreated(
 
     if (inventoryLinks.length) {
       await link.create(inventoryLinks)
+    }
+
+    if (variantIds.length) {
+      try {
+        await syncCreatedVariantInventoryTitles(container, variantIds)
+      } catch {
+        // Non-blocking: product and inventory links are already created.
+      }
     }
 
     // Store-scoped handle. The vendor API passes the handle the vendor chose

@@ -11,9 +11,7 @@ export const Component = () => {
   const { id } = useParams()
   const { t } = useTranslation()
 
-  const { product, isLoading, isError, error } = useProduct(id!, {
-    fields: "*categories",
-  })
+  const { product, isLoading, isError, error } = useProduct(id!)
 
   if (isError) {
     throw error

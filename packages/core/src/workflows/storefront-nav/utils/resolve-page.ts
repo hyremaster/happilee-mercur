@@ -19,6 +19,7 @@ import {
 import { resolveVariantAvailability } from "../../../api/store/sellers/[id]/products/variant-availability"
 import { BrandModuleService } from "../../../modules/brand"
 import { StorefrontNavModuleService } from "../../../modules/storefront-nav"
+import { toPublicCategoryUrl } from "../../marketplace-profile/utils/store-category-handles"
 import { applyStoreHandles } from "../../marketplace-profile/utils/store-product-handles"
 import { resolveSaleRules } from "../../sale-rules/utils/sale-rules"
 import {
@@ -625,13 +626,17 @@ export async function resolveStorefrontPage(
     const assembled: ResolvedStorefrontSection[] = []
 
     for (const row of activeRows) {
-      const cfg = (row.config ?? {}) as Record<string, unknown>
+      const rawCfg = (row.config ?? {}) as Record<string, unknown>
+      const cfg: Record<string, unknown> =
+        typeof rawCfg.cta_url === "string"
+          ? { ...rawCfg, cta_url: toPublicCategoryUrl(sellerId, rawCfg.cta_url) }
+          : rawCfg
       const base: ResolvedStorefrontSection = {
         id: row.id,
         type: row.type,
         title: row.title ?? null,
         subtitle: row.subtitle ?? null,
-        see_all_url: row.see_all_url ?? null,
+        see_all_url: toPublicCategoryUrl(sellerId, row.see_all_url ?? null),
         rank: row.rank,
         config: cfg,
       }

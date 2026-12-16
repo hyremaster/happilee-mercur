@@ -341,11 +341,11 @@
             "header": [
               {
                 "key": "x-publishable-api-key",
-                "value": "{{"
+                "value": "{{publishable_key}}"
               }
             ],
             "url": {
-              "raw": "http://localhost:9000/store/products?seller_id=sel_01KVZ1DS060AM2WF5B2DRE7SEP",
+              "raw": "http://localhost:9000/store/products?seller_id={{seller_id}}",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -358,7 +358,7 @@
               "query": [
                 {
                   "key": "seller_id",
-                  "value": "sel_01KVZ1DS060AM2WF5B2DRE7SEP"
+                  "value": "{{seller_id}}"
                 }
               ]
             }
@@ -968,12 +968,12 @@
               },
               {
                 "key": "x-publishable-api-key",
-                "value": "pk_13f70d89d9f3e6200d167058747c62811d5639851fd4524d5cbff208ba54a9a2"
+                "value": "{{publishable_key}}"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"data\": {\n      \"razorpay_payment_id\": \"<from_razorpay_callback>\",\n      \"razorpay_order_id\": \"<order_id_from_session>\",\n      \"razorpay_signature\": \"<from_razorpay_callback>\",\n      \"seller_id\": \"sel_01KVZ1DS060AM2WF5B2DRE7SEP\"\n    }\n  }",
+              "raw": "{\n    \"data\": {\n      \"razorpay_payment_id\": \"<from_razorpay_callback>\",\n      \"razorpay_order_id\": \"<order_id_from_session>\",\n      \"razorpay_signature\": \"<from_razorpay_callback>\",\n      \"seller_id\": \"{{seller_id}}\"\n    }\n  }",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1260,7 +1260,7 @@
     },
     {
       "key": "seller_id",
-      "value": "sel_01KVZ1DS060AM2WF5B2DRE7SEP"
+      "value": ""
     },
     {
       "key": "store_handle",

@@ -11,6 +11,7 @@ import { useStoreFeatures } from "@hooks/api/store-features";
 import { ProductDetailProvider, useProductDetailContext } from "./context";
 
 import { ProductGeneralSection } from "./_components/product-general-section";
+import { ProductContentSections } from "./_components/product-content-sections";
 import { ProductMediaSection } from "./_components/product-media-section";
 import { ProductOptionSection } from "./_components/product-option-section";
 import { ProductOrganizationSection } from "./_components/product-organization-section";
@@ -42,6 +43,7 @@ const Root = ({ children }: { children?: ReactNode }) => {
         <TwoColumnPage data={product}>
           <TwoColumnPage.Main>
             <ProductGeneralSection />
+            <ProductContentSections />
             <ProductMediaSection />
             <ProductVariantSection />
           </TwoColumnPage.Main>
@@ -63,6 +65,7 @@ export const ProductDetailPage = Object.assign(Root, {
   Main: TwoColumnPage.Main,
   Sidebar: TwoColumnPage.Sidebar,
   MainGeneralSection: ProductGeneralSection,
+  MainContentSections: ProductContentSections,
   MainMediaSection: ProductMediaSection,
   MainOptionSection: ProductOptionSection,
   MainVariantSection: ProductVariantSection,

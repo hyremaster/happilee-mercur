@@ -28,7 +28,7 @@ export const ProductAddAttribute = () => {
           values: [],
           metadata: { author: "vendor" },
           attributeId: "",
-          useForVariants: true,
+          useForVariants: false,
         },
       ],
     },

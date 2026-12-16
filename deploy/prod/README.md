@@ -142,6 +142,11 @@ keys would drop queued jobs.
    ```
    git tag -a v1.4.0 -m "v1.4.0" && git push origin v1.4.0
    ```
+<!--
+   Pre-deploy RDS snapshot: turned off (2026-12-14). Automated RDS backups
+   (7 days, point-in-time restore) cover releases. To turn it back on,
+   restore this as step 4, before the deploy:
+
 4. **Take an RDS snapshot** — the deploy does not back up for you, and a
    rollback does not undo migrations:
    ```
@@ -152,7 +157,8 @@ keys would drop queued jobs.
    ```
    It starts in seconds and captures the database as of that moment; the deploy
    need not wait for it to finish.
-5. On the server: `./deploy.sh deploy v1.4.0`.
+-->
+4. On the server: `./deploy.sh deploy v1.4.0`.
 
 The script refuses a tag that is not on `main` (override with
 `--allow-off-branch` only in an emergency) and refuses branch names outright.
@@ -173,14 +179,13 @@ untouched. Deploys are serialised by a lock file.
 
 ## Database safety
 
-The deploy takes **no backup**. Two safety nets exist instead, both outside this
-box:
+The deploy takes **no backup**. The safety net is outside this box:
+**automated backups on the RDS instance** — 7-day retention, so you can restore
+to any second before a migration ran. (A manual snapshot before each deploy is
+turned off; see the commented-out step in the release checklist to turn it back
+on, for example before a risky migration.)
 
-1. **The snapshot you take before deploying** (release checklist step 4).
-2. **Automated backups on the RDS instance** — 7-day retention, so you can
-   restore to any second before a migration ran.
-
-Restoring either one creates a *new* RDS instance; point the app at it by
+Restoring creates a *new* RDS instance; point the app at it by
 updating `DB_HOST` in the Secrets Manager secret and restarting the API.
 
 `--dump` additionally writes a `pg_dump` to `backups/`, which is useful for
@@ -196,8 +201,8 @@ loading production data into another environment. Use it deliberately:
 - **Migrations are not rolled back.** Rollback swaps code, not schema. Keep each
   release's migrations compatible with the release before it: add columns and
   tables freely; drop or rename them only in a *later* release, once nothing
-  reads them. To undo a bad migration, restore the pre-deploy snapshot or use
-  point-in-time recovery — and know that loses writes made since.
+  reads them. To undo a bad migration, use point-in-time recovery (or a
+  pre-deploy snapshot, if you took one) — and know that loses writes made since.
 - **The build competes with live traffic** for CPU and RAM. The script refuses to
   start below `MIN_FREE_MB` (2 GB) rather than stopping the API to make room.
   If builds regularly hit that, resize the instance or add swap.

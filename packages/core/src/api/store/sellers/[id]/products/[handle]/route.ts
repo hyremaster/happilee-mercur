@@ -8,6 +8,7 @@ import {
 } from "@medusajs/framework/utils"
 
 import { listSellerBranchIds } from "../../../../../../workflows/marketplace-profile/utils/branch-serviceability"
+import { applyPublicCategoryHandlesToProducts } from "../../../../../../workflows/marketplace-profile/utils/store-category-handles"
 import {
   applyStoreHandles,
   productIdsForStoreHandle,
@@ -178,6 +179,14 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
   }
 
   await applyStoreHandles(req.scope, [rawProduct])
+  applyPublicCategoryHandlesToProducts(sellerId, [
+    rawProduct as {
+      categories?: Array<{
+        handle?: string | null
+        parent_category?: { handle?: string | null } | null
+      }> | null
+    },
+  ])
   await resolveVariantAvailability(
     query,
     [rawProduct],

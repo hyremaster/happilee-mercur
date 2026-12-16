@@ -16,6 +16,10 @@ import { HttpTypes } from "@mercurjs/types"
 
 import { validateSellerProduct } from "../../../helpers"
 import { VendorUpdateProductVariantType } from "../../../validators"
+import {
+  captureVariantRenameSnapshot,
+  syncVariantRenameInventoryTitle,
+} from "../../../../../../workflows/inventory-item/utils/inventory-item-naming"
 
 export const GET = async (
   req: AuthenticatedMedusaRequest,
@@ -45,6 +49,11 @@ export const POST = async (
 
   await validateSellerProduct(req.scope, sellerId, req.params.id)
 
+  const renameSnapshot =
+    typeof update.title === "string" && update.title.trim()
+      ? await captureVariantRenameSnapshot(req.scope, req.params.variant_id)
+      : null
+
   await updateProductVariantsWorkflow(req.scope).run({
     input: {
       selector: { id: req.params.variant_id },
@@ -55,6 +64,18 @@ export const POST = async (
       },
     },
   })
+
+  if (renameSnapshot && typeof update.title === "string") {
+    try {
+      await syncVariantRenameInventoryTitle(
+        req.scope,
+        renameSnapshot,
+        update.title
+      )
+    } catch {
+      // Non-blocking: variant update itself succeeded.
+    }
+  }
 
   const {
     data: [product],
