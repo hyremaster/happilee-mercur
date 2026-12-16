@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next"
 
 import { formatMoney } from "@lib/store-pricing"
 
-import { providerName } from "./provider"
 
 const SOURCE_COLOR = { mrp: "grey", offer: "green", pos: "purple", sale: "blue" } as const
 
@@ -15,11 +14,11 @@ export const useVariantPricingText = (currency: string) => {
   const money = (n: number | null) => formatMoney(n, currency)
   return {
     money,
-    /** The store's own price; a POS price only when it is below the MRP. */
+    /** The store's own price; a synced price only when it is below the MRP. */
     selling: (v: VendorVariantPricing) => {
       if (v.manual_offer_price !== null) return money(v.manual_offer_price)
       if (v.synced_selling_price !== null && (v.mrp === null || v.synced_selling_price < v.mrp)) {
-        return t("storePricing.section.posPrice", { provider: providerName(t, v.pos_provider_id), price: money(v.synced_selling_price) })
+        return t("storePricing.section.posPrice", { price: money(v.synced_selling_price) })
       }
       return t("storePricing.section.sameAsMrp")
     },
@@ -28,7 +27,7 @@ export const useVariantPricingText = (currency: string) => {
         case "offer":
           return t("storePricing.sources.offer")
         case "pos":
-          return t("storePricing.sources.pos", { provider: providerName(t, v.pos_provider_id) })
+          return t("storePricing.sources.pos")
         case "sale":
           return t("storePricing.sources.sale", { title: v.public_sale?.title ?? "" })
         default:
@@ -72,18 +71,17 @@ export const PaysCell = ({ v, currency }: { v: VendorVariantPricing; currency: s
 export const PricingNotices = ({ v, currency }: { v: VendorVariantPricing; currency: string }) => {
   const { t } = useTranslation()
   const money = (n: number | null) => formatMoney(n, currency)
-  const provider = providerName(t, v.pos_provider_id)
   return (
     <>
       {v.offer_overridden_by_pos && (
         <Text size="xsmall" className="text-ui-tag-orange-text flex items-start gap-1" data-testid={`pricing-undercut-${v.variant_id}`}>
           <ExclamationCircle className="mt-px shrink-0" />
-          {t("storePricing.notices.undercut", { offer: money(v.manual_offer_price), pos: money(v.synced_selling_price), provider })}
+          {t("storePricing.notices.undercut", { offer: money(v.manual_offer_price), pos: money(v.synced_selling_price) })}
         </Text>
       )}
       {v.pos_price_hold_reason && (
         <Text size="xsmall" className="text-ui-tag-orange-text">
-          {t("storePricing.notices.held", { provider, reason: v.pos_price_hold_reason.replace(/_/g, " ") })}
+          {t("storePricing.notices.held", { reason: v.pos_price_hold_reason.replace(/_/g, " ") })}
         </Text>
       )}
     </>
