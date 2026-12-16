@@ -15,7 +15,7 @@ type ImageUploadFieldProps = {
   /** Recommended size, e.g. "Square, 600 × 600 px". */
   sizeHint: string;
   /** The slot's shape, so the preview shows any cropping. */
-  shape: "square" | "portrait";
+  shape: "square" | "portrait" | "wide";
   /** Background behind the preview, e.g. the tile colour. */
   background?: string;
   optional?: boolean;
@@ -58,7 +58,7 @@ export const ImageUploadField = ({
 
   const url = value.trim();
   const pick = () => fileInput.current?.click();
-  const box = shape === "square" ? "h-24 w-24" : "h-24 w-[72px]";
+  const box = shape === "square" ? "h-24 w-24" : shape === "wide" ? "h-24 w-[240px]" : "h-24 w-[72px]";
 
   return (
     <div className="flex flex-col gap-1.5" data-testid={testId}>
