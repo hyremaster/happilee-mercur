@@ -4306,7 +4306,7 @@
   },
   "storefrontNav": {
     "domain": "Navigation & Mega Menu",
-    "subtitle": "Configure top navigation categories, tiles, promo images, and flexible mega-menu columns.",
+    "subtitle": "Choose which categories shoppers see in the top bar and on the home page, and what opens when they hover one.",
     "noCategories": "Create at least one active product category to configure navigation.",
     "hidden": "Hidden",
     "reset": "Reset to defaults",
@@ -4356,7 +4356,9 @@
         "wrongType": "Choose a JPEG, PNG, WebP, HEIC or SVG image.",
         "tooLarge": "The image is larger than 5 MB.",
         "failed": "The image couldn't be uploaded. Try again."
-      }
+      },
+      "uploading": "Uploading…",
+      "sizeHint": "{{size}} · up to 5 MB"
     },
     "addCategory": {
       "button": "Add category",
@@ -4381,6 +4383,154 @@
     "modes": {
       "auto": "Auto (from catalog)",
       "curated": "Curated (pinned)"
+    },
+    "loading": "Loading…",
+    "optional": "(optional)",
+    "list": {
+      "title": "Categories",
+      "hint": "Drag to change the top bar order. The switches save straight away.",
+      "name": "Name",
+      "topBar": "Top bar",
+      "tile": "Tile",
+      "unsaved": "Unsaved changes",
+      "noProducts": "No products yet",
+      "hideNav": "Hide {{label}} from the top bar",
+      "showNav": "Show {{label}} in the top bar",
+      "hideTile": "Hide the {{label}} tile on the home page",
+      "showTile": "Show a {{label}} tile on the home page"
+    },
+    "editor": {
+      "shownAs": "Shown as",
+      "inTopBar": "in the top bar",
+      "manageCategory": "Sub-categories and products",
+      "moreActions": "More actions",
+      "emptyWarning": "{{label}} has no products yet, so its page and menu look empty to shoppers.",
+      "addProducts": "Add products"
+    },
+    "topBar": {
+      "title": "Top bar",
+      "hint": "The link shoppers click in the navigation bar.",
+      "show": "Show in top bar",
+      "label": "Label",
+      "labelHint": "Short is best. {{length}}/{{max}}",
+      "position": "Position",
+      "positionHint": "Drag it in the list to move it.",
+      "positionValue": "{{index}} of {{total}} in the top bar",
+      "positionHidden": "Hidden from the top bar"
+    },
+    "tile": {
+      "title": "Home page tile",
+      "hint": "The square card in “Shop by category” on the home page.",
+      "show": "Show on home page",
+      "size": "Square, 600 × 600 px",
+      "colour": "Tile colour",
+      "custom": "Custom",
+      "colourHint": "Fills the tile behind the image."
+    },
+    "mega": {
+      "title": "Mega menu",
+      "hint": "The panel that opens when a shopper hovers over {{label}}.",
+      "size": "Portrait, 480 × 640 px",
+      "linkLabel": "Promo image opens",
+      "linkCategory": "This category ({{label}})",
+      "linkSub": "A sub-category…",
+      "linkBrand": "A brand…",
+      "linkUrl": "A web address…",
+      "linkHint": "Opens {{url}}",
+      "linkNeedsImage": "Upload a promo image first."
+    },
+    "columns": {
+      "title": "Columns",
+      "noneYet": "No columns yet.",
+      "count_one": "{{count}} column. Click it to edit.",
+      "count_other": "{{count}} columns. Click one to edit it.",
+      "fallback": "Without columns, shoppers see this category's sub-categories.",
+      "emptyHint": "Add a column to fill this menu.",
+      "presets": {
+        "subcategories": {
+          "title": "Shop by sub-category",
+          "body": "Lists this category's sub-categories"
+        },
+        "brands": {
+          "title": "Top brands",
+          "body": "The most popular brands"
+        },
+        "attribute": {
+          "title": "Shop by a filter",
+          "body": "Values of a filter such as Concern"
+        },
+        "links": {
+          "title": "My own links",
+          "body": "Offers, pages or any link you choose"
+        }
+      },
+      "untitled": "Untitled column",
+      "moveUp": "Move column up",
+      "moveDown": "Move column down",
+      "remove": "Remove",
+      "removeConfirm": "Remove “{{title}}” from the mega menu?",
+      "keep": "Keep",
+      "heading": "Column heading",
+      "whatToList": "What should this column list?",
+      "whichFilter": "Which filter?",
+      "howToPick": "How should items be picked?",
+      "auto": "Automatically",
+      "autoHint": "The most popular ones, kept up to date for you",
+      "manual": "I'll choose them",
+      "manualHint": "Pick and order the items yourself",
+      "showUpTo": "Show up to",
+      "fewer": "Fewer items",
+      "more": "More items",
+      "items": "items",
+      "itemsInOrder": "Items, in order",
+      "removeItem": "Remove {{label}}",
+      "needsItems": "Add at least one item, or this column shows nothing.",
+      "linkText": "Link text",
+      "linkUrl": "Link address",
+      "addLink": "Add link",
+      "addItem": "Add an item…",
+      "nothingToPick": "Nothing to pick from yet.",
+      "allPicked": "Everything is already in this column.",
+      "viewAll": "Add a “View all” link under the column",
+      "visible": "Show this column",
+      "unknownItem": "Item"
+    },
+    "preview": {
+      "title": "Live preview",
+      "megaTab": "Mega menu",
+      "tilesTab": "Home tiles",
+      "noColumns": "No columns yet. Add one to fill this panel.",
+      "viewAll": "View all ›",
+      "shop": "Shop {{label}} ›",
+      "hidden": "{{label}} is hidden from the top bar, so shoppers can't open this menu.",
+      "shopByCategory": "Shop by category",
+      "noTiles": "No tiles are shown on the home page.",
+      "noImage": "No image",
+      "note": "The preview follows your edits before you save. Automatic columns show a sample; the storefront orders them by popularity."
+    },
+    "toasts": {
+      "navShown": "{{label}} shown in the top bar",
+      "navHidden": "{{label}} hidden from the top bar",
+      "tileShown": "{{label}} tile shown on the home page",
+      "tileHidden": "{{label}} tile hidden from the home page",
+      "orderSaved": "Top bar order saved",
+      "saved": "{{label}} saved"
+    },
+    "resetConfirm": {
+      "title": "Reset {{label}} to defaults?",
+      "body": "Its label, tile, promo image and columns go back to the defaults. Products and sub-categories are not affected.",
+      "confirm": "Reset"
+    },
+    "saveBar": {
+      "label": "Unsaved changes",
+      "text": "Unsaved changes to {{label}}",
+      "discard": "Discard"
+    },
+    "switchConfirm": {
+      "title": "Save changes to {{label}}?",
+      "body": "You have unsaved changes. Save them before opening another category, or discard them.",
+      "keep": "Keep editing",
+      "save": "Save and continue"
     }
   },
   "storefrontPages": {
