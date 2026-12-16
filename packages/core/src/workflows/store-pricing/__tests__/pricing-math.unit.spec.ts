@@ -47,6 +47,9 @@ describe("what shoppers pay", () => {
     expect(effectivePrice({ mrp: 420, offer: null, pos: null, sale: 357 })).toEqual({ price: 357, source: "sale" })
     expect(effectivePrice({ mrp: 100, offer: 90, pos: null, sale: 90 })).toEqual({ price: 90, source: "sale" })
     expect(effectivePrice({ mrp: null, offer: null, pos: null, sale: null })).toEqual({ price: null, source: null })
+    // A POS or selling price equal to the MRP is no discount, so the MRP is the reason.
+    expect(effectivePrice({ mrp: 630, offer: null, pos: 630, sale: null })).toEqual({ price: 630, source: "mrp" })
+    expect(effectivePrice({ mrp: null, offer: null, pos: 90, sale: null })).toEqual({ price: 90, source: "pos" })
     expect(discountPct(240, 199)).toBe(17)
     expect(discountPct(240, 240)).toBe(0)
   })

@@ -35,8 +35,9 @@ type Candidate = { amount: number | null | undefined; source: VariantPriceSource
 
 /**
  * What every shopper pays: the lowest of the prices that apply, as Medusa
- * picks it. On a tie the more specific reason wins (sale, then offer, then
- * POS), so the vendor sees why.
+ * picks it. A sale, selling or POS price only counts as the reason when it is
+ * below the MRP; one equal to the MRP is no discount, so the MRP is the
+ * reason. On a tie the more specific reason wins (sale, then offer, then POS).
  */
 export function effectivePrice(input: {
   mrp: number | null
@@ -48,12 +49,14 @@ export function effectivePrice(input: {
     { amount: input.sale, source: "sale" },
     { amount: input.offer, source: "offer" },
     { amount: input.pos, source: "pos" },
-    { amount: input.mrp, source: "mrp" },
   ]
   let best: Candidate | null = null
   for (const c of candidates) {
     if (c.amount === null || c.amount === undefined) continue
     if (!best || (c.amount as number) < (best.amount as number)) best = c
+  }
+  if (input.mrp !== null && (!best || (best.amount as number) >= input.mrp)) {
+    return { price: input.mrp, source: "mrp" }
   }
   return best ? { price: best.amount as number, source: best.source } : { price: null, source: null }
 }

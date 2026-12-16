@@ -30,5 +30,6 @@ describe("store pricing helpers", () => {
     expect(previewPays({ mrp: 30, offer: null, synced: 27, sale: null })).toEqual({ price: 27, source: "pos" })
     expect(previewPays({ mrp: 300, offer: 270, synced: 285, sale: 260 })).toEqual({ price: 260, source: "sale" })
     expect(previewPays({ mrp: null, offer: null, synced: null, sale: null })).toEqual({ price: null, source: null })
+    expect(previewPays({ mrp: 630, offer: null, synced: 630, sale: null })).toEqual({ price: 630, source: "mrp" })
   })
 })
