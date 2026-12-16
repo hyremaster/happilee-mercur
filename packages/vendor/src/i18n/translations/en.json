@@ -1727,6 +1727,14 @@
       "displayId": "Display ID",
       "refundableAmount": "Refundable amount",
       "returnableQuantity": "Returnable quantity"
+    },
+    "delivery": {
+      "title": "Delivery",
+      "branch": "Branch",
+      "method": "Method",
+      "delivery": "Delivery",
+      "pickup": "Pickup",
+      "slot": "Delivery slot"
     }
   },
   "draftOrders": {

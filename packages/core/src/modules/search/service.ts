@@ -1513,29 +1513,48 @@ export default class SearchModuleService extends MedusaService({
     let fallbackProducts: SearchProductHit[] | undefined
     let didYouMean: string | null | undefined
     if (count === 0 && hasQuery) {
+      const storeFilter = `seller_id:=${escapeTypesenseFilterValue(input.seller_id)} && seller_status:=open`
       const [popularRes, candidatesRes] = await Promise.allSettled([
         client.multiSearch([
           {
             collection: collections.products,
             q: "*",
             query_by: "title",
-            filter_by: `seller_id:=${escapeTypesenseFilterValue(input.seller_id)} && seller_status:=open`,
+            filter_by: storeFilter,
             sort_by: "has_any_stock:desc,popularity_score:desc",
             include_fields: PRODUCT_HIT_FIELDS.join(","),
             per_page: 8,
             enable_overrides: false,
             enable_analytics: false,
           },
+          // The query without the shopper's filters: if it matches products,
+          // the filters emptied the page, not a misspelling.
+          {
+            collection: collections.products,
+            q: queryText,
+            query_by: QUERY_BY,
+            query_by_weights: QUERY_BY_WEIGHTS,
+            num_typos: NUM_TYPOS,
+            infix: INFIX,
+            drop_tokens_threshold: 1,
+            typo_tokens_threshold: 1,
+            filter_by: storeFilter,
+            per_page: 0,
+            enable_overrides: false,
+            enable_analytics: false,
+          },
         ]),
         this.didYouMeanCandidates(input.seller_id),
       ])
+      let queryMatchesProducts = false
       if (popularRes.status === "fulfilled") {
         fallbackProducts = (popularRes.value.results[0]?.hits ?? []).map((h) =>
           toProductHit(h as unknown as TypesenseSearchHit<SearchProductDocument>, null)
         )
+        queryMatchesProducts = (popularRes.value.results[1]?.found ?? 0) > 0
       }
       didYouMean =
-        candidatesRes.status === "fulfilled"
+        candidatesRes.status === "fulfilled" && !queryMatchesProducts
           ? pickDidYouMean(queryText, candidatesRes.value)
           : null
     }

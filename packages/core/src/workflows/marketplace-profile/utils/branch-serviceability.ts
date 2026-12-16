@@ -83,9 +83,30 @@ export async function findServingBranches(
     { seller_id: sellerId },
     { order: { created_at: "ASC" } }
   )) as unknown as NativeDeliveryAreaRow[]
-  const activeAreas = areas.filter((a) => a.is_active !== false)
+  const enabledAreas = areas.filter((a) => a.is_active !== false)
 
-  if (options.branchesOnly && !activeAreas.some((area) => !!area.stock_location_id)) {
+  // A branch that is inactive or has online orders off (D-023: warehouse,
+  // hospital gift shops) never serves online orders, so its areas don't
+  // count. Branches without a detail row are on (the column defaults).
+  const areaBranchIds = [
+    ...new Set(enabledAreas.map((a) => a.stock_location_id).filter((id): id is string => !!id)),
+  ]
+  const offBranches = new Set<string>()
+  if (areaBranchIds.length) {
+    const branchDetails = await service.listStoreLocationDetails({
+      stock_location_id: areaBranchIds,
+    })
+    for (const d of branchDetails) {
+      if (d.is_active === false || d.is_online_enabled === false) {
+        offBranches.add(d.stock_location_id)
+      }
+    }
+  }
+  const activeAreas = enabledAreas.filter(
+    (a) => !a.stock_location_id || !offBranches.has(a.stock_location_id)
+  )
+
+  if (options.branchesOnly && !areaBranchIds.length) {
     return { deliverable: true, branches: [] }
   }
   if (!activeAreas.length) {

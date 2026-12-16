@@ -9,6 +9,7 @@ import { DEFAULT_STORE_ORDER_STATUSES, MercurModules } from "@mercurjs/types"
 import { createSellerUser } from "../../../helpers/create-seller-user"
 import { createCustomerUser } from "../../../helpers/create-customer-user"
 import { generatePublishableKey, generateStoreHeaders } from "../../../helpers/create-admin-user"
+import { enableStorePayments } from "../../../helpers/enable-store-payments"
 
 jest.setTimeout(120000)
 
@@ -47,6 +48,15 @@ medusaIntegrationTestRunner({
                     name: "Vendor Order Seller 2",
                 })
                 _seller2 = seller2Result.seller
+
+                // Checkout only accepts payment methods the store enabled.
+                await enableStorePayments(appContainer, _seller1.id)
+                await enableStorePayments(appContainer, _seller2.id)
+                // Checkout only delivers inside the store's delivery areas.
+                await appContainer.resolve(MercurModules.MARKETPLACE_PROFILE).createStoreDeliveryAreas([
+                    { seller_id: _seller1.id, area_name: "Everywhere", area_type: "all", is_active: true },
+                    { seller_id: _seller2.id, area_name: "Everywhere", area_type: "all", is_active: true },
+                ])
                 seller2Headers = seller2Result.headers
 
                 // Create customer
@@ -276,6 +286,16 @@ medusaIntegrationTestRunner({
                         region_id: region.id,
                         sales_channel_id: salesChannel.id,
                         currency_code: "usd",
+                        // Checkout needs the address's pincode and coordinates.
+                        shipping_address: {
+                            first_name: "Test",
+                            last_name: "Customer",
+                            address_1: "1 Example Street",
+                            city: "New York",
+                            country_code: "us",
+                            postal_code: "10001",
+                            metadata: { latitude: 40.7506, longitude: -73.9972 },
+                        },
                     },
                     storeHeaders
                 )
@@ -387,6 +407,19 @@ medusaIntegrationTestRunner({
                     expect(response.status).toEqual(200)
                     expect(response.data.order).toBeDefined()
                     expect(response.data.order.id).toEqual(order.id)
+                })
+
+                it("shows the same branch, delivery type and store status as the orders list (KXQA-16)", async () => {
+                    const { order } = await createCompletedOrder(seller1Headers, product1, stockLocation1)
+
+                    const detail = (await api.get(`/vendor/orders/${order.id}`, seller1Headers)).data.order
+                    const listed = (await api.get(`/vendor/orders?id=${order.id}`, seller1Headers)).data.orders[0]
+
+                    expect(detail.stock_location).toEqual({ id: stockLocation1.id, name: stockLocation1.name })
+                    expect(detail.fulfillment_type).toEqual("delivery")
+                    for (const key of ["stock_location", "fulfillment_type", "store_status", "payment_mode", "item_count"]) {
+                        expect(detail[key]).toEqual(listed[key])
+                    }
                 })
 
                 it("should not allow vendor to access another vendor's order", async () => {

@@ -40,171 +40,147 @@ medusaIntegrationTestRunner({
       const path = (sellerId: string) =>
         `/vendor/store-onboarding/${sellerId}/delivery-areas`
 
-      it("saves and lists delivery areas", async () => {
-        const save = await api.post(
-          path(sellerA.id),
-          {
-            areas: [
-              { area_sense_id: "AS-101", area_name: "Kochi Central" },
-              { area_sense_id: "AS-102", area_name: "Edappally" },
-            ],
-          },
-          headersA
-        )
-        expect(save.status).toBe(200)
-        expect(save.data.delivery_areas).toHaveLength(2)
+      // Thiruvananthapuram, inside the 5 km radius used below.
+      const CENTER = { lat: 8.5241, lng: 76.9366 }
+      const SQUARE = {
+        type: "Polygon",
+        coordinates: [
+          [
+            [76.90, 8.50],
+            [76.97, 8.50],
+            [76.97, 8.56],
+            [76.90, 8.56],
+            [76.90, 8.50],
+          ],
+        ],
+      }
+
+      const create = (body: Record<string, unknown>, headers = headersA) =>
+        api.post(path(sellerA.id), body, headers).catch((e: any) => e.response)
+
+      it("creates radius, polygon, pincode and store-wide areas and lists them", async () => {
+        const radius = await create({
+          area_name: "City 5 km",
+          area_type: "radius",
+          center_lat: CENTER.lat,
+          center_lng: CENTER.lng,
+          radius_km: 5,
+        })
+        expect(radius.status).toBe(201)
+        expect(radius.data.delivery_area).toMatchObject({
+          area_name: "City 5 km",
+          area_type: "radius",
+          radius_km: 5,
+          is_active: true,
+          stock_location_id: null,
+        })
+        expect((await create({ area_name: "Square", area_type: "polygon", polygon: SQUARE })).status).toBe(201)
+        expect(
+          (await create({ area_name: "Pincodes", area_type: "pincodes", postal_codes: ["695004", " 695001 "] })).status
+        ).toBe(201)
+        expect((await create({ area_name: "Everywhere", area_type: "all" })).status).toBe(201)
 
         const list = await api.get(path(sellerA.id), headersA)
         expect(list.status).toBe(200)
-        expect(list.data.delivery_areas).toHaveLength(2)
-        expect(
-          list.data.delivery_areas.map((a: any) => a.area_sense_id).sort()
-        ).toEqual(["AS-101", "AS-102"])
+        expect(list.data.delivery_areas.map((a: any) => a.area_type)).toEqual(["radius", "polygon", "pincodes", "all"])
+        const pincodes = list.data.delivery_areas.find((a: any) => a.area_type === "pincodes")
+        expect(pincodes.postal_codes.sort()).toEqual(["695001", "695004"])
       })
 
-      it("replaces existing areas on re-save", async () => {
-        await api.post(
-          path(sellerA.id),
-          {
-            areas: [
-              { area_sense_id: "AS-101", area_name: "Kochi Central" },
-              { area_sense_id: "AS-102", area_name: "Edappally" },
-            ],
-          },
-          headersA
-        )
-
-        await api.post(
-          path(sellerA.id),
-          { areas: [{ area_sense_id: "AS-103", area_name: "Kakkanad" }] },
-          headersA
-        )
-
+      it("refuses an area without the geometry its type needs", async () => {
+        expect((await create({ area_name: "No centre", area_type: "radius", radius_km: 5 })).status).toBe(400)
+        expect((await create({ area_name: "No pincodes", area_type: "pincodes", postal_codes: [] })).status).toBe(400)
+        expect(
+          (await create({ area_name: "Line", area_type: "polygon", polygon: { type: "Polygon", coordinates: [[[76.9, 8.5], [76.97, 8.5]]] } }))
+            .status
+        ).toBe(400)
         const list = await api.get(path(sellerA.id), headersA)
-        expect(list.data.delivery_areas).toHaveLength(1)
-        expect(list.data.delivery_areas[0].area_sense_id).toBe("AS-103")
+        expect(list.data.delivery_areas).toHaveLength(0)
+      })
+
+      it("updates an area, clearing old geometry when the type changes", async () => {
+        const created = await create({
+          area_name: "City 5 km",
+          area_type: "radius",
+          center_lat: CENTER.lat,
+          center_lng: CENTER.lng,
+          radius_km: 5,
+        })
+        const id = created.data.delivery_area.id
+
+        const switched = await api.post(
+          `${path(sellerA.id)}/${id}`,
+          { area_name: "Central pincodes", area_type: "pincodes", postal_codes: ["695001"] },
+          headersA
+        )
+        expect(switched.status).toBe(200)
+        expect(switched.data.delivery_area).toMatchObject({
+          id,
+          area_name: "Central pincodes",
+          area_type: "pincodes",
+          postal_codes: ["695001"],
+          center_lat: null,
+          radius_km: null,
+        })
+
+        const off = await api.post(`${path(sellerA.id)}/${id}`, { is_active: false }, headersA)
+        expect(off.data.delivery_area.is_active).toBe(false)
       })
 
       it("deletes a single delivery area", async () => {
-        await api.post(
-          path(sellerA.id),
-          {
-            areas: [
-              { area_sense_id: "AS-101", area_name: "Kochi Central" },
-              { area_sense_id: "AS-102", area_name: "Edappally" },
-            ],
-          },
-          headersA
-        )
+        const first = await create({ area_name: "Kochi Central", area_type: "pincodes", postal_codes: ["682001"] })
+        await create({ area_name: "Edappally", area_type: "pincodes", postal_codes: ["682024"] })
 
-        const del = await api.delete(`${path(sellerA.id)}/AS-101`, headersA)
+        const del = await api.delete(`${path(sellerA.id)}/${first.data.delivery_area.id}`, headersA)
         expect(del.status).toBe(200)
         expect(del.data.deleted).toBe(true)
 
         const list = await api.get(path(sellerA.id), headersA)
-        expect(list.data.delivery_areas).toHaveLength(1)
-        expect(list.data.delivery_areas[0].area_sense_id).toBe("AS-102")
+        expect(list.data.delivery_areas.map((a: any) => a.area_name)).toEqual(["Edappally"])
+      })
+
+      it("tests a pincode or location against the areas", async () => {
+        await create({
+          area_name: "City 5 km",
+          area_type: "radius",
+          center_lat: CENTER.lat,
+          center_lng: CENTER.lng,
+          radius_km: 5,
+        })
+        await create({ area_name: "Pincodes", area_type: "pincodes", postal_codes: ["682001"] })
+
+        const inside = await api.post(
+          `/vendor/store-onboarding/${sellerA.id}/delivery-areas-test`,
+          { latitude: 8.51, longitude: 76.94 },
+          headersA
+        )
+        expect(inside.status).toBe(200)
+        expect(inside.data).toMatchObject({ deliverable: true })
+        expect(inside.data.matched_areas.map((a: any) => a.area_name)).toEqual(["City 5 km"])
+
+        const byPincode = await api.post(
+          `/vendor/store-onboarding/${sellerA.id}/delivery-areas-test`,
+          { postal_code: "682001" },
+          headersA
+        )
+        expect(byPincode.data.matched_areas.map((a: any) => a.area_name)).toEqual(["Pincodes"])
+
+        const outside = await api.post(
+          `/vendor/store-onboarding/${sellerA.id}/delivery-areas-test`,
+          { latitude: 28.61, longitude: 77.21 },
+          headersA
+        )
+        expect(outside.data).toMatchObject({ deliverable: false, matched_areas: [] })
       })
 
       it("blocks access to another seller's store", async () => {
-        await expect(
-          api.get(path(sellerA.id), headersB)
-        ).rejects.toMatchObject({
+        await expect(api.get(path(sellerA.id), headersB)).rejects.toMatchObject({
           response: { status: expect.any(Number) },
         })
-      })
-
-      describe("Area Sense proxy", () => {
-        const realFetch = global.fetch
-
-        afterEach(() => {
-          global.fetch = realFetch
-          delete process.env.AREASENSE_API_URL
-          delete process.env.AREASENSE_API_KEY
-        })
-
-        it("returns mapped areas from the external service", async () => {
-          process.env.AREASENSE_API_URL = "https://area-sense.example"
-          process.env.AREASENSE_API_KEY = "test-key"
-          global.fetch = jest.fn().mockResolvedValue({
-            ok: true,
-            json: async () => ({
-              message: "ok",
-              data: [
-                { id: "AS-1", area_name: "Area One", is_active: true },
-                { id: "AS-2", area_name: "Area Two", is_active: true },
-              ],
-              total_count: "2",
-            }),
-          }) as unknown as typeof fetch
-
-          const res = await api.get(
-            "/vendor/store-onboarding/area-sense/areas?search=area",
-            headersA
-          )
-          expect(res.status).toBe(200)
-          expect(res.data.areas).toHaveLength(2)
-          expect(res.data.areas[0]).toMatchObject({
-            area_sense_id: "AS-1",
-            area_name: "Area One",
-          })
-        })
-
-        it("errors when Area Sense is not configured", async () => {
-          await expect(
-            api.get("/vendor/store-onboarding/area-sense/areas", headersA)
-          ).rejects.toMatchObject({
-            response: { status: 400 },
-          })
-        })
-
-        it("uses the store_profile happilee_api_key over the env fallback", async () => {
-          const service = appContainer.resolve(
-            MercurModules.MARKETPLACE_PROFILE
-          )
-          await service.createStoreProfiles({
-            seller_id: sellerA.id,
-            happilee_api_key: "seller-key",
-          })
-
-          process.env.AREASENSE_API_URL = "https://area-sense.example"
-          process.env.AREASENSE_API_KEY = "env-key"
-
-          const fetchMock = jest.fn().mockResolvedValue({
-            ok: true,
-            json: async () => ({ message: "ok", data: [], total_count: "0" }),
-          })
-          global.fetch = fetchMock as unknown as typeof fetch
-
-          const res = await api.get(
-            "/vendor/store-onboarding/area-sense/areas",
-            headersA
-          )
-          expect(res.status).toBe(200)
-
-          const [, init] = fetchMock.mock.calls[0]
-          expect(init.headers["x-api-key"]).toBe("seller-key")
-        })
-
-        it("falls back to the env key when the store has no key (draft mode)", async () => {
-          process.env.AREASENSE_API_URL = "https://area-sense.example"
-          process.env.AREASENSE_API_KEY = "env-key"
-
-          const fetchMock = jest.fn().mockResolvedValue({
-            ok: true,
-            json: async () => ({ message: "ok", data: [], total_count: "0" }),
-          })
-          global.fetch = fetchMock as unknown as typeof fetch
-
-          const res = await api.get(
-            "/vendor/store-onboarding/area-sense/areas",
-            headersA
-          )
-          expect(res.status).toBe(200)
-
-          const [, init] = fetchMock.mock.calls[0]
-          expect(init.headers["x-api-key"]).toBe("env-key")
-        })
+        const res = await create({ area_name: "Theirs", area_type: "all" }, headersB)
+        expect(res.status).toBeGreaterThanOrEqual(400)
+        const list = await api.get(path(sellerA.id), headersA)
+        expect(list.data.delivery_areas).toHaveLength(0)
       })
     })
   },
