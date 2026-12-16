@@ -4332,8 +4332,8 @@
       "accentTint": "Accent tint (hex)",
       "showInNav": "Show in navbar",
       "showInHomeTiles": "Show in home tiles",
-      "tileImageUrl": "Tile image URL",
-      "megaImageUrl": "Mega-menu image URL",
+      "tileImageUrl": "Tile image",
+      "megaImageUrl": "Mega-menu image",
       "megaCtaUrl": "Promo CTA URL",
       "columnTitle": "Column title",
       "sourceType": "Source",
@@ -4346,15 +4346,30 @@
       "hrefOverride": "Link override (optional)"
     },
     "image": {
-      "upload": "Upload",
+      "upload": "Upload image",
+      "replace": "Replace",
       "remove": "Remove",
-      "hint": "Upload a JPEG, PNG, WebP or SVG up to 5 MB, or paste an image URL.",
+      "hint": "JPEG, PNG, WebP, HEIC or SVG, up to 5 MB.",
       "previewAlt": "{{label}} preview",
-      "previewFailed": "The image at this URL couldn't be loaded.",
+      "previewFailed": "This image couldn't be loaded. Upload it again.",
       "errors": {
         "wrongType": "Choose a JPEG, PNG, WebP, HEIC or SVG image.",
         "tooLarge": "The image is larger than 5 MB.",
         "failed": "The image couldn't be uploaded. Try again."
+      }
+    },
+    "addCategory": {
+      "button": "Add category",
+      "nameLabel": "New category name",
+      "namePlaceholder": "e.g. Ayurveda",
+      "create": "Create",
+      "hint": "Creates a top-level category you can set up here. Add sub-categories and products in Categories.",
+      "created": "{{name}} added",
+      "failed": "The category couldn't be created. Try again.",
+      "errors": {
+        "required": "Enter a name.",
+        "duplicate": "A category with this name already exists.",
+        "tooLong": "Use at most {{max}} characters."
       }
     },
     "sources": {
