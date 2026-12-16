@@ -6,6 +6,7 @@ import { TwoColumnPage } from "@components/layout/pages";
 import { useOrder } from "@hooks/api/orders";
 
 import { OrderCustomerSection } from "./_components/order-customer-section";
+import { OrderDeliverySection } from "./_components/order-delivery-section";
 import { OrderFulfillmentSection } from "./_components/order-fulfillment-section";
 import { OrderGeneralSection } from "./_components/order-general-section";
 import { OrderPaymentSection } from "./_components/order-payment-section";
@@ -67,6 +68,7 @@ const Root = ({ children }: { children?: ReactNode }) => {
             <OrderFulfillmentSection order={order} />
           </TwoColumnPage.Main>
           <TwoColumnPage.Sidebar>
+            <OrderDeliverySection order={order} />
             <OrderCustomerSection order={order} />
           </TwoColumnPage.Sidebar>
         </TwoColumnPage>
@@ -83,5 +85,6 @@ export const OrderDetailPage = Object.assign(Root, {
   MainSummarySection: OrderSummarySection,
   MainPaymentSection: OrderPaymentSection,
   MainFulfillmentSection: OrderFulfillmentSection,
+  SidebarDeliverySection: OrderDeliverySection,
   SidebarCustomerSection: OrderCustomerSection,
 });
