@@ -24,7 +24,8 @@ import { useTranslation } from "react-i18next";
 
 import { fetchQuery } from "@lib/client";
 
-import { ImageUrlField } from "./image-url-field";
+import { AddCategory } from "./add-category";
+import { ImageUploadField } from "./image-upload-field";
 
 type VendorNavigationResponse = {
   configs: CategoryMerchandisingDTO[];
@@ -331,12 +332,13 @@ export const NavigationSection = () => {
             <Text size="small" className="text-ui-fg-subtle">
               {t("general.loading")}
             </Text>
-          ) : categories.length === 0 ? (
-            <Text size="small" className="text-ui-fg-subtle">
-              {t("storefrontNav.noCategories")}
-            </Text>
           ) : (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {categories.length === 0 && (
+                <Text size="small" className="text-ui-fg-subtle">
+                  {t("storefrontNav.noCategories")}
+                </Text>
+              )}
               {categories.map((cat) => {
                 const isSelected = cat.id === selectedCategoryId;
                 return (
@@ -355,6 +357,10 @@ export const NavigationSection = () => {
                   </Button>
                 );
               })}
+              <AddCategory
+                existing={categories}
+                onCreated={(id) => setSelectedCategoryId(id)}
+              />
             </div>
           )}
         </div>
@@ -474,13 +480,13 @@ export const NavigationSection = () => {
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <ImageUrlField
+              <ImageUploadField
                 label={t("storefrontNav.fields.tileImageUrl")}
                 value={draft.tile_image_url}
                 onChange={(url) => setDraft({ ...draft, tile_image_url: url })}
                 testId="nav-tile-image"
               />
-              <ImageUrlField
+              <ImageUploadField
                 label={t("storefrontNav.fields.megaImageUrl")}
                 value={draft.mega_image_url}
                 onChange={(url) => setDraft({ ...draft, mega_image_url: url })}
