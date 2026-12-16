@@ -4974,10 +4974,6 @@
     "seeAll": "See all"
   },
   "storePricing": {
-    "provider": {
-      "gofrugal": "GoFrugal",
-      "default": "POS"
-    },
     "section": {
       "title": "Pricing",
       "description": "What customers pay for each variant today.",
@@ -4987,12 +4983,12 @@
       "selling": "Your selling price",
       "pays": "Customers pay",
       "why": "Why",
-      "fromPos": "from {{provider}}",
+      "fromPos": "Synced",
       "sameAsMrp": "Same as MRP",
-      "posPrice": "{{provider}} {{price}}",
+      "posPrice": "Synced {{price}}",
       "off": "{{pct}}% off MRP",
       "groupPrice": "{{price}} for {{groups}}",
-      "footer": "Customers always pay the lowest of: MRP, your selling price, the POS price and any running sale. Group prices apply only to signed-in shoppers in that group, and search shows the public price.",
+      "footer": "Customers always pay the lowest of: MRP, your selling price and any running sale. Group prices apply only to signed-in shoppers in that group, and search shows the public price.",
       "salesLink": "See Sales & offers",
       "empty": "This product has no variants yet.",
       "loading": "Loading prices…",
@@ -5002,24 +4998,24 @@
     "sources": {
       "mrp": "MRP",
       "offer": "Your selling price",
-      "pos": "{{provider}} price",
+      "pos": "Synced price",
       "sale": "Sale: {{title}}"
     },
     "notices": {
-      "undercut": "Your web-only price {{offer}} no longer applies: the {{provider}} price is now lower ({{pos}}). Remove it, or set a lower one.",
-      "held": "{{provider}} isn't pricing this variant right now ({{reason}}), so it may not be for sale online."
+      "undercut": "Your web-only price {{offer}} no longer applies: the synced price is now lower ({{pos}}). Remove it, or set a lower one.",
+      "held": "This variant's synced price is on hold ({{reason}}), so it may not be for sale online."
     },
     "edit": {
       "title": "Edit prices",
       "description": "MRP is the printed price. Add a selling price only if you sell for less.",
       "mrp": "MRP",
-      "mrpFromPos": "From {{provider}} · updates each sync",
+      "mrpFromPos": "Synced · updates on each sync",
       "selling": "Selling price",
       "webOnly": "Web-only price",
       "sellingPlaceholder": "Same as MRP",
-      "webOnlyPlaceholder": "Use {{provider}} {{price}}",
+      "webOnlyPlaceholder": "Use synced {{price}}",
       "pct": "% off MRP",
-      "posHint": "{{provider}} sells this at {{price}}. Leave empty to use that, or set a lower price for online orders only.",
+      "posHint": "This variant syncs at {{price}}. Leave empty to use that, or set a lower price for online orders only.",
       "willPay": "Customers will pay {{price}}",
       "willPayOff": "Customers will pay {{price}} ({{pct}}% off)",
       "saleNote": "The running sale “{{title}}” sells it at {{price}} until it ends.",
@@ -5032,8 +5028,8 @@
         "mrpRequired": "Enter the MRP before a selling price.",
         "mrpNegative": "MRP can't be negative.",
         "offerAboveMrp": "Selling price can't be more than the MRP ({{mrp}}).",
-        "offerNotBelowPos": "Must be lower than the {{provider}} price ({{pos}}), or customers keep paying the {{provider}} price.",
-        "posMrp": "This MRP comes from {{provider}} and updates on each sync."
+        "offerNotBelowPos": "Must be lower than the synced price ({{pos}}), or customers keep paying the synced price.",
+        "posMrp": "This MRP is synced and updates on each sync."
       }
     },
     "create": {
@@ -5046,7 +5042,7 @@
   "sales": {
     "list": {
       "new": "New sale",
-      "note": "Everyday prices aren't set here. Selling prices are set on each product, and POS prices sync automatically. Customers always pay the lowest price that applies.",
+      "note": "Everyday prices aren't set here: selling prices are set on each product. Customers always pay the lowest price that applies.",
       "tabs": {
         "running": "Running",
         "upcoming": "Upcoming",
@@ -5148,7 +5144,7 @@
         "pick": "Choose products and a discount to see the prices.",
         "why": {
           "offer": "your selling price",
-          "pos": "the POS price",
+          "pos": "the synced price",
           "sale": "another running sale",
           "mrp": "the MRP"
         }

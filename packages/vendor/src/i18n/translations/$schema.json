@@ -15706,19 +15706,6 @@
     "storePricing": {
       "type": "object",
       "properties": {
-        "provider": {
-          "type": "object",
-          "properties": {
-            "gofrugal": {
-              "type": "string"
-            },
-            "default": {
-              "type": "string"
-            }
-          },
-          "required": ["gofrugal", "default"],
-          "additionalProperties": false
-        },
         "section": {
           "type": "object",
           "properties": {
@@ -15918,7 +15905,7 @@
           "additionalProperties": false
         }
       },
-      "required": ["provider", "section", "sources", "notices", "edit", "create"],
+      "required": ["section", "sources", "notices", "edit", "create"],
       "additionalProperties": false
     },
     "sales": {

@@ -121,7 +121,7 @@ export const StocksAndPricesEdit = ({
   const handleSave = form.handleSubmit(async (data) => {
     try {
       // Stock only: MRPs and selling prices are set in the product's
-      // Pricing section, which keeps POS-synced MRPs read-only.
+      // Pricing section, which keeps synced MRPs read-only.
       const inventoryPayload = getInventoryLocationLevelsPayload(data.variants)
       await updateInventoryLocationLevels.mutateAsync(inventoryPayload)
 
