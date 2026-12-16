@@ -1,6 +1,6 @@
 import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 
-import { deleteSale, getSale, saleLines, updateSale } from "../../../../workflows/store-pricing"
+import { deleteSale, getSale, saleLines, sellerCurrency, updateSale } from "../../../../workflows/store-pricing"
 import { assertCustomerGroups } from "../helpers"
 import type { VendorUpdateSaleType } from "../validators"
 
@@ -8,7 +8,7 @@ export const GET = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) 
   const sellerId = req.seller_context!.seller_id
   const sale = await getSale(req.scope, sellerId, req.params.id)
   const lines = await saleLines(req.scope, sellerId, req.params.id)
-  res.json({ sale, lines })
+  res.json({ sale, lines, currency_code: await sellerCurrency(req.scope, sellerId) })
 }
 
 export const POST = async (req: AuthenticatedMedusaRequest<VendorUpdateSaleType>, res: MedusaResponse) => {

@@ -6,13 +6,9 @@ import { Text } from "@medusajs/ui"
 import {
   DataGrid,
   createDataGridHelper,
-  createDataGridPriceColumns,
   createDataGridLocationStockColumns,
 } from "@components/data-grid"
 import { useRouteModal } from "@components/modals"
-import { usePricePreferences } from "@hooks/api/price-preferences"
-import { useRegions } from "@hooks/api/regions"
-import { useStore } from "@hooks/api/store"
 import { UpdateVariantStocksSchemaType } from "../schema"
 
 type StocksAndPricesFormProps = {
@@ -26,18 +22,9 @@ export const StocksAndPricesEditForm = ({
   stockLocations,
   product,
 }: StocksAndPricesFormProps) => {
-  const { store } = useStore()
-  const { regions } = useRegions({ limit: 9999 })
-  const { price_preferences: pricePreferences } = usePricePreferences({})
-
   const { setCloseOnEscape } = useRouteModal()
 
-  const columns = useStocksAndPricesGridColumns({
-    stockLocations,
-    currencies: store?.supported_currencies,
-    regions,
-    pricePreferences,
-  })
+  const columns = useStocksAndPricesGridColumns({ stockLocations })
 
   const variants = useWatch({
     control: form.control,
@@ -79,16 +66,11 @@ const columnHelper = createDataGridHelper<
   any
 >()
 
+/** Stock per location only; prices are edited in the product's Pricing section. */
 const useStocksAndPricesGridColumns = ({
   stockLocations = [],
-  currencies = [],
-  regions: _regions = [],
-  pricePreferences = [],
 }: {
   stockLocations?: HttpTypes.AdminStockLocation[]
-  currencies?: HttpTypes.AdminStore["supported_currencies"]
-  regions?: HttpTypes.AdminRegion[]
-  pricePreferences?: HttpTypes.AdminPricePreference[]
 }) => {
   const { t } = useTranslation()
 
@@ -132,21 +114,6 @@ const useStocksAndPricesGridColumns = ({
         },
         t,
       }),
-      ...createDataGridPriceColumns<
-        HttpTypes.AdminProductVariant,
-        any
-      >({
-        currencies: currencies.map((c) => c.currency_code),
-        regions: [],
-        pricePreferences,
-        isReadyOnly: (context) => (context.row.original as any).isProductInfo,
-        getFieldName: (context, value) => {
-          const entity = context.row.original as any
-          if (entity.isProductInfo) return null
-          return `variants.${context.row.index - 1}.prices.${value}`
-        },
-        t,
-      }),
     ]
-  }, [t, currencies, pricePreferences, stockLocations])
+  }, [t, stockLocations])
 }

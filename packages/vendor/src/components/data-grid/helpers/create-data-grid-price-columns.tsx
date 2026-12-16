@@ -21,6 +21,10 @@ type CreateDataGridPriceColumnsProps<
     value: string
   ) => FieldPath<TFieldValues> | null
   t: TFunction
+  /** Translation key for each column's name, given `regionOrCurrency`. */
+  nameTemplateKey?: string
+  /** Column id prefix, so a second set (e.g. selling prices) can sit beside the first. */
+  idPrefix?: string
 }
 
 export const createDataGridPriceColumns = <
@@ -33,6 +37,8 @@ export const createDataGridPriceColumns = <
   isReadyOnly,
   getFieldName,
   t,
+  nameTemplateKey = "fields.priceTemplate",
+  idPrefix = "currency_prices",
 }: CreateDataGridPriceColumnsProps<TData, TFieldValues>): ColumnDef<
   TData,
   unknown
@@ -45,13 +51,13 @@ export const createDataGridPriceColumns = <
         (p) => p.attribute === "currency_code" && p.value === currency
       )
 
-      const translatedCurrencyName = t("fields.priceTemplate", {
+      const translatedCurrencyName = t(nameTemplateKey, {
         regionOrCurrency: currency.toUpperCase(),
       })
 
       return columnHelper.column({
-        id: `currency_prices.${currency}`,
-        name: t("fields.priceTemplate", {
+        id: `${idPrefix}.${currency}`,
+        name: t(nameTemplateKey, {
           regionOrCurrency: currency.toUpperCase(),
         }),
         field: (context) => {

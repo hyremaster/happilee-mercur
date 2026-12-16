@@ -1,6 +1,6 @@
 import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 
-import { assertSellerSale, previewSale } from "../../../workflows/store-pricing"
+import { assertSellerSale, previewSale, sellerCurrency } from "../../../workflows/store-pricing"
 import type { VendorPreviewSaleType } from "../sales/validators"
 
 /** What a sale would do to each chosen product's price, without saving anything. */
@@ -13,5 +13,6 @@ export const POST = async (req: AuthenticatedMedusaRequest<VendorPreviewSaleType
     lines,
     lowered_count: lines.filter((l) => l.lowers_price).length,
     saved_count: lines.filter((l) => l.will_save).length,
+    currency_code: await sellerCurrency(req.scope, sellerId),
   })
 }

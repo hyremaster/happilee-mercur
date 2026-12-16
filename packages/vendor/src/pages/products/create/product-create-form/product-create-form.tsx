@@ -14,7 +14,9 @@ import { useRegions } from "@hooks/api"
 import { useAttributes } from "../../../../hooks/api/attributes"
 import { usePricePreferences } from "@hooks/api/price-preferences"
 import { useCreateProduct } from "@hooks/api/products"
-import { uploadFilesQuery } from "@lib/client"
+import { fetchQuery, uploadFilesQuery } from "@lib/client"
+import { setProductPricing } from "@hooks/api/store-pricing"
+import { parseAmount } from "@lib/store-pricing"
 import {
   PRODUCT_CREATE_FORM_DEFAULTS,
   ProductCreateSchema,
@@ -776,6 +778,7 @@ export const ProductCreateForm = ({
           is_default: undefined,
           inventory_kit: undefined,
           inventory: undefined,
+          offer_prices: undefined,
           prices: Object.keys(variant.prices || {}).map(
             (key: string) => ({
               currency_code: key,
@@ -786,11 +789,45 @@ export const ProductCreateForm = ({
       }),
     }
 
+    // Selling prices are saved right after the product exists (they live in
+    // the store's own price list). Check them against the MRP first.
+    const offerByTitle = new Map<string, number>()
+    const invalidOffers: string[] = []
+    for (const v of mappedVariants as { title?: string; prices?: Record<string, unknown>; offer_prices?: Record<string, unknown> }[]) {
+      for (const [code, raw] of Object.entries(v.offer_prices ?? {})) {
+        const offer = parseAmount(raw as string | number | null | undefined)
+        if (offer === null) continue
+        const mrp = parseAmount((v.prices ?? {})[code] as string | number | null | undefined)
+        if (mrp === null || offer > mrp) invalidOffers.push(v.title ?? "")
+        else if (offer < mrp && v.title) offerByTitle.set(v.title, offer)
+      }
+    }
+    if (invalidOffers.length) {
+      toast.error(t("storePricing.create.invalid", { variants: invalidOffers.join(", ") }))
+      return
+    }
+
     const productData = await mutateAsync(payloadToSend as any, {
       onError: (error) => {
         toast.error(error.message)
       },
     })
+
+    if (offerByTitle.size) {
+      const createdId = (productData as { product: { id: string } }).product.id
+      try {
+        const res = (await fetchQuery(`/vendor/products/${createdId}`, {
+          method: "GET",
+          query: { fields: "id,variants.id,variants.title" },
+        })) as { product: { variants?: { id: string; title: string | null }[] } }
+        const variants = (res.product.variants ?? []).flatMap((v) =>
+          v.title && offerByTitle.has(v.title) ? [{ variant_id: v.id, offer_price: offerByTitle.get(v.title) as number }] : []
+        )
+        if (variants.length) await setProductPricing(createdId, { variants })
+      } catch (err) {
+        toast.error(t("storePricing.create.pricesFailed", { error: err instanceof Error ? err.message : "" }))
+      }
+    }
 
     toast.success(t("products.create.successToast", { title: (productData as any).product.title }))
     handleSuccess(`../${(productData as any).product.id}`)

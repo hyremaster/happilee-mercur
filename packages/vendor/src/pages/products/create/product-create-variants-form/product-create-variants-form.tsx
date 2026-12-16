@@ -491,6 +491,25 @@ const useColumns = ({
             return `variants.${rowData.originalIndex}.prices.${value}`
           },
           t,
+          nameTemplateKey: "storePricing.create.mrpTemplate",
+        }),
+        ...createDataGridPriceColumns<
+          VariantWithIndex,
+          ProductCreateSchemaType
+        >({
+          currencies:
+            store?.supported_currencies?.map(
+              (c) => c.currency_code
+            ) || [],
+          pricePreferences,
+          getFieldName: (context, value) => {
+            const rowData = context.row
+              .original as VariantWithIndex
+            return `variants.${rowData.originalIndex}.offer_prices.${value}`
+          },
+          t,
+          nameTemplateKey: "storePricing.create.sellingTemplate",
+          idPrefix: "offer_prices",
         }),
       ] as ColumnDef<VariantWithIndex>[],
     // Depend on structure key (stable string) instead of attribute array identity.
