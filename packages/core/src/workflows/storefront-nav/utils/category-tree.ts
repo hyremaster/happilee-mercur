@@ -1,5 +1,5 @@
-import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import type { IProductModuleService, MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys, Modules, ProductStatus } from "@medusajs/framework/utils"
 
 import { toPublicCategoryHandle } from "../../marketplace-profile/utils/store-category-handles"
 
@@ -109,4 +109,35 @@ export async function expandSellerCategoryIds(
   }
   const categories = await listSellerActiveCategories(container, sellerId)
   return expandCategoryDescendantsFromList(seedIds, categories)
+}
+
+/**
+ * The seller's top-level categories with no published product in them or in
+ * any of their sub-categories: the storefront would show these as empty pages.
+ */
+export async function listEmptyTopCategoryIds(
+  container: MedusaContainer,
+  sellerId: string
+): Promise<string[]> {
+  const categories = await listSellerActiveCategories(container, sellerId)
+  const byId = new Set(categories.map((c) => c.id))
+  const tops = categories.filter(
+    (c) => !c.parent_category_id || !byId.has(c.parent_category_id)
+  )
+  if (!tops.length) {
+    return []
+  }
+
+  const productModule = container.resolve<IProductModuleService>(Modules.PRODUCT)
+  const empty = await Promise.all(
+    tops.map(async (top) => {
+      const ids = expandCategoryDescendantsFromList([top.id], categories)
+      const [, count] = await productModule.listAndCountProducts(
+        { status: ProductStatus.PUBLISHED, categories: { id: ids } },
+        { take: 1, select: ["id"] }
+      )
+      return count === 0 ? top.id : null
+    })
+  )
+  return empty.filter((id): id is string => id !== null)
 }

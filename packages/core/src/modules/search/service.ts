@@ -7,6 +7,7 @@ import {
   SEARCH_RATING_BUCKETS,
   SearchAnalyticsEntry,
   SearchAnalyticsResult,
+  SearchAnalyticsTotals,
   SearchBranchStockDocument,
   SearchFacetGroup,
   SearchHealthResult,
@@ -66,6 +67,7 @@ import {
 } from "./utils/typesense-client"
 import {
   isSensitiveTrendingTerm,
+  TREND_SIGNAL_RETENTION_DAYS,
   TRENDING_HALF_LIFE_DAYS,
   TRENDING_LIMIT,
   TRENDING_MIN_DAYS,
@@ -1005,10 +1007,52 @@ export default class SearchModuleService extends MedusaService({
     )) as { query: string; count: number }[]
     const toEntries = (rows: { query: string; count: number }[]): SearchAnalyticsEntry[] =>
       rows.map((r) => ({ query: String(r.query), count: Number(r.count) }))
+
+    // The period of the same length just before, for the change shown beside each figure.
+    const prevSince = utcDay(new Date(Date.now() - 2 * windowDays * 86_400_000))
+    const previousByQuery = new Map<string, number>()
+    if (popular.length) {
+      const rows = (await db.execute(
+        `SELECT query, SUM(search_count)::int AS count
+           FROM search_query_stat
+          WHERE seller_id = ? AND day >= ? AND day < ? AND deleted_at IS NULL
+            AND query IN (${popular.map(() => "?").join(", ")})
+          GROUP BY query`,
+        [sellerId, prevSince, since, ...popular.map((r) => r.query)]
+      )) as { query: string; count: number }[]
+      for (const r of rows) previousByQuery.set(String(r.query), Number(r.count))
+    }
+
+    const totals = async (from: string, to: string | null): Promise<SearchAnalyticsTotals> => {
+      const [row] = (await db.execute(
+        `SELECT COALESCE(SUM(search_count), 0)::int AS searches, COALESCE(SUM(nohit_count), 0)::int AS nohits
+           FROM search_query_stat
+          WHERE seller_id = ? AND day >= ? ${to ? "AND day < ?" : ""} AND deleted_at IS NULL`,
+        to ? [sellerId, from, to] : [sellerId, from]
+      )) as { searches: number; nohits: number }[]
+      return { searches: Number(row?.searches ?? 0), nohits: Number(row?.nohits ?? 0), pickers: null }
+    }
+    // Picks are kept for TREND_SIGNAL_RETENTION_DAYS; a period reaching past that has no count.
+    const pickers = async (from: string, to: string | null, reachDays: number): Promise<number | null> => {
+      if (reachDays > TREND_SIGNAL_RETENTION_DAYS) return null
+      const [row] = (await db.execute(
+        `SELECT COUNT(DISTINCT session_hash)::int AS pickers
+           FROM search_trend_signal
+          WHERE seller_id = ? AND day >= ? ${to ? "AND day < ?" : ""} AND deleted_at IS NULL`,
+        to ? [sellerId, from, to] : [sellerId, from]
+      )) as { pickers: number }[]
+      return Number(row?.pickers ?? 0)
+    }
+    const current = await totals(since, null)
+    current.pickers = await pickers(since, null, windowDays)
+    const previous = await totals(prevSince, since)
+    previous.pickers = await pickers(prevSince, since, 2 * windowDays)
+
     return {
-      popular_queries: toEntries(popular),
+      popular_queries: toEntries(popular).map((e) => ({ ...e, previous_count: previousByQuery.get(e.query) ?? 0 })),
       nohits_queries: toEntries(nohits),
       window_days: windowDays,
+      summary: { current, previous },
     }
   }
 
