@@ -67,12 +67,13 @@ export function previewPays(input: { mrp: number | null; offer: number | null; s
     [input.sale, "sale"],
     [input.offer, "offer"],
     [input.synced, "pos"],
-    [input.mrp, "mrp"],
   ]
   let best: [number, PriceSource] | null = null
   for (const [amount, source] of candidates) {
     if (amount === null) continue
     if (!best || amount < best[0]) best = [amount, source]
   }
+  // A price equal to the MRP is no discount, so the MRP is the reason.
+  if (input.mrp !== null && (!best || best[0] >= input.mrp)) return { price: input.mrp, source: "mrp" }
   return best ? { price: best[0], source: best[1] } : { price: null, source: null }
 }
