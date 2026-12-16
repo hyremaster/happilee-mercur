@@ -24,6 +24,8 @@ import { useTranslation } from "react-i18next";
 
 import { fetchQuery } from "@lib/client";
 
+import { ImageUrlField } from "./image-url-field";
+
 type VendorNavigationResponse = {
   configs: CategoryMerchandisingDTO[];
   navigation: StoreNavigationResponse;
@@ -472,32 +474,18 @@ export const NavigationSection = () => {
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div className="flex flex-col gap-1.5">
-                <Label size="small" weight="plus">
-                  {t("storefrontNav.fields.tileImageUrl")}
-                </Label>
-                <Input
-                  size="small"
-                  placeholder="https://..."
-                  value={draft.tile_image_url}
-                  onChange={(e) =>
-                    setDraft({ ...draft, tile_image_url: e.target.value })
-                  }
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label size="small" weight="plus">
-                  {t("storefrontNav.fields.megaImageUrl")}
-                </Label>
-                <Input
-                  size="small"
-                  placeholder="https://..."
-                  value={draft.mega_image_url}
-                  onChange={(e) =>
-                    setDraft({ ...draft, mega_image_url: e.target.value })
-                  }
-                />
-              </div>
+              <ImageUrlField
+                label={t("storefrontNav.fields.tileImageUrl")}
+                value={draft.tile_image_url}
+                onChange={(url) => setDraft({ ...draft, tile_image_url: url })}
+                testId="nav-tile-image"
+              />
+              <ImageUrlField
+                label={t("storefrontNav.fields.megaImageUrl")}
+                value={draft.mega_image_url}
+                onChange={(url) => setDraft({ ...draft, mega_image_url: url })}
+                testId="nav-mega-image"
+              />
               <div className="flex flex-col gap-1.5">
                 <Label size="small" weight="plus">
                   {t("storefrontNav.fields.megaCtaUrl")}

@@ -4345,6 +4345,18 @@
       "labelOverride": "Label override (optional)",
       "hrefOverride": "Link override (optional)"
     },
+    "image": {
+      "upload": "Upload",
+      "remove": "Remove",
+      "hint": "Upload a JPEG, PNG, WebP or SVG up to 5 MB, or paste an image URL.",
+      "previewAlt": "{{label}} preview",
+      "previewFailed": "The image at this URL couldn't be loaded.",
+      "errors": {
+        "wrongType": "Choose a JPEG, PNG, WebP, HEIC or SVG image.",
+        "tooLarge": "The image is larger than 5 MB.",
+        "failed": "The image couldn't be uploaded. Try again."
+      }
+    },
     "sources": {
       "subcategories": "Subcategories",
       "brands": "Brands",
