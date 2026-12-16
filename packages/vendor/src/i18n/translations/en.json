@@ -4535,74 +4535,244 @@
   },
   "storefrontPages": {
     "domain": "Home & Page Sections",
-    "subtitle": "Arrange banners, category tiles, concern tiles, featured brands, and product shelves for your storefront pages.",
-    "loadPage": "Load page",
-    "addSection": "Add section",
-    "createSection": "Create section",
-    "editSection": "Edit section",
-    "empty": "No sections configured yet for '{{slug}}'.",
-    "saved": "Page section saved.",
-    "saveError": "Failed to save section.",
-    "deleted": "Section deleted.",
-    "deleteError": "Failed to delete section.",
-    "reorderError": "Failed to reorder sections.",
-    "selectAttribute": "Select attribute",
-    "selectCategory": "Select category",
-    "selectCollection": "Select collection",
-    "selectTag": "Select tag",
-    "selectBrand": "Select brand",
+    "subtitle": "Build each storefront page from sections: banners, category tiles, brands and product shelves.",
+    "loading": "Loading…",
+    "pages": {
+      "label": "Pages",
+      "count": "{{count}}"
+    },
+    "list": {
+      "title": "Sections on {{page}}",
+      "hint": "Top to bottom, as on the page. Drag to reorder; the switch shows or hides a section straight away.",
+      "empty": "This page has no sections yet.",
+      "add": "Add section",
+      "unsaved": "Unsaved changes",
+      "notSaved": "Not saved yet",
+      "show": "Show {{title}}",
+      "hide": "Hide {{title}}",
+      "saveFirst": "Save or discard your changes first."
+    },
+    "status": {
+      "live": "Live",
+      "hidden": "Hidden",
+      "scheduled": "Starts {{date}}",
+      "ended": "Ended",
+      "new": "New"
+    },
     "types": {
-      "hero_banner": "Hero Banner",
-      "promo_banner": "Promo Banner",
-      "category_tiles": "Category Tiles",
-      "attribute_tiles": "Attribute Tiles (Concerns)",
-      "brand_strip": "Featured Brands",
-      "product_rail": "Product Shelf"
+      "hero_banner": "Big banner",
+      "promo_banner": "Small banner",
+      "category_tiles": "Category tiles",
+      "attribute_tiles": "Shop by concern",
+      "brand_strip": "Brand logos",
+      "product_rail": "Product shelf"
     },
-    "sources": {
-      "category": "Category",
-      "collection": "Collection",
-      "tag": "Tag",
-      "brand": "Brand",
-      "attribute": "Attribute / Concern",
-      "manual": "Manual product IDs",
-      "buy_again": "Buy Again (personalized)"
+    "typeHelp": {
+      "hero_banner": "A large image with a button, usually at the top of a page.",
+      "promo_banner": "A slim strip for an offer or notice.",
+      "category_tiles": "Square cards that take shoppers to categories.",
+      "attribute_tiles": "Buttons for the values of a product filter, such as Concern.",
+      "brand_strip": "A row of brand logos that open brand pages.",
+      "product_rail": "A row of products shoppers can scroll."
     },
-    "sorts": {
-      "default": "Default",
-      "newest": "Newest",
-      "price_asc": "Price: low to high",
-      "price_desc": "Price: high to low",
-      "discount": "Highest discount"
+    "gallery": {
+      "title": "Add a section",
+      "body": "It's added at the bottom of {{page}}. Drag it to move it."
     },
-    "fields": {
-      "type": "Section type",
+    "editor": {
+      "untitled": "Untitled {{type}}",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "none": "Add a section to start building this page."
+    },
+    "heading": {
       "title": "Heading",
-      "subtitle": "Subtitle",
-      "seeAllUrl": "See all link",
-      "startsAt": "Schedule start (optional)",
-      "endsAt": "Schedule end (optional)",
-      "imageUrl": "Desktop image URL",
-      "mobileImageUrl": "Mobile image URL",
-      "ctaLabel": "CTA button label",
-      "ctaUrl": "CTA link",
-      "accentTint": "Accent tint (hex)",
-      "badgeText": "Badge text",
-      "limit": "Max items",
-      "onlyHomeTiles": "Only categories enabled for home tiles",
-      "featuredOnly": "Featured brands only",
-      "attributeHandle": "Attribute",
-      "attributeValue": "Value / slug",
-      "source": "Product source",
-      "sort": "Sort order",
-      "showCountdown": "Show countdown timer",
+      "hint": "Shown above the section. Leave it empty to show none.",
+      "titleLabel": "Title",
+      "titlePlaceholder": "e.g. Bestsellers",
+      "subtitle": "Subtitle"
+    },
+    "banner": {
+      "title": "Banner",
+      "hint": "Upload one image for computers and, if you like, a different one for phones.",
+      "desktop": "Computer image",
+      "desktopSize": "Wide, 1600 × 500 px",
+      "mobile": "Phone image",
+      "mobileSize": "800 × 600 px",
+      "button": "Button text",
+      "buttonPlaceholder": "Shop now",
+      "opens": "Button opens",
+      "opensNone": "Nothing (no button)",
+      "opensCategory": "A category",
+      "opensBrand": "A brand",
+      "opensUrl": "A web address",
+      "pickCategory": "Choose a category",
+      "pickBrand": "Choose a brand",
+      "url": "Web address",
+      "urlPlaceholder": "/offers or https://…",
+      "badge": "Badge",
+      "badgePlaceholder": "e.g. This week only",
+      "colour": "Background colour",
+      "colourHint": "Shown behind the image and while it loads.",
+      "custom": "Custom"
+    },
+    "tiles": {
+      "title": "Which categories?",
+      "home": "Same as the home tiles",
+      "homeHint": "Follows Navigation & Mega Menu: its tiles, order and images",
+      "all": "All categories",
+      "allHint": "Every top-level category, in top bar order",
+      "pick": "I'll choose them",
+      "pickHint": "Pick categories for this section only",
+      "add": "Add a category"
+    },
+    "concern": {
+      "title": "Which filter and values?",
+      "filter": "Filter",
+      "pickFilter": "Choose a filter",
+      "all": "All values",
+      "allHint": "Every value of the filter, in its order",
+      "pick": "I'll choose them",
+      "pickHint": "Only the values you pick, in your order",
+      "add": "Add a value",
+      "noValues": "This filter has no values yet."
+    },
+    "brands": {
+      "title": "Which brands?",
+      "featured": "Featured brands",
+      "featuredHint": "Brands marked as featured in Brands",
+      "all": "All brands",
+      "allHint": "Every active brand",
+      "pick": "I'll choose them",
+      "pickHint": "Only the brands you pick, in your order",
+      "add": "Add a brand"
+    },
+    "shelf": {
+      "title": "Which products?",
+      "sources": {
+        "category": "From a category",
+        "brand": "From a brand",
+        "tag": "With a tag",
+        "attribute": "By a filter",
+        "manual": "Chosen by me",
+        "buy_again": "Buy again",
+        "collection": "From a collection"
+      },
+      "sourceHelp": {
+        "category": "Products in one category, including its sub-categories.",
+        "brand": "Products of one brand.",
+        "tag": "Products with a tag, such as Bestseller.",
+        "attribute": "Products with a filter value, such as Concern: Immunity.",
+        "manual": "Exactly the products you pick, in your order.",
+        "buy_again": "Each signed-in shopper sees products they bought before. Others don't see this shelf.",
+        "collection": "Products in one collection."
+      },
       "category": "Category",
-      "optionalTag": "Optional tag filter",
-      "collection": "Collection",
-      "tag": "Tag",
       "brand": "Brand",
-      "productIds": "Product IDs (comma-separated)",
-      "active": "Active"
+      "tag": "Tag",
+      "onlyTag": "Only products with this tag",
+      "anyTag": "Any tag",
+      "filter": "Filter",
+      "value": "Value",
+      "pickValue": "Choose a value",
+      "collection": "Collection",
+      "order": "Order",
+      "sorts": {
+        "default": "Store's usual order",
+        "newest": "Newest first",
+        "price_asc": "Lowest price first",
+        "price_desc": "Highest price first",
+        "discount": "Biggest discount first"
+      },
+      "products": "Products, in order",
+      "search": "Search products by name",
+      "searching": "Searching…",
+      "noResults": "No products match.",
+      "pickHint": "Pick from your catalogue: no product codes to copy.",
+      "moveUp": "Move {{title}} up",
+      "moveDown": "Move {{title}} down",
+      "remove": "Remove {{title}}",
+      "add": "Add {{title}}"
+    },
+    "count": {
+      "label": "Show up to",
+      "less": "Show fewer",
+      "more": "Show more"
+    },
+    "seeAll": {
+      "label": "Add a “See all” link",
+      "opens": "Opens {{url}}",
+      "change": "Use a different address",
+      "auto": "Use the automatic address",
+      "url": "“See all” address",
+      "placeholder": "/c/beauty or https://…"
+    },
+    "schedule": {
+      "title": "When should it show?",
+      "hint": "Times are your computer's local time.",
+      "always": "Always",
+      "alwaysHint": "Until you hide it",
+      "between": "Between dates",
+      "betweenHint": "For sales, festivals and offers",
+      "from": "From",
+      "until": "Until",
+      "countdown": "Show a countdown to the end",
+      "noStart": "Leave empty to start now",
+      "noEnd": "Leave empty to run until you hide it"
+    },
+    "problems": {
+      "noImage": "Upload a computer image, or this banner shows only its colour.",
+      "noCategories": "Pick at least one category, or this section stays empty.",
+      "noFilter": "Choose a filter for this section.",
+      "noValues": "Pick at least one value, or this section stays empty.",
+      "noBrands": "Pick at least one brand, or this section stays empty.",
+      "noCategory": "Choose a category for this shelf.",
+      "noBrand": "Choose a brand for this shelf.",
+      "noTag": "Choose a tag for this shelf.",
+      "noCollection": "Choose a collection for this shelf.",
+      "noFilterValue": "Choose a filter and a value for this shelf.",
+      "noProducts": "Pick at least one product for this shelf.",
+      "badDates": "The end is before the start.",
+      "ended": "This section has ended and no longer shows. Change the dates or delete it.",
+      "fixFirst": "Fix the problem shown above, then save."
+    },
+    "preview": {
+      "title": "{{page}} page today",
+      "includeAll": "Include hidden & scheduled",
+      "onlyLive": "Only what shows today",
+      "hint": "Follows your edits before you save. The selected section is outlined. Products are placeholders.",
+      "empty": "Nothing shows on this page today.",
+      "noImage": "No image yet",
+      "product": "Product",
+      "buyAgain": "Signed-in shoppers' past buys"
+    },
+    "saveBar": {
+      "label": "Unsaved changes",
+      "text": "Unsaved changes to {{title}}",
+      "discard": "Discard"
+    },
+    "switchConfirm": {
+      "title": "Save changes to {{title}}?",
+      "body": "You have unsaved changes. Save them before opening another section or page, or discard them.",
+      "keep": "Keep editing",
+      "save": "Save and continue"
+    },
+    "deleteConfirm": {
+      "title": "Delete {{title}}?",
+      "body": "It's removed from the {{page}} page. To use it again later, hide it instead.",
+      "confirm": "Delete"
+    },
+    "toasts": {
+      "saved": "{{title}} saved",
+      "created": "{{title}} added",
+      "deleted": "Section deleted",
+      "shown": "{{title}} shown",
+      "hidden": "{{title}} hidden",
+      "orderSaved": "Order saved",
+      "duplicated": "Copy added below, hidden until you switch it on",
+      "copySuffix": "{{title}} (copy)",
+      "saveError": "Couldn't save the section.",
+      "deleteError": "Couldn't delete the section."
     }
   },
   "searchSettings": {

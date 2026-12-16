@@ -1,1141 +1,486 @@
-import {
-  BrandDTO,
-  ProductRailSort,
-  ProductRailSource,
-  StorefrontSectionDTO,
-  StorefrontSectionType,
-} from "@mercurjs/types";
-import {
-  Badge,
-  Button,
-  Container,
-  Heading,
-  Input,
-  Label,
-  Select,
-  Switch,
-  Text,
-  toast,
-} from "@medusajs/ui";
+import { BrandDTO, StoreNavigationResponse, StorefrontSectionDTO, StorefrontSectionType } from "@mercurjs/types";
+import { Button, Container, Heading, Prompt, Tabs, Text, toast, usePrompt } from "@medusajs/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { fetchQuery } from "@lib/client";
 
-type VendorPageSectionsResponse = {
-  page_slug: string;
-  sections: StorefrontSectionDTO[];
-};
+import { PagePreview, type HomeTile } from "./page-preview";
+import { usePickedProducts } from "./product-picker";
+import {
+  isBlocking,
+  moveAfter,
+  newDraft,
+  pageName,
+  sameDraft,
+  sectionProblem,
+  sectionStatus,
+  toBody,
+  toDraft,
+  type AttributeRef,
+  type PickerRefs,
+  type SectionDraft,
+} from "./section-draft";
+import { SectionEditor } from "./section-editor";
+import { SectionGallery } from "./section-gallery";
+import { SectionList, type RowStatus, type SectionRow } from "./section-list";
 
-type CategoryOption = { id: string; name: string; handle: string };
-type CollectionOption = { id: string; title: string; handle: string };
-type TagOption = { id: string; value: string };
-type AttributeOption = { id: string; name: string; handle: string };
+type PagesResponse = { pages: { slug: string; section_count: number }[] };
+type SectionsResponse = { page_slug: string; sections: StorefrontSectionDTO[] };
+type CategoryRow = { id: string; name: string; handle: string; parent_category_id?: string | null };
 
-type SectionFormState = {
-  id?: string;
-  type: StorefrontSectionType;
-  title: string;
-  subtitle: string;
-  see_all_url: string;
-  is_active: boolean;
-  starts_at: string;
-  ends_at: string;
-  // Banner config
-  image_url: string;
-  mobile_image_url: string;
-  cta_label: string;
-  cta_url: string;
-  accent_tint: string;
-  badge_text: string;
-  // Category / Attribute / Brand tiles config
-  limit: string;
-  only_home_tiles: boolean;
-  featured_only: boolean;
-  attribute_handle: string;
-  attribute_value: string;
-  // Product rail config
-  source: ProductRailSource;
-  category_id: string;
-  collection_id: string;
-  tag_id: string;
-  brand_id: string;
-  product_ids_csv: string;
-  sort: ProductRailSort;
-  show_countdown: boolean;
-};
+type Pending = { kind: "section"; key: string } | { kind: "page"; slug: string };
 
-const emptyForm = (): SectionFormState => ({
-  type: StorefrontSectionType.PRODUCT_RAIL,
-  title: "",
-  subtitle: "",
-  see_all_url: "",
-  is_active: true,
-  starts_at: "",
-  ends_at: "",
-  image_url: "",
-  mobile_image_url: "",
-  cta_label: "",
-  cta_url: "",
-  accent_tint: "",
-  badge_text: "",
-  limit: "12",
-  only_home_tiles: true,
-  featured_only: true,
-  attribute_handle: "",
-  attribute_value: "",
-  source: ProductRailSource.CATEGORY,
-  category_id: "",
-  collection_id: "",
-  tag_id: "",
-  brand_id: "",
-  product_ids_csv: "",
-  sort: ProductRailSort.DEFAULT,
-  show_countdown: false,
-});
+const PAGES_KEY = ["vendor-pages"];
+const sectionsKey = (slug: string) => ["vendor-page-sections", slug];
+const base = (slug: string) => `/vendor/pages/${encodeURIComponent(slug)}/sections`;
 
-function toDateTimeLocal(raw: Date | string | null | undefined): string {
-  if (!raw) return "";
-  const d = new Date(raw);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+let newCounter = 0;
 
-function sectionToForm(sec: StorefrontSectionDTO): SectionFormState {
-  const cfg = (sec.config ?? {}) as Record<string, unknown>;
-  return {
-    id: sec.id,
-    type: sec.type,
-    title: sec.title ?? "",
-    subtitle: sec.subtitle ?? "",
-    see_all_url: sec.see_all_url ?? "",
-    is_active: sec.is_active,
-    starts_at: toDateTimeLocal(sec.starts_at),
-    ends_at: toDateTimeLocal(sec.ends_at),
-    image_url: String(cfg.image_url ?? ""),
-    mobile_image_url: String(cfg.mobile_image_url ?? ""),
-    cta_label: String(cfg.cta_label ?? ""),
-    cta_url: String(cfg.cta_url ?? ""),
-    accent_tint: String(cfg.accent_tint ?? ""),
-    badge_text: String(cfg.badge_text ?? ""),
-    limit: String(cfg.limit ?? 12),
-    only_home_tiles: cfg.only_home_tiles !== false,
-    featured_only: cfg.featured_only !== false,
-    attribute_handle: String(cfg.attribute_handle ?? ""),
-    attribute_value: String(cfg.attribute_value ?? ""),
-    source: (cfg.source as ProductRailSource) ?? ProductRailSource.CATEGORY,
-    category_id: String(cfg.category_id ?? ""),
-    collection_id: String(cfg.collection_id ?? ""),
-    tag_id: String(cfg.tag_id ?? ""),
-    brand_id: String(cfg.brand_id ?? ""),
-    product_ids_csv: Array.isArray(cfg.product_ids)
-      ? (cfg.product_ids as string[]).join(", ")
-      : "",
-    sort: (cfg.sort as ProductRailSort) ?? ProductRailSort.DEFAULT,
-    show_countdown: Boolean(cfg.show_countdown),
-  };
-}
-
-function formToConfig(form: SectionFormState): Record<string, unknown> {
-  const limit = Math.max(1, Math.min(50, Number(form.limit) || 12));
-  switch (form.type) {
-    case StorefrontSectionType.HERO_BANNER:
-    case StorefrontSectionType.PROMO_BANNER:
-      return {
-        image_url: form.image_url.trim() || null,
-        mobile_image_url: form.mobile_image_url.trim() || null,
-        cta_label: form.cta_label.trim() || null,
-        cta_url: form.cta_url.trim() || null,
-        accent_tint: form.accent_tint.trim() || null,
-        badge_text: form.badge_text.trim() || null,
-      };
-    case StorefrontSectionType.CATEGORY_TILES:
-      return {
-        limit,
-        only_home_tiles: form.only_home_tiles,
-      };
-    case StorefrontSectionType.ATTRIBUTE_TILES:
-      return {
-        attribute_handle: form.attribute_handle.trim().toLowerCase(),
-        limit,
-      };
-    case StorefrontSectionType.BRAND_STRIP:
-      return {
-        featured_only: form.featured_only,
-        limit,
-      };
-    case StorefrontSectionType.PRODUCT_RAIL: {
-      const cfg: Record<string, unknown> = {
-        source: form.source,
-        sort: form.sort,
-        limit,
-        show_countdown: form.show_countdown,
-      };
-      if (form.category_id.trim()) cfg.category_id = form.category_id.trim();
-      if (form.collection_id.trim())
-        cfg.collection_id = form.collection_id.trim();
-      if (form.tag_id.trim()) cfg.tag_id = form.tag_id.trim();
-      if (form.brand_id.trim()) cfg.brand_id = form.brand_id.trim();
-      if (form.source === ProductRailSource.ATTRIBUTE) {
-        if (form.attribute_handle.trim()) {
-          cfg.attribute_handle = form.attribute_handle.trim().toLowerCase();
-        }
-        if (form.attribute_value.trim()) {
-          cfg.attribute_value = form.attribute_value.trim();
-        }
-      }
-      if (form.source === ProductRailSource.MANUAL) {
-        cfg.product_ids = form.product_ids_csv
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean);
-      }
-      return cfg;
-    }
-    default:
-      return {};
-  }
-}
-
+/**
+ * Settings › Home & Page Sections. Tabs pick the page; left, its sections in
+ * page order (dragging and the switch save straight away); middle, the chosen
+ * section (saved with the bar at the bottom); right, the page as shoppers see it.
+ */
 export const PageSectionsManager = () => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const prompt = usePrompt();
 
-  const [pageSlug, setPageSlug] = useState("home");
-  const [slugDraft, setSlugDraft] = useState("home");
-  const [formOpen, setFormOpen] = useState(false);
-  const [form, setForm] = useState<SectionFormState>(emptyForm());
+  const [page, setPage] = useState("home");
 
-  const { data, isPending } = useQuery<VendorPageSectionsResponse>({
-    queryKey: ["vendor-page-sections", pageSlug],
-    queryFn: () =>
-      fetchQuery(`/vendor/pages/${encodeURIComponent(pageSlug)}/sections`, {
-        method: "GET",
-      }),
+  const { data: pagesData } = useQuery<PagesResponse>({
+    queryKey: PAGES_KEY,
+    queryFn: () => fetchQuery("/vendor/pages", { method: "GET" }),
   });
-
-  const { data: categoriesData } = useQuery<{
-    product_categories: CategoryOption[];
-  }>({
+  const { data, isPending } = useQuery<SectionsResponse>({
+    queryKey: sectionsKey(page),
+    queryFn: () => fetchQuery(base(page), { method: "GET" }),
+  });
+  const { data: catData } = useQuery<{ product_categories: CategoryRow[] }>({
     queryKey: ["vendor-categories-picker"],
-    queryFn: () =>
-      fetchQuery("/vendor/product-categories", {
-        method: "GET",
-        query: { limit: 200 },
-      }),
+    queryFn: () => fetchQuery("/vendor/product-categories", { method: "GET", query: { limit: 500 } }),
   });
-
-  const { data: collectionsData } = useQuery<{
-    collections: CollectionOption[];
-  }>({
-    queryKey: ["vendor-collections-picker"],
-    queryFn: () =>
-      fetchQuery("/vendor/collections", {
-        method: "GET",
-        query: { limit: 200 },
-      }),
-  });
-
-  const { data: tagsData } = useQuery<{ product_tags: TagOption[] }>({
-    queryKey: ["vendor-tags-picker"],
-    queryFn: () =>
-      fetchQuery("/vendor/product-tags", {
-        method: "GET",
-        query: { limit: 200 },
-      }),
-  });
-
   const { data: brandsData } = useQuery<{ brands: BrandDTO[] }>({
     queryKey: ["vendor-brands", "page-picker"],
-    queryFn: () =>
-      fetchQuery("/vendor/brands", {
-        method: "GET",
-        query: { limit: 200 },
-      }),
+    queryFn: () => fetchQuery("/vendor/brands", { method: "GET", query: { limit: 200 } }),
+  });
+  const { data: tagsData } = useQuery<{ product_tags: { id: string; value: string }[] }>({
+    queryKey: ["vendor-tags-picker"],
+    queryFn: () => fetchQuery("/vendor/product-tags", { method: "GET", query: { limit: 200 } }),
+  });
+  const { data: attrsData } = useQuery<{ attributes: AttributeRef[] }>({
+    queryKey: ["vendor-attributes", "page-picker"],
+    queryFn: () => fetchQuery("/vendor/attributes", { method: "GET", query: { limit: 100 } }),
+  });
+  const { data: navData } = useQuery<{ navigation: StoreNavigationResponse }>({
+    queryKey: ["vendor-navigation"],
+    queryFn: () => fetchQuery("/vendor/navigation", { method: "GET" }),
   });
 
-  const { data: attrsData } = useQuery<{ attributes: AttributeOption[] }>({
-    queryKey: ["vendor-attributes", "page-picker"],
-    queryFn: () =>
-      fetchQuery("/vendor/attributes", {
-        method: "GET",
-        query: { limit: 100 },
-      }),
-  });
+  const refs: PickerRefs = useMemo(() => {
+    const cats = catData?.product_categories ?? [];
+    const handleById = new Map(cats.map((c) => [c.id, c.handle]));
+    return {
+      categories: cats.map((c) => ({ id: c.id, name: c.name, handle: c.handle, parent_handle: c.parent_category_id ? handleById.get(c.parent_category_id) ?? null : null })),
+      brands: (brandsData?.brands ?? []).filter((b) => b.is_active).map((b) => ({ id: b.id, name: b.name, handle: b.handle, is_featured: Boolean(b.is_featured) })),
+      tags: tagsData?.product_tags ?? [],
+      attributes: attrsData?.attributes ?? [],
+    };
+  }, [catData, brandsData, tagsData, attrsData]);
+
+  const homeTiles: HomeTile[] = useMemo(
+    () =>
+      (navData?.navigation?.categories ?? []).map((c) => ({
+        id: c.id,
+        label: c.nav_label || c.name,
+        imageUrl: c.tile_image_url ?? "",
+        accent: c.accent_tint ?? "",
+        inTiles: c.show_in_home_tiles,
+      })),
+    [navData]
+  );
 
   const sections = useMemo(() => data?.sections ?? [], [data?.sections]);
-  const categories = categoriesData?.product_categories ?? [];
-  const collections = collectionsData?.collections ?? [];
-  const tags = tagsData?.product_tags ?? [];
-  const brands = brandsData?.brands ?? [];
-  const attributes = attrsData?.attributes ?? [];
+  const byId = useMemo(() => new Map(sections.map((s) => [s.id, s])), [sections]);
+
+  // List state, changed optimistically and saved straight away.
+  const [order, setOrder] = useState<string[]>([]);
+  const [visible, setVisible] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    setOrder(sections.map((s) => s.id));
+    setVisible(Object.fromEntries(sections.map((s) => [s.id, s.is_active])));
+  }, [sections]);
+
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [draft, setDraft] = useState<SectionDraft | null>(null);
+  const [baseline, setBaseline] = useState<SectionDraft | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+
+  const dirty = Boolean(draft && (draft.id === null || (baseline && !sameDraft(draft, baseline))));
+  const now = new Date();
+
+  // Open the first section when a page loads.
+  useEffect(() => {
+    if (isPending) return;
+    if (selectedKey && (byId.has(selectedKey) || draft?.key === selectedKey)) return;
+    setSelectedKey(sections[0]?.id ?? null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPending, sections]);
+
+  // Load the draft when another section opens; refresh it after a save or
+  // refetch only while it has no unsaved edits.
+  useEffect(() => {
+    if (!selectedKey) {
+      setDraft(null);
+      setBaseline(null);
+      return;
+    }
+    const dto = byId.get(selectedKey);
+    if (!dto) return;
+    const fresh = toDraft(dto, refs);
+    if (draft?.key !== selectedKey || !dirty) {
+      setDraft(fresh);
+      setBaseline(fresh);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedKey, byId, refs]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const refresh = () =>
+    Promise.all([queryClient.invalidateQueries({ queryKey: sectionsKey(page) }), queryClient.invalidateQueries({ queryKey: PAGES_KEY })]);
+
+  const titleOf = (d: SectionDraft) => d.title.trim() || d.cta_label.trim() || t("storefrontPages.editor.untitled", { type: t(`storefrontPages.types.${d.type}`).toLowerCase() });
+  const draftFor = (id: string): SectionDraft | null => {
+    if (draft?.key === id) return draft;
+    const dto = byId.get(id);
+    return dto ? toDraft(dto, refs) : null;
+  };
+  const statusOf = (d: SectionDraft): RowStatus => (d.id === null ? { kind: "new" } : sectionStatus({ ...d, is_active: visible[d.key] ?? d.is_active }, now));
 
   const saveMutation = useMutation({
-    mutationFn: async (state: SectionFormState) => {
-      const body = {
-        type: state.type,
-        title: state.title.trim() || null,
-        subtitle: state.subtitle.trim() || null,
-        see_all_url: state.see_all_url.trim() || null,
-        is_active: state.is_active,
-        starts_at: state.starts_at
-          ? new Date(state.starts_at).toISOString()
-          : null,
-        ends_at: state.ends_at ? new Date(state.ends_at).toISOString() : null,
-        config: formToConfig(state),
-      };
-      if (state.id) {
-        return fetchQuery(
-          `/vendor/pages/${encodeURIComponent(pageSlug)}/sections/${state.id}`,
-          { method: "POST", body },
-        );
-      }
-      return fetchQuery(
-        `/vendor/pages/${encodeURIComponent(pageSlug)}/sections`,
-        { method: "POST", body },
-      );
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["vendor-page-sections", pageSlug],
-      });
-      toast.success(t("storefrontPages.saved"));
-      setFormOpen(false);
-      setForm(emptyForm());
-    },
-    onError: (err: Error) => {
-      toast.error(err.message || t("storefrontPages.saveError"));
-    },
+    mutationFn: (d: SectionDraft) =>
+      d.id
+        ? fetchQuery(`${base(page)}/${d.id}`, { method: "POST", body: toBody(d, refs) })
+        : fetchQuery(base(page), { method: "POST", body: { ...toBody(d, refs), rank: order.length } }),
+    onError: (err: Error) => toast.error(err.message || t("storefrontPages.toasts.saveError")),
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: (sectionId: string) =>
-      fetchQuery(
-        `/vendor/pages/${encodeURIComponent(pageSlug)}/sections/${sectionId}`,
-        { method: "DELETE" },
-      ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["vendor-page-sections", pageSlug],
-      });
-      toast.success(t("storefrontPages.deleted"));
-    },
-    onError: (err: Error) => {
-      toast.error(err.message || t("storefrontPages.deleteError"));
-    },
+  const listMutation = useMutation({
+    mutationFn: (run: () => Promise<unknown>) => run(),
+    onSettled: () => refresh(),
   });
 
-  const reorderMutation = useMutation({
-    mutationFn: (sectionIds: string[]) =>
-      fetchQuery(
-        `/vendor/pages/${encodeURIComponent(pageSlug)}/sections/reorder`,
-        { method: "POST", body: { section_ids: sectionIds } },
-      ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["vendor-page-sections", pageSlug],
-      });
-    },
-    onError: (err: Error) => {
-      toast.error(err.message || t("storefrontPages.reorderError"));
-    },
-  });
-
-  const moveSection = (index: number, delta: -1 | 1) => {
-    const target = index + delta;
-    if (target < 0 || target >= sections.length) return;
-    const ids = sections.map((s) => s.id);
-    const [moved] = ids.splice(index, 1);
-    ids.splice(target, 0, moved);
-    reorderMutation.mutate(ids);
+  const save = async (): Promise<boolean> => {
+    if (!draft) return false;
+    if (isBlocking(sectionProblem(draft, new Date()))) {
+      toast.error(t("storefrontPages.problems.fixFirst"));
+      return false;
+    }
+    let res: { section: StorefrontSectionDTO };
+    try {
+      res = await saveMutation.mutateAsync(draft);
+    } catch {
+      return false;
+    }
+    const fresh = toDraft(res.section, refs);
+    if (!draft.id) setOrder((o) => [...o, fresh.key]);
+    setDraft(fresh);
+    setBaseline(fresh);
+    setSelectedKey(fresh.key);
+    toast.success(t(draft.id ? "storefrontPages.toasts.saved" : "storefrontPages.toasts.created", { title: titleOf(fresh) }));
+    await refresh();
+    return true;
   };
 
+  const discard = () => {
+    if (!draft) return;
+    if (draft.id === null) {
+      setDraft(null);
+      setBaseline(null);
+      setSelectedKey(order[0] ?? null);
+      return;
+    }
+    if (baseline) setDraft(baseline);
+  };
+
+  const go = (target: Pending) => {
+    if (target.kind === "page") {
+      setPage(target.slug);
+      setSelectedKey(null);
+      setDraft(null);
+      setBaseline(null);
+    } else {
+      setSelectedKey(target.key);
+    }
+  };
+
+  const request = (target: Pending) => {
+    if (target.kind === "section" && target.key === selectedKey) return;
+    if (target.kind === "page" && target.slug === page) return;
+    if (dirty) {
+      setPending(target);
+      return;
+    }
+    go(target);
+  };
+
+  const add = (type: StorefrontSectionType) => {
+    setGalleryOpen(false);
+    if (dirty) {
+      toast.error(t("storefrontPages.list.saveFirst"));
+      return;
+    }
+    newCounter += 1;
+    const fresh = newDraft(type, `new:${newCounter}`);
+    setDraft(fresh);
+    setBaseline(fresh);
+    setSelectedKey(fresh.key);
+  };
+
+  const toggle = (id: string, value: boolean) => {
+    const before = visible[id];
+    setVisible({ ...visible, [id]: value });
+    if (draft?.key === id) {
+      setDraft({ ...draft, is_active: value });
+      if (baseline) setBaseline({ ...baseline, is_active: value });
+    }
+    const d = draftFor(id);
+    const title = d ? titleOf(d) : "";
+    listMutation.mutate(() => fetchQuery(`${base(page)}/${id}`, { method: "POST", body: { is_active: value } }), {
+      onSuccess: () => toast.success(t(value ? "storefrontPages.toasts.shown" : "storefrontPages.toasts.hidden", { title })),
+      onError: (err: Error) => {
+        setVisible((v) => ({ ...v, [id]: before }));
+        toast.error(err.message || t("storefrontPages.toasts.saveError"));
+      },
+    });
+  };
+
+  const reorder = (keys: string[]) => {
+    const ids = keys.filter((k) => byId.has(k));
+    const before = order;
+    if (ids.join() === before.join()) return;
+    setOrder(ids);
+    listMutation.mutate(() => fetchQuery(`${base(page)}/reorder`, { method: "POST", body: { section_ids: ids } }), {
+      onSuccess: () => toast.success(t("storefrontPages.toasts.orderSaved")),
+      onError: (err: Error) => {
+        setOrder(before);
+        toast.error(err.message || t("storefrontPages.toasts.saveError"));
+      },
+    });
+  };
+
+  const duplicate = async () => {
+    const source = baseline ?? draft;
+    if (!source?.id) return;
+    const copy = { ...source, id: null, title: t("storefrontPages.toasts.copySuffix", { title: titleOf(source) }), is_active: false };
+    try {
+      const res: { section: StorefrontSectionDTO } = await fetchQuery(base(page), { method: "POST", body: toBody(copy, refs) });
+      const ids = moveAfter([...order, res.section.id], res.section.id, source.id);
+      await fetchQuery(`${base(page)}/reorder`, { method: "POST", body: { section_ids: ids } });
+      setOrder(ids);
+      toast.success(t("storefrontPages.toasts.duplicated"));
+      if (!dirty) setSelectedKey(res.section.id);
+    } catch (err) {
+      toast.error((err as Error).message || t("storefrontPages.toasts.saveError"));
+    }
+    await refresh();
+  };
+
+  const remove = async () => {
+    if (!draft) return;
+    if (draft.id === null) {
+      discard();
+      return;
+    }
+    const ok = await prompt({
+      title: t("storefrontPages.deleteConfirm.title", { title: titleOf(draft) }),
+      description: t("storefrontPages.deleteConfirm.body", { page: pageName(page) }),
+      confirmText: t("storefrontPages.deleteConfirm.confirm"),
+      cancelText: t("actions.cancel"),
+      variant: "danger",
+    });
+    if (!ok) return;
+    const id = draft.id;
+    try {
+      await fetchQuery(`${base(page)}/${id}`, { method: "DELETE" });
+    } catch (err) {
+      toast.error((err as Error).message || t("storefrontPages.toasts.deleteError"));
+      return;
+    }
+    const next = order.filter((x) => x !== id);
+    setOrder(next);
+    setDraft(null);
+    setBaseline(null);
+    setSelectedKey(next[Math.max(0, order.indexOf(id) - 1)] ?? null);
+    toast.success(t("storefrontPages.toasts.deleted"));
+    await refresh();
+  };
+
+  // Rows: saved sections in order, then a new one that isn't saved yet.
+  const rowDrafts = order.flatMap((id) => {
+    const d = draftFor(id);
+    return d ? [d] : [];
+  });
+  if (draft && draft.id === null) rowDrafts.push(draft);
+  const rows: SectionRow[] = rowDrafts.map((d) => ({
+    id: d.key,
+    saved: d.id !== null,
+    type: d.type,
+    title: titleOf(d),
+    status: statusOf(d),
+    visible: visible[d.key] ?? d.is_active,
+    dirty: d.key === draft?.key && dirty,
+  }));
+
+  const pageTabs = useMemo(() => {
+    const list = pagesData?.pages ?? [{ slug: "home", section_count: 0 }];
+    return list.some((p) => p.slug === page) ? list : [...list, { slug: page, section_count: 0 }];
+  }, [pagesData, page]);
+
+  const manualIds = [...new Set(rowDrafts.flatMap((d) => (d.type === StorefrontSectionType.PRODUCT_RAIL ? d.product_ids : [])))];
+  const { data: productsData } = usePickedProducts(manualIds);
+  const products = new Map((productsData?.products ?? []).map((p) => [p.id, p]));
+
+  const pageLabel = pageName(page);
+  const problem = draft ? sectionProblem(draft, now) : null;
+
   return (
-    <div className="flex flex-col gap-y-4">
-      <Container className="divide-y p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
-          <div>
-            <Heading level="h1">{t("storefrontPages.domain")}</Heading>
-            <Text size="small" className="text-ui-fg-subtle">
-              {t("storefrontPages.subtitle")}
-            </Text>
-          </div>
-          <div className="flex items-center gap-2">
-            <Input
-              size="small"
-              value={slugDraft}
-              placeholder="home"
-              onChange={(e) => setSlugDraft(e.target.value)}
+    <div className="flex flex-col gap-y-4 pb-24">
+      <Container className="flex flex-col gap-3 px-6 pb-0 pt-4">
+        <div>
+          <Heading level="h1">{t("storefrontPages.domain")}</Heading>
+          <Text size="small" className="text-ui-fg-subtle">
+            {t("storefrontPages.subtitle")}
+          </Text>
+        </div>
+        <Tabs value={page} onValueChange={(slug) => request({ kind: "page", slug })}>
+          <Tabs.List aria-label={t("storefrontPages.pages.label")} className="flex-wrap pb-3">
+            {pageTabs.map((p) => (
+              <Tabs.Trigger key={p.slug} value={p.slug} data-testid={`page-tab-${p.slug}`}>
+                {pageName(p.slug)}
+                <span className="text-ui-fg-muted ml-1">{p.section_count}</span>
+              </Tabs.Trigger>
+            ))}
+          </Tabs.List>
+        </Tabs>
+      </Container>
+
+      {isPending ? (
+        <Container className="px-6 py-4">
+          <Text size="small" className="text-ui-fg-subtle">
+            {t("storefrontPages.loading")}
+          </Text>
+        </Container>
+      ) : (
+        <div className="flex flex-wrap items-start gap-4">
+          <div className="min-w-0 flex-[1_1_250px] lg:max-w-[320px]">
+            <SectionList
+              pageLabel={pageLabel}
+              rows={rows}
+              selectedId={selectedKey}
+              onSelect={(key) => request({ kind: "section", key })}
+              onReorder={reorder}
+              onToggle={toggle}
+              onAdd={() => setGalleryOpen(true)}
             />
+          </div>
+
+          <div className="min-w-0 flex-[3_1_400px]">
+            {draft ? (
+              <SectionEditor
+                key={draft.key}
+                draft={draft}
+                onChange={setDraft}
+                title={titleOf(draft)}
+                status={statusOf(draft)}
+                problem={problem}
+                refs={refs}
+                onDuplicate={() => void duplicate()}
+                onDelete={() => void remove()}
+                busy={saveMutation.isPending}
+              />
+            ) : (
+              <Container className="px-6 py-4">
+                <Text size="small" className="text-ui-fg-subtle">
+                  {t("storefrontPages.editor.none")}
+                </Text>
+              </Container>
+            )}
+          </div>
+
+          <div className="min-w-0 flex-[2_1_300px] lg:sticky lg:top-4 lg:max-w-[400px]">
+            <PagePreview
+              pageLabel={pageLabel}
+              entries={rowDrafts.map((d) => ({ draft: d, status: statusOf(d) }))}
+              selectedKey={selectedKey}
+              refs={refs}
+              homeTiles={homeTiles}
+              products={products}
+            />
+          </div>
+        </div>
+      )}
+
+      <SectionGallery open={galleryOpen} onOpenChange={setGalleryOpen} pageLabel={pageLabel} onPick={add} />
+
+      {dirty && draft && (
+        <section
+          aria-label={t("storefrontPages.saveBar.label")}
+          className="bg-ui-contrast-bg-base text-ui-contrast-fg-primary fixed bottom-5 left-1/2 z-20 flex max-w-[calc(100%-32px)] -translate-x-1/2 flex-wrap items-center gap-3 rounded-xl py-2 pl-4 pr-2 shadow-elevation-modal"
+          data-testid="page-save-bar"
+        >
+          <Text size="small">{t("storefrontPages.saveBar.text", { title: titleOf(draft) })}</Text>
+          <Button size="small" variant="secondary" onClick={discard} disabled={saveMutation.isPending}>
+            {t("storefrontPages.saveBar.discard")}
+          </Button>
+          <Button size="small" onClick={() => void save()} isLoading={saveMutation.isPending} data-testid="page-save">
+            {t("actions.save")}
+          </Button>
+        </section>
+      )}
+
+      <Prompt open={pending !== null} variant="confirmation">
+        <Prompt.Content>
+          <Prompt.Header>
+            <Prompt.Title>{t("storefrontPages.switchConfirm.title", { title: draft ? titleOf(draft) : "" })}</Prompt.Title>
+            <Prompt.Description>{t("storefrontPages.switchConfirm.body")}</Prompt.Description>
+          </Prompt.Header>
+          <Prompt.Footer>
+            <Prompt.Cancel onClick={() => setPending(null)}>{t("storefrontPages.switchConfirm.keep")}</Prompt.Cancel>
             <Button
               size="small"
               variant="secondary"
               onClick={() => {
-                const next = slugDraft.trim().toLowerCase() || "home";
-                setPageSlug(next);
-                setFormOpen(false);
+                const target = pending;
+                discard();
+                setPending(null);
+                if (target) go(target);
               }}
             >
-              {t("storefrontPages.loadPage")}
+              {t("storefrontPages.saveBar.discard")}
             </Button>
-            <Button
-              size="small"
-              onClick={() => {
-                setForm(emptyForm());
-                setFormOpen(true);
+            <Prompt.Action
+              onClick={async () => {
+                const target = pending;
+                const ok = await save();
+                setPending(null);
+                if (ok && target) go(target);
               }}
             >
-              {t("storefrontPages.addSection")}
-            </Button>
-          </div>
-        </div>
-
-        {formOpen && (
-          <div className="bg-ui-bg-subtle flex flex-col gap-4 px-6 py-4">
-            <div className="flex items-center justify-between">
-              <Heading level="h2">
-                {form.id
-                  ? t("storefrontPages.editSection")
-                  : t("storefrontPages.createSection")}
-              </Heading>
-              <Button
-                size="small"
-                variant="transparent"
-                onClick={() => {
-                  setFormOpen(false);
-                  setForm(emptyForm());
-                }}
-              >
-                {t("actions.cancel")}
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div className="flex flex-col gap-1">
-                <Label size="small" weight="plus">
-                  {t("storefrontPages.fields.type")}
-                </Label>
-                <Select
-                  size="small"
-                  value={form.type}
-                  onValueChange={(v) =>
-                    setForm({ ...form, type: v as StorefrontSectionType })
-                  }
-                >
-                  <Select.Trigger>
-                    <Select.Value />
-                  </Select.Trigger>
-                  <Select.Content>
-                    <Select.Item value={StorefrontSectionType.HERO_BANNER}>
-                      {t("storefrontPages.types.hero_banner")}
-                    </Select.Item>
-                    <Select.Item value={StorefrontSectionType.PROMO_BANNER}>
-                      {t("storefrontPages.types.promo_banner")}
-                    </Select.Item>
-                    <Select.Item value={StorefrontSectionType.CATEGORY_TILES}>
-                      {t("storefrontPages.types.category_tiles")}
-                    </Select.Item>
-                    <Select.Item value={StorefrontSectionType.ATTRIBUTE_TILES}>
-                      {t("storefrontPages.types.attribute_tiles")}
-                    </Select.Item>
-                    <Select.Item value={StorefrontSectionType.BRAND_STRIP}>
-                      {t("storefrontPages.types.brand_strip")}
-                    </Select.Item>
-                    <Select.Item value={StorefrontSectionType.PRODUCT_RAIL}>
-                      {t("storefrontPages.types.product_rail")}
-                    </Select.Item>
-                  </Select.Content>
-                </Select>
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <Label size="small" weight="plus">
-                  {t("storefrontPages.fields.title")}
-                </Label>
-                <Input
-                  size="small"
-                  placeholder="Bestsellers in Beauty"
-                  value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                />
-              </div>
-
-              <div className="flex flex-col gap-1">
-                <Label size="small" weight="plus">
-                  {t("storefrontPages.fields.seeAllUrl")}
-                </Label>
-                <Input
-                  size="small"
-                  placeholder="/c/beauty"
-                  value={form.see_all_url}
-                  onChange={(e) =>
-                    setForm({ ...form, see_all_url: e.target.value })
-                  }
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              <div className="flex flex-col gap-1">
-                <Label size="small" weight="plus">
-                  {t("storefrontPages.fields.subtitle")}
-                </Label>
-                <Input
-                  size="small"
-                  value={form.subtitle}
-                  onChange={(e) =>
-                    setForm({ ...form, subtitle: e.target.value })
-                  }
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <Label size="small" weight="plus">
-                  {t("storefrontPages.fields.startsAt")}
-                </Label>
-                <Input
-                  size="small"
-                  type="datetime-local"
-                  value={form.starts_at}
-                  onChange={(e) =>
-                    setForm({ ...form, starts_at: e.target.value })
-                  }
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <Label size="small" weight="plus">
-                  {t("storefrontPages.fields.endsAt")}
-                </Label>
-                <Input
-                  size="small"
-                  type="datetime-local"
-                  value={form.ends_at}
-                  onChange={(e) =>
-                    setForm({ ...form, ends_at: e.target.value })
-                  }
-                />
-              </div>
-            </div>
-
-            {(form.type === StorefrontSectionType.HERO_BANNER ||
-              form.type === StorefrontSectionType.PROMO_BANNER) && (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <div className="flex flex-col gap-1">
-                  <Label size="small" weight="plus">
-                    {t("storefrontPages.fields.imageUrl")}
-                  </Label>
-                  <Input
-                    size="small"
-                    placeholder="https://..."
-                    value={form.image_url}
-                    onChange={(e) =>
-                      setForm({ ...form, image_url: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <Label size="small" weight="plus">
-                    {t("storefrontPages.fields.mobileImageUrl")}
-                  </Label>
-                  <Input
-                    size="small"
-                    placeholder="https://..."
-                    value={form.mobile_image_url}
-                    onChange={(e) =>
-                      setForm({ ...form, mobile_image_url: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <Label size="small" weight="plus">
-                    {t("storefrontPages.fields.accentTint")}
-                  </Label>
-                  <Input
-                    size="small"
-                    placeholder="#FEF9C3"
-                    value={form.accent_tint}
-                    onChange={(e) =>
-                      setForm({ ...form, accent_tint: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <Label size="small" weight="plus">
-                    {t("storefrontPages.fields.ctaLabel")}
-                  </Label>
-                  <Input
-                    size="small"
-                    placeholder="Shop now"
-                    value={form.cta_label}
-                    onChange={(e) =>
-                      setForm({ ...form, cta_label: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <Label size="small" weight="plus">
-                    {t("storefrontPages.fields.ctaUrl")}
-                  </Label>
-                  <Input
-                    size="small"
-                    placeholder="/c/beauty"
-                    value={form.cta_url}
-                    onChange={(e) =>
-                      setForm({ ...form, cta_url: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <Label size="small" weight="plus">
-                    {t("storefrontPages.fields.badgeText")}
-                  </Label>
-                  <Input
-                    size="small"
-                    placeholder="Seasonal"
-                    value={form.badge_text}
-                    onChange={(e) =>
-                      setForm({ ...form, badge_text: e.target.value })
-                    }
-                  />
-                </div>
-              </div>
-            )}
-
-            {form.type === StorefrontSectionType.CATEGORY_TILES && (
-              <div className="flex flex-wrap items-center gap-6">
-                <div className="w-32">
-                  <Label size="small" weight="plus">
-                    {t("storefrontPages.fields.limit")}
-                  </Label>
-                  <Input
-                    size="small"
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={form.limit}
-                    onChange={(e) =>
-                      setForm({ ...form, limit: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="flex items-center gap-2 pt-5">
-                  <Switch
-                    checked={form.only_home_tiles}
-                    onCheckedChange={(v) =>
-                      setForm({ ...form, only_home_tiles: v })
-                    }
-                  />
-                  <Label size="small">
-                    {t("storefrontPages.fields.onlyHomeTiles")}
-                  </Label>
-                </div>
-              </div>
-            )}
-
-            {form.type === StorefrontSectionType.ATTRIBUTE_TILES && (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <div className="flex flex-col gap-1">
-                  <Label size="small" weight="plus">
-                    {t("storefrontPages.fields.attributeHandle")}
-                  </Label>
-                  <Select
-                    size="small"
-                    value={form.attribute_handle}
-                    onValueChange={(v) =>
-                      setForm({ ...form, attribute_handle: v })
-                    }
-                  >
-                    <Select.Trigger>
-                      <Select.Value
-                        placeholder={t("storefrontPages.selectAttribute")}
-                      />
-                    </Select.Trigger>
-                    <Select.Content>
-                      {attributes.map((a) => (
-                        <Select.Item key={a.id} value={a.handle}>
-                          {a.name} ({a.handle})
-                        </Select.Item>
-                      ))}
-                    </Select.Content>
-                  </Select>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <Label size="small" weight="plus">
-                    {t("storefrontPages.fields.limit")}
-                  </Label>
-                  <Input
-                    size="small"
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={form.limit}
-                    onChange={(e) =>
-                      setForm({ ...form, limit: e.target.value })
-                    }
-                  />
-                </div>
-              </div>
-            )}
-
-            {form.type === StorefrontSectionType.BRAND_STRIP && (
-              <div className="flex flex-wrap items-center gap-6">
-                <div className="w-32">
-                  <Label size="small" weight="plus">
-                    {t("storefrontPages.fields.limit")}
-                  </Label>
-                  <Input
-                    size="small"
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={form.limit}
-                    onChange={(e) =>
-                      setForm({ ...form, limit: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="flex items-center gap-2 pt-5">
-                  <Switch
-                    checked={form.featured_only}
-                    onCheckedChange={(v) =>
-                      setForm({ ...form, featured_only: v })
-                    }
-                  />
-                  <Label size="small">
-                    {t("storefrontPages.fields.featuredOnly")}
-                  </Label>
-                </div>
-              </div>
-            )}
-
-            {form.type === StorefrontSectionType.PRODUCT_RAIL && (
-              <div className="flex flex-col gap-3">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-                  <div className="flex flex-col gap-1">
-                    <Label size="small" weight="plus">
-                      {t("storefrontPages.fields.source")}
-                    </Label>
-                    <Select
-                      size="small"
-                      value={form.source}
-                      onValueChange={(v) =>
-                        setForm({ ...form, source: v as ProductRailSource })
-                      }
-                    >
-                      <Select.Trigger>
-                        <Select.Value />
-                      </Select.Trigger>
-                      <Select.Content>
-                        <Select.Item value={ProductRailSource.CATEGORY}>
-                          {t("storefrontPages.sources.category")}
-                        </Select.Item>
-                        <Select.Item value={ProductRailSource.TAG}>
-                          {t("storefrontPages.sources.tag")}
-                        </Select.Item>
-                        <Select.Item value={ProductRailSource.BRAND}>
-                          {t("storefrontPages.sources.brand")}
-                        </Select.Item>
-                        <Select.Item value={ProductRailSource.ATTRIBUTE}>
-                          {t("storefrontPages.sources.attribute")}
-                        </Select.Item>
-                        <Select.Item value={ProductRailSource.MANUAL}>
-                          {t("storefrontPages.sources.manual")}
-                        </Select.Item>
-                        <Select.Item value={ProductRailSource.BUY_AGAIN}>
-                          {t("storefrontPages.sources.buy_again")}
-                        </Select.Item>
-                      </Select.Content>
-                    </Select>
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <Label size="small" weight="plus">
-                      {t("storefrontPages.fields.sort")}
-                    </Label>
-                    <Select
-                      size="small"
-                      value={form.sort}
-                      onValueChange={(v) =>
-                        setForm({ ...form, sort: v as ProductRailSort })
-                      }
-                    >
-                      <Select.Trigger>
-                        <Select.Value />
-                      </Select.Trigger>
-                      <Select.Content>
-                        <Select.Item value={ProductRailSort.DEFAULT}>
-                          {t("storefrontPages.sorts.default")}
-                        </Select.Item>
-                        <Select.Item value={ProductRailSort.NEWEST}>
-                          {t("storefrontPages.sorts.newest")}
-                        </Select.Item>
-                        <Select.Item value={ProductRailSort.PRICE_ASC}>
-                          {t("storefrontPages.sorts.price_asc")}
-                        </Select.Item>
-                        <Select.Item value={ProductRailSort.PRICE_DESC}>
-                          {t("storefrontPages.sorts.price_desc")}
-                        </Select.Item>
-                        <Select.Item value={ProductRailSort.DISCOUNT}>
-                          {t("storefrontPages.sorts.discount")}
-                        </Select.Item>
-                      </Select.Content>
-                    </Select>
-                  </div>
-
-                  <div className="flex flex-col gap-1">
-                    <Label size="small" weight="plus">
-                      {t("storefrontPages.fields.limit")}
-                    </Label>
-                    <Input
-                      size="small"
-                      type="number"
-                      min={1}
-                      max={50}
-                      value={form.limit}
-                      onChange={(e) =>
-                        setForm({ ...form, limit: e.target.value })
-                      }
-                    />
-                  </div>
-
-                  <div className="flex items-end pb-1">
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        checked={form.show_countdown}
-                        onCheckedChange={(v) =>
-                          setForm({ ...form, show_countdown: v })
-                        }
-                      />
-                      <Label size="small">
-                        {t("storefrontPages.fields.showCountdown")}
-                      </Label>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                  {form.source === ProductRailSource.CATEGORY && (
-                    <>
-                      <div className="flex flex-col gap-1">
-                        <Label size="small" weight="plus">
-                          {t("storefrontPages.fields.category")}
-                        </Label>
-                        <Select
-                          size="small"
-                          value={form.category_id}
-                          onValueChange={(v) =>
-                            setForm({ ...form, category_id: v })
-                          }
-                        >
-                          <Select.Trigger>
-                            <Select.Value
-                              placeholder={t("storefrontPages.selectCategory")}
-                            />
-                          </Select.Trigger>
-                          <Select.Content>
-                            {categories.map((c) => (
-                              <Select.Item key={c.id} value={c.id}>
-                                {c.name}
-                              </Select.Item>
-                            ))}
-                          </Select.Content>
-                        </Select>
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <Label size="small" weight="plus">
-                          {t("storefrontPages.fields.optionalTag")}
-                        </Label>
-                        <Select
-                          size="small"
-                          value={form.tag_id || "__none__"}
-                          onValueChange={(v) =>
-                            setForm({
-                              ...form,
-                              tag_id: v === "__none__" ? "" : v,
-                            })
-                          }
-                        >
-                          <Select.Trigger>
-                            <Select.Value />
-                          </Select.Trigger>
-                          <Select.Content>
-                            <Select.Item value="__none__">—</Select.Item>
-                            {tags.map((tg) => (
-                              <Select.Item key={tg.id} value={tg.id}>
-                                {tg.value}
-                              </Select.Item>
-                            ))}
-                          </Select.Content>
-                        </Select>
-                      </div>
-                    </>
-                  )}
-
-                  {form.source === ProductRailSource.COLLECTION && (
-                    <div className="flex flex-col gap-1">
-                      <Label size="small" weight="plus">
-                        {t("storefrontPages.fields.collection")}
-                      </Label>
-                      <Select
-                        size="small"
-                        value={form.collection_id}
-                        onValueChange={(v) =>
-                          setForm({ ...form, collection_id: v })
-                        }
-                      >
-                        <Select.Trigger>
-                          <Select.Value
-                            placeholder={t("storefrontPages.selectCollection")}
-                          />
-                        </Select.Trigger>
-                        <Select.Content>
-                          {collections.map((col) => (
-                            <Select.Item key={col.id} value={col.id}>
-                              {col.title}
-                            </Select.Item>
-                          ))}
-                        </Select.Content>
-                      </Select>
-                    </div>
-                  )}
-
-                  {form.source === ProductRailSource.TAG && (
-                    <div className="flex flex-col gap-1">
-                      <Label size="small" weight="plus">
-                        {t("storefrontPages.fields.tag")}
-                      </Label>
-                      <Select
-                        size="small"
-                        value={form.tag_id}
-                        onValueChange={(v) => setForm({ ...form, tag_id: v })}
-                      >
-                        <Select.Trigger>
-                          <Select.Value
-                            placeholder={t("storefrontPages.selectTag")}
-                          />
-                        </Select.Trigger>
-                        <Select.Content>
-                          {tags.map((tg) => (
-                            <Select.Item key={tg.id} value={tg.id}>
-                              {tg.value}
-                            </Select.Item>
-                          ))}
-                        </Select.Content>
-                      </Select>
-                    </div>
-                  )}
-
-                  {form.source === ProductRailSource.BRAND && (
-                    <div className="flex flex-col gap-1">
-                      <Label size="small" weight="plus">
-                        {t("storefrontPages.fields.brand")}
-                      </Label>
-                      <Select
-                        size="small"
-                        value={form.brand_id}
-                        onValueChange={(v) => setForm({ ...form, brand_id: v })}
-                      >
-                        <Select.Trigger>
-                          <Select.Value
-                            placeholder={t("storefrontPages.selectBrand")}
-                          />
-                        </Select.Trigger>
-                        <Select.Content>
-                          {brands.map((b) => (
-                            <Select.Item key={b.id} value={b.id}>
-                              {b.name}
-                            </Select.Item>
-                          ))}
-                        </Select.Content>
-                      </Select>
-                    </div>
-                  )}
-
-                  {form.source === ProductRailSource.ATTRIBUTE && (
-                    <>
-                      <div className="flex flex-col gap-1">
-                        <Label size="small" weight="plus">
-                          {t("storefrontPages.fields.attributeHandle")}
-                        </Label>
-                        <Select
-                          size="small"
-                          value={form.attribute_handle}
-                          onValueChange={(v) =>
-                            setForm({ ...form, attribute_handle: v })
-                          }
-                        >
-                          <Select.Trigger>
-                            <Select.Value
-                              placeholder={t("storefrontPages.selectAttribute")}
-                            />
-                          </Select.Trigger>
-                          <Select.Content>
-                            {attributes.map((a) => (
-                              <Select.Item key={a.id} value={a.handle}>
-                                {a.name} ({a.handle})
-                              </Select.Item>
-                            ))}
-                          </Select.Content>
-                        </Select>
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <Label size="small" weight="plus">
-                          {t("storefrontPages.fields.attributeValue")}
-                        </Label>
-                        <Input
-                          size="small"
-                          placeholder="acne-oily-skin"
-                          value={form.attribute_value}
-                          onChange={(e) =>
-                            setForm({
-                              ...form,
-                              attribute_value: e.target.value,
-                            })
-                          }
-                        />
-                      </div>
-                    </>
-                  )}
-
-                  {form.source === ProductRailSource.MANUAL && (
-                    <div className="flex flex-col gap-1 md:col-span-3">
-                      <Label size="small" weight="plus">
-                        {t("storefrontPages.fields.productIds")}
-                      </Label>
-                      <Input
-                        size="small"
-                        placeholder="prod_01..., prod_02..."
-                        value={form.product_ids_csv}
-                        onChange={(e) =>
-                          setForm({ ...form, product_ids_csv: e.target.value })
-                        }
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between pt-2">
-              <div className="flex items-center gap-2">
-                <Switch
-                  checked={form.is_active}
-                  onCheckedChange={(v) => setForm({ ...form, is_active: v })}
-                />
-                <Label size="small">{t("storefrontPages.fields.active")}</Label>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  size="small"
-                  variant="secondary"
-                  onClick={() => {
-                    setFormOpen(false);
-                    setForm(emptyForm());
-                  }}
-                >
-                  {t("actions.cancel")}
-                </Button>
-                <Button
-                  size="small"
-                  isLoading={saveMutation.isPending}
-                  onClick={() => saveMutation.mutate(form)}
-                >
-                  {t("actions.save")}
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <div className="divide-y px-6">
-          {isPending ? (
-            <div className="py-4">
-              <Text size="small" className="text-ui-fg-subtle">
-                {t("general.loading")}
-              </Text>
-            </div>
-          ) : sections.length === 0 ? (
-            <div className="py-4">
-              <Text size="small" className="text-ui-fg-subtle">
-                {t("storefrontPages.empty", { slug: pageSlug })}
-              </Text>
-            </div>
-          ) : (
-            sections.map((sec, idx) => (
-              <div
-                key={sec.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-3"
-              >
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    <Text size="small" weight="plus">
-                      {sec.title || t(`storefrontPages.types.${sec.type}`)}
-                    </Text>
-                    <Badge size="2xsmall" color="blue">
-                      {t(`storefrontPages.types.${sec.type}`)}
-                    </Badge>
-                    <Badge
-                      size="2xsmall"
-                      color={sec.is_active ? "green" : "grey"}
-                    >
-                      {sec.is_active
-                        ? t("statuses.active")
-                        : t("statuses.inactive")}
-                    </Badge>
-                  </div>
-                  {(sec.subtitle || sec.see_all_url) && (
-                    <Text size="xsmall" className="text-ui-fg-subtle">
-                      {[sec.subtitle, sec.see_all_url]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </Text>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="small"
-                    variant="transparent"
-                    disabled={idx === 0 || reorderMutation.isPending}
-                    onClick={() => moveSection(idx, -1)}
-                  >
-                    ↑
-                  </Button>
-                  <Button
-                    size="small"
-                    variant="transparent"
-                    disabled={
-                      idx === sections.length - 1 || reorderMutation.isPending
-                    }
-                    onClick={() => moveSection(idx, 1)}
-                  >
-                    ↓
-                  </Button>
-                  <Button
-                    size="small"
-                    variant="secondary"
-                    onClick={() => {
-                      setForm(sectionToForm(sec));
-                      setFormOpen(true);
-                    }}
-                  >
-                    {t("actions.edit")}
-                  </Button>
-                  <Button
-                    size="small"
-                    variant="danger"
-                    isLoading={deleteMutation.isPending}
-                    onClick={() => deleteMutation.mutate(sec.id)}
-                  >
-                    {t("actions.delete")}
-                  </Button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </Container>
+              {t("storefrontPages.switchConfirm.save")}
+            </Prompt.Action>
+          </Prompt.Footer>
+        </Prompt.Content>
+      </Prompt>
     </div>
   );
 };
