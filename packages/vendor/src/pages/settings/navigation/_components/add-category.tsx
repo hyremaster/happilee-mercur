@@ -65,6 +65,7 @@ export const AddCategory = ({ existing, onCreated }: AddCategoryProps) => {
       <Button
         size="small"
         variant="secondary"
+        className="w-full"
         onClick={() => setOpen(true)}
         data-testid="nav-add-category"
       >

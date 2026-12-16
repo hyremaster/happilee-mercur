@@ -1,4 +1,5 @@
-import { Button, Label, Text, toast } from "@medusajs/ui";
+import { ArrowUpTray } from "@medusajs/icons";
+import { Button, Label, Text, clx, toast } from "@medusajs/ui";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -11,6 +12,13 @@ type ImageUploadFieldProps = {
   /** The stored image URL, or "" for none. */
   value: string;
   onChange: (url: string) => void;
+  /** Recommended size, e.g. "Square, 600 × 600 px". */
+  sizeHint: string;
+  /** The slot's shape, so the preview shows any cropping. */
+  shape: "square" | "portrait";
+  /** Background behind the preview, e.g. the tile colour. */
+  background?: string;
+  optional?: boolean;
   testId: string;
 };
 
@@ -18,7 +26,16 @@ type ImageUploadFieldProps = {
  * An image for the storefront navigation, set by uploading a file (stored
  * through `/vendor/uploads`). Shows the current image with Replace and Remove.
  */
-export const ImageUploadField = ({ label, value, onChange, testId }: ImageUploadFieldProps) => {
+export const ImageUploadField = ({
+  label,
+  value,
+  onChange,
+  sizeHint,
+  shape,
+  background,
+  optional,
+  testId,
+}: ImageUploadFieldProps) => {
   const { t } = useTranslation();
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -41,11 +58,13 @@ export const ImageUploadField = ({ label, value, onChange, testId }: ImageUpload
 
   const url = value.trim();
   const pick = () => fileInput.current?.click();
+  const box = shape === "square" ? "h-24 w-24" : "h-24 w-[72px]";
 
   return (
     <div className="flex flex-col gap-1.5" data-testid={testId}>
       <Label size="small" weight="plus">
         {label}
+        {optional && <span className="text-ui-fg-muted font-normal"> {t("storefrontNav.optional")}</span>}
       </Label>
       <input
         ref={fileInput}
@@ -60,19 +79,24 @@ export const ImageUploadField = ({ label, value, onChange, testId }: ImageUpload
       />
       {url ? (
         <div className="flex items-center gap-3">
-          {previewFailed ? (
-            <Text size="xsmall" className="text-ui-fg-error">
-              {t("storefrontNav.image.previewFailed")}
-            </Text>
-          ) : (
-            <img
-              src={url}
-              alt={t("storefrontNav.image.previewAlt", { label })}
-              className="border-ui-border-base h-16 w-16 rounded-md border object-cover"
-              onError={() => setPreviewFailed(true)}
-            />
-          )}
-          <div className="flex items-center gap-2">
+          <div
+            className={clx(box, "border-ui-border-base flex items-center justify-center overflow-hidden rounded-lg border")}
+            style={{ background: background || undefined }}
+          >
+            {previewFailed ? (
+              <Text size="xsmall" className="text-ui-fg-error px-1 text-center">
+                {t("storefrontNav.image.previewFailed")}
+              </Text>
+            ) : (
+              <img
+                src={url}
+                alt={t("storefrontNav.image.previewAlt", { label })}
+                className="h-full w-full object-cover"
+                onError={() => setPreviewFailed(true)}
+              />
+            )}
+          </div>
+          <div className="flex flex-col items-start gap-1">
             <Button
               type="button"
               size="small"
@@ -100,22 +124,21 @@ export const ImageUploadField = ({ label, value, onChange, testId }: ImageUpload
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-start gap-1">
-          <Button
-            type="button"
-            size="small"
-            variant="secondary"
-            isLoading={uploading}
-            disabled={uploading}
-            onClick={pick}
-            data-testid={`${testId}-upload`}
-          >
-            {t("storefrontNav.image.upload")}
-          </Button>
-          <Text size="xsmall" className="text-ui-fg-subtle">
-            {t("storefrontNav.image.hint")}
+        <button
+          type="button"
+          onClick={pick}
+          disabled={uploading}
+          className="border-ui-border-strong bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover text-ui-fg-subtle flex h-24 w-[208px] flex-col items-center justify-center gap-1 rounded-lg border border-dashed outline-none focus-visible:shadow-borders-focus disabled:opacity-60"
+          data-testid={`${testId}-upload`}
+        >
+          <ArrowUpTray />
+          <Text size="small" weight="plus" className="text-ui-fg-base">
+            {uploading ? t("storefrontNav.image.uploading") : t("storefrontNav.image.upload")}
           </Text>
-        </div>
+          <Text size="xsmall" className="leading-4">
+            {t("storefrontNav.image.sizeHint", { size: sizeHint })}
+          </Text>
+        </button>
       )}
     </div>
   );
