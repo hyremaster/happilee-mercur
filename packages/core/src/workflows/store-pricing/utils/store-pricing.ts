@@ -93,7 +93,7 @@ export async function assertNotSystemManaged(container: MedusaContainer, sellerI
   if (ids.includes(priceListId)) {
     throw new MedusaError(
       MedusaError.Types.NOT_ALLOWED,
-      "This price list is managed automatically. Prices synced from your POS update on each sync, and your own selling prices are set on each product's page."
+      "This price list is managed automatically. Synced prices update on each sync, and your own selling prices are set on each product's page."
     )
   }
 }

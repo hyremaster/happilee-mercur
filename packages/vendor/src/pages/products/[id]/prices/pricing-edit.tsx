@@ -9,7 +9,6 @@ import { KeyboundForm } from "@components/utilities/keybound-form"
 import { useSetProductPricing } from "@hooks/api/store-pricing"
 import { formatMoney, parseAmount, pctOff, previewPays, priceForPct, priceRowError } from "@lib/store-pricing"
 
-import { providerName } from "../_components/product-pricing-section/provider"
 
 type Row = { variant_id: string; mrp: string; offer: string }
 type FormValues = { variants: Row[] }
@@ -17,8 +16,8 @@ type FormValues = { variants: Row[] }
 const toText = (n: number | null) => (n === null ? "" : String(n))
 
 /**
- * Edit each variant's MRP and selling price. A POS-synced variant's MRP comes
- * from the POS; its own price is a web-only price that must be below the POS
+ * Edit each variant's MRP and selling price. A synced variant's MRP comes
+ * from the catalogue sync; its own price is a web-only price that must be below the synced
  * price. Errors show as you type, with the same rules the server checks.
  */
 export const PricingEdit = ({
@@ -68,7 +67,6 @@ export const PricingEdit = ({
     t(`storePricing.edit.errors.${code}`, {
       mrp: money(parseAmount(row.mrp)),
       pos: money(v.synced_selling_price),
-      provider: providerName(t, v.pos_provider_id),
     })
 
   const handleSubmit = form.handleSubmit(async (values) => {
@@ -106,7 +104,6 @@ export const PricingEdit = ({
             const v = byId.get(field.variant_id)
             const row = rows[index]
             if (!v || !row) return null
-            const provider = providerName(t, v.pos_provider_id)
             const st = stateOf(row, v)
             const err = errors[index]
             const effectiveOffer = err ? v.manual_offer_price : st.offer
@@ -139,7 +136,7 @@ export const PricingEdit = ({
                     <Input id={ids.mrp} inputMode="decimal" disabled={v.is_pos_synced} {...form.register(`variants.${index}.mrp`)} className="text-right" />
                     {v.is_pos_synced && (
                       <Text size="xsmall" className="text-ui-fg-subtle">
-                        {t("storePricing.edit.mrpFromPos", { provider })}
+                        {t("storePricing.edit.mrpFromPos")}
                       </Text>
                     )}
                   </div>
@@ -152,7 +149,7 @@ export const PricingEdit = ({
                       inputMode="decimal"
                       placeholder={
                         v.synced_selling_price !== null
-                          ? t("storePricing.edit.webOnlyPlaceholder", { provider, price: money(v.synced_selling_price) })
+                          ? t("storePricing.edit.webOnlyPlaceholder", { price: money(v.synced_selling_price) })
                           : t("storePricing.edit.sellingPlaceholder")
                       }
                       aria-invalid={!!err}
@@ -178,12 +175,12 @@ export const PricingEdit = ({
                 </div>
                 {v.synced_selling_price !== null && (
                   <Text size="xsmall" className="text-ui-fg-subtle">
-                    {t("storePricing.edit.posHint", { provider, price: money(v.synced_selling_price) })}
+                    {t("storePricing.edit.posHint", { price: money(v.synced_selling_price) })}
                   </Text>
                 )}
                 {v.offer_overridden_by_pos && (
                   <Text size="xsmall" className="text-ui-tag-orange-text">
-                    {t("storePricing.notices.undercut", { offer: money(v.manual_offer_price), pos: money(v.synced_selling_price), provider })}
+                    {t("storePricing.notices.undercut", { offer: money(v.manual_offer_price), pos: money(v.synced_selling_price) })}
                   </Text>
                 )}
                 {err && (

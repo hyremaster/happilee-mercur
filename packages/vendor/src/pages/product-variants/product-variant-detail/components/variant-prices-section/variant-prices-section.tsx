@@ -5,7 +5,6 @@ import { Link } from "react-router-dom"
 import { ExtendedAdminProductVariant } from "@custom-types/products"
 import { useProductPricing } from "@hooks/api/store-pricing"
 
-import { providerName } from "../../../../products/[id]/_components/product-pricing-section/provider"
 import {
   PaysCell,
   PricingNotices,
@@ -65,7 +64,7 @@ export function VariantPricesSection({ variant }: VariantPricesSectionProps) {
               <Text size="small">{text.money(v.mrp)}</Text>
               {v.is_pos_synced && (
                 <Text size="xsmall" className="text-ui-fg-subtle">
-                  {t("storePricing.section.fromPos", { provider: providerName(t, v.pos_provider_id) })}
+                  {t("storePricing.section.fromPos")}
                 </Text>
               )}
             </>

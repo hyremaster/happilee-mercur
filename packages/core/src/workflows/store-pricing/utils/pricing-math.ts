@@ -120,7 +120,7 @@ export function validatePricingChanges(current: PricingCurrent[], changes: Prici
 
     const mrpChanged = ch.mrp !== undefined && ch.mrp !== cur.mrp
     if (mrpChanged && cur.is_pos_synced) {
-      err("pos_mrp", "The MRP of this variant comes from the POS sync and can't be changed here.")
+      err("pos_mrp", "This variant's MRP is synced and can't be changed here.")
       continue
     }
     const mrp = ch.mrp === undefined ? cur.mrp : ch.mrp
@@ -146,7 +146,7 @@ export function validatePricingChanges(current: PricingCurrent[], changes: Prici
     if (offerChanged && cur.synced_selling_price !== null && offer >= cur.synced_selling_price) {
       err(
         "offer_not_below_pos",
-        `Must be lower than the POS price (${money(cur.synced_selling_price)}), or customers keep paying the POS price.`
+        `Must be lower than the synced price (${money(cur.synced_selling_price)}), or customers keep paying the synced price.`
       )
     }
   }

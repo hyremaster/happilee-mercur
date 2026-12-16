@@ -5,7 +5,6 @@ import { Link } from "react-router-dom"
 import { useProductPricing } from "@hooks/api/store-pricing"
 
 import { useProductDetailContext } from "../../context"
-import { providerName } from "./provider"
 import { PaysCell, PricingNotices, useVariantPricingText } from "./variant-pricing-parts"
 
 const GRID = "grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-[minmax(0,1.5fr)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1.2fr)]"
@@ -84,7 +83,7 @@ export const ProductPricingSection = () => {
                   <Text size="small">{text.money(v.mrp)}</Text>
                   {v.is_pos_synced && (
                     <Text size="xsmall" className="text-ui-fg-subtle">
-                      {t("storePricing.section.fromPos", { provider: providerName(t, v.pos_provider_id) })}
+                      {t("storePricing.section.fromPos")}
                     </Text>
                   )}
                 </div>
