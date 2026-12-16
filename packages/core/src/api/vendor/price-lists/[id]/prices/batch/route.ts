@@ -10,7 +10,8 @@ import { BatchMethodRequest } from "@medusajs/framework/types"
 import { batchPriceListPricesWorkflow } from "@medusajs/core-flows"
 import { HttpTypes } from "@mercurjs/types"
 
-import { validateSellerPriceList } from "../../../helpers"
+import { validateEditablePriceList } from "../../../helpers"
+import { emitProductsChanged, productIdsForPriceLists } from "../../../../../../workflows/store-pricing"
 import { vendorPriceListPriceFields } from "../../../query-config"
 import {
   VendorCreatePriceListPriceType,
@@ -43,7 +44,8 @@ export const POST = async (
   const id = req.params.id
   const sellerId = req.seller_context!.seller_id
 
-  await validateSellerPriceList(req.scope, sellerId, id)
+  await validateEditablePriceList(req.scope, sellerId, id)
+  const productsBefore = await productIdsForPriceLists(req.scope, [id])
 
   const {
     create = [],
@@ -62,6 +64,8 @@ export const POST = async (
       },
     },
   })
+
+  await emitProductsChanged(req.scope, [...productsBefore, ...(await productIdsForPriceLists(req.scope, [id]))])
 
   const [created, updated] = await promiseAll([
     listPrices(

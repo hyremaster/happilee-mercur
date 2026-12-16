@@ -12,6 +12,10 @@ export const CreateProductVariantSchema = z.object({
   prices: zod
     .record(zod.string(), zod.string().or(zod.number()).optional())
     .optional(),
+  /** Optional selling price per currency; saved right after the variant exists. */
+  offer_prices: zod
+    .record(zod.string(), zod.string().or(zod.number()).optional())
+    .optional(),
   inventory: z
     .array(
       z.object({

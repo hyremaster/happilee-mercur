@@ -24,6 +24,8 @@ export const VendorGetPriceListsParams = createFindParams({
     starts_at: createOperatorMap().optional(),
     ends_at: createOperatorMap().optional(),
     status: z.array(z.nativeEnum(PriceListStatus)).optional(),
+    /** Also list price lists managed automatically (POS sync, product selling prices). */
+    include_system: z.preprocess((v) => v === true || v === "true", z.boolean()).optional(),
   })
 )
 

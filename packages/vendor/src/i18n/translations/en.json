@@ -580,10 +580,10 @@
         "description": "No variants match the current filter criteria."
       },
       "editStocksAndPrices": {
-        "header": "Edit Stocks & Prices",
-        "description": "Manage stock locations and prices for all variants",
-        "action": "Edit Stocks & Prices",
-        "successToast": "Stocks and prices updated successfully"
+        "header": "Edit stock",
+        "description": "Manage stock at each location for all variants. Prices are set in the product's Pricing section.",
+        "action": "Edit stock",
+        "successToast": "Stock updated"
       }
     },
     "attributes": "Attributes",
@@ -2638,8 +2638,8 @@
     "totalSpend": "<0>{{amount}}</0> <1>{{currency}}</1>"
   },
   "priceLists": {
-    "domain": "Price Lists",
-    "subtitle": "Create sales or override prices for specific conditions.",
+    "domain": "Sales & offers",
+    "subtitle": "Timed offers on chosen products, for everyone or a customer group.",
     "delete": {
       "confirmation": "You are about to delete the price list \"{{title}}\". This action cannot be undone.",
       "successToast": "Price list \"{{title}}\" was successfully deleted."
@@ -4972,5 +4972,233 @@
     "menuFor": "Menu open for",
     "navTitle": "Top bar, menus and home tiles",
     "seeAll": "See all"
+  },
+  "storePricing": {
+    "provider": {
+      "gofrugal": "GoFrugal",
+      "default": "POS"
+    },
+    "section": {
+      "title": "Pricing",
+      "description": "What customers pay for each variant today.",
+      "edit": "Edit prices",
+      "variant": "Variant",
+      "mrp": "MRP",
+      "selling": "Your selling price",
+      "pays": "Customers pay",
+      "why": "Why",
+      "fromPos": "from {{provider}}",
+      "sameAsMrp": "Same as MRP",
+      "posPrice": "{{provider}} {{price}}",
+      "off": "{{pct}}% off MRP",
+      "groupPrice": "{{price}} for {{groups}}",
+      "footer": "Customers always pay the lowest of: MRP, your selling price, the POS price and any running sale. Group prices apply only to signed-in shoppers in that group, and search shows the public price.",
+      "salesLink": "See Sales & offers",
+      "empty": "This product has no variants yet.",
+      "loading": "Loading prices…",
+      "loadFailed": "Couldn't load the prices.",
+      "retry": "Retry"
+    },
+    "sources": {
+      "mrp": "MRP",
+      "offer": "Your selling price",
+      "pos": "{{provider}} price",
+      "sale": "Sale: {{title}}"
+    },
+    "notices": {
+      "undercut": "Your web-only price {{offer}} no longer applies: the {{provider}} price is now lower ({{pos}}). Remove it, or set a lower one.",
+      "held": "{{provider}} isn't pricing this variant right now ({{reason}}), so it may not be for sale online."
+    },
+    "edit": {
+      "title": "Edit prices",
+      "description": "MRP is the printed price. Add a selling price only if you sell for less.",
+      "mrp": "MRP",
+      "mrpFromPos": "From {{provider}} · updates each sync",
+      "selling": "Selling price",
+      "webOnly": "Web-only price",
+      "sellingPlaceholder": "Same as MRP",
+      "webOnlyPlaceholder": "Use {{provider}} {{price}}",
+      "pct": "% off MRP",
+      "posHint": "{{provider}} sells this at {{price}}. Leave empty to use that, or set a lower price for online orders only.",
+      "willPay": "Customers will pay {{price}}",
+      "willPayOff": "Customers will pay {{price}} ({{pct}}% off)",
+      "saleNote": "The running sale “{{title}}” sells it at {{price}} until it ends.",
+      "remove": "Remove selling price",
+      "save": "Save",
+      "saved": "Prices saved. Search updates within a minute.",
+      "saveFailed": "Couldn't save the prices.",
+      "fixFirst": "Fix the highlighted prices first.",
+      "errors": {
+        "mrpRequired": "Enter the MRP before a selling price.",
+        "mrpNegative": "MRP can't be negative.",
+        "offerAboveMrp": "Selling price can't be more than the MRP ({{mrp}}).",
+        "offerNotBelowPos": "Must be lower than the {{provider}} price ({{pos}}), or customers keep paying the {{provider}} price.",
+        "posMrp": "This MRP comes from {{provider}} and updates on each sync."
+      }
+    },
+    "create": {
+      "mrpTemplate": "MRP {{regionOrCurrency}}",
+      "invalid": "Selling price is more than the MRP for: {{variants}}.",
+      "pricesFailed": "The product was created, but its selling prices weren't saved ({{error}}). Set them in the product's Pricing section.",
+      "sellingTemplate": "Selling price {{regionOrCurrency}}"
+    }
+  },
+  "sales": {
+    "list": {
+      "new": "New sale",
+      "note": "Everyday prices aren't set here. Selling prices are set on each product, and POS prices sync automatically. Customers always pay the lowest price that applies.",
+      "tabs": {
+        "running": "Running",
+        "upcoming": "Upcoming",
+        "draft": "Drafts",
+        "ended": "Ended"
+      },
+      "empty": "No sales here.",
+      "loadFailed": "Couldn't load the sales.",
+      "retry": "Retry",
+      "variants_one": "{{count}} variant",
+      "variants_other": "{{count}} variants",
+      "everyone": "Everyone",
+      "group": "Group: {{names}}",
+      "noDates": "Not scheduled",
+      "from": "From {{date}}",
+      "until": "Until {{date}}",
+      "between": "{{from}} – {{to}}",
+      "always": "No end date",
+      "endsIn": "Ends {{when}}",
+      "startsIn": "Starts {{when}}",
+      "endedAgo": "Ended {{when}}",
+      "view": "View",
+      "continue": "Continue",
+      "legacy": "Prices set one by one",
+      "mrpChanged_one": "MRP changed for {{count}} variant",
+      "mrpChanged_other": "MRP changed for {{count}} variants"
+    },
+    "states": {
+      "running": "Running",
+      "upcoming": "Upcoming",
+      "draft": "Draft",
+      "ended": "Ended"
+    },
+    "discount": {
+      "percent": "{{value}}% off MRP",
+      "amount_off": "{{value}} off MRP",
+      "fixed_price": "Set price {{value}}"
+    },
+    "wizard": {
+      "createTitle": "New sale",
+      "editTitle": "Edit sale",
+      "steps": {
+        "details": "Details",
+        "products": "Products",
+        "discount": "Discount",
+        "review": "Review"
+      },
+      "name": "Sale name",
+      "namePlaceholder": "e.g. Winter wellness sale",
+      "nameHint": "Only you see this.",
+      "who": "Who gets it",
+      "everyone": "Everyone",
+      "everyoneHint": "All shoppers",
+      "group": "A customer group",
+      "groupHint": "Only signed-in shoppers in the group",
+      "pickGroup": "Choose customer groups",
+      "noGroups": "No customer groups yet. Create one under Customers.",
+      "when": "When",
+      "presets": {
+        "now": "Starts now",
+        "weekend": "This weekend",
+        "week": "7 days",
+        "month": "Until end of month"
+      },
+      "starts": "Starts",
+      "ends": "Ends",
+      "noEnd": "Leave empty to run until you end it",
+      "searchProducts": "Search products",
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "addCategory": "Add all in a category",
+      "pickCategory": "Choose a category",
+      "noProducts": "No products match.",
+      "loadMore": "Load more",
+      "discountType": "Discount",
+      "percent": "% off MRP",
+      "percentHint": "e.g. 15% off",
+      "amountOff": "₹ off MRP",
+      "amountOffHint": "e.g. ₹50 off",
+      "fixed": "Set a price",
+      "fixedHint": "The same price for each product",
+      "percentLabel": "Percent off",
+      "amountLabel": "Amount off",
+      "fixedLabel": "Price",
+      "round": "Round down to whole rupees",
+      "includeUnchanged": "Also save prices for products that are already cheaper",
+      "includeUnchangedHint": "Off by default: those prices would do nothing today.",
+      "preview": {
+        "product": "Product",
+        "mrp": "MRP",
+        "now": "Pays now",
+        "sale": "Sale price",
+        "result": "Result",
+        "saves": "Customers save {{amount}} more",
+        "noChange": "No change: already {{price}} with {{why}}",
+        "noMrp": "No MRP, so no sale price",
+        "summary": "Lowers the price for {{lowered}} of {{total}} variants. The others already cost less, so customers keep the lower price.",
+        "loading": "Working out prices…",
+        "pick": "Choose products and a discount to see the prices.",
+        "why": {
+          "offer": "your selling price",
+          "pos": "the POS price",
+          "sale": "another running sale",
+          "mrp": "the MRP"
+        }
+      },
+      "review": {
+        "name": "Name",
+        "who": "Who",
+        "when": "When",
+        "discount": "Discount",
+        "products": "Products",
+        "productsValue": "{{products}} products, {{saved}} variants get a sale price",
+        "shoppers": "Shoppers see",
+        "shoppersValue": "The MRP struck through and the sale price"
+      },
+      "cancel": "Cancel",
+      "back": "Back",
+      "next": "Continue",
+      "start": "Start sale",
+      "schedule": "Schedule sale",
+      "saveChanges": "Save changes",
+      "saveDraft": "Save as draft",
+      "created": "Sale saved",
+      "updated": "Sale updated",
+      "failed": "Couldn't save the sale.",
+      "errors": {
+        "name": "Enter a name.",
+        "group": "Choose at least one customer group.",
+        "dates": "The end must be after the start.",
+        "products": "Choose at least one product.",
+        "value": "Enter a discount."
+      }
+    },
+    "detail": {
+      "edit": "Edit",
+      "duplicate": "Duplicate",
+      "end": "End now",
+      "delete": "Delete",
+      "duplicated": "Copy saved as a draft",
+      "ended": "Sale ended",
+      "deleted": "Sale deleted",
+      "deleteTitle": "Delete “{{title}}”?",
+      "deleteBody": "Its prices are removed straight away. This can't be undone.",
+      "endTitle": "End “{{title}}” now?",
+      "endBody": "Prices go back to what they were before the sale.",
+      "mrpChanged": "MRP changed for {{count}} variants since this sale was saved. Edit and save it to work the prices out again.",
+      "legacy": "This sale's prices were set one by one. Edit it to set them with a discount instead.",
+      "products": "Products in this sale",
+      "noLines": "This sale has no prices.",
+      "failed": "Couldn't do that.",
+      "without": "Without this sale"
+    }
   }
 }
