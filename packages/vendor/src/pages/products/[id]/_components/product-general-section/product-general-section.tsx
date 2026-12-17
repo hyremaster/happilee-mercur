@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { ActionMenu } from "@components/common/action-menu";
 import { SectionRow } from "@components/common/section";
 import { useDeleteProduct } from "@hooks/api/products";
+import { useProductStatusChange } from "../../../_hooks/use-product-status-change";
 import { useProductDetailContext } from "../../context";
 
 const productStatusColor = (status: string) => {
@@ -30,6 +31,7 @@ export const ProductGeneralSection = () => {
   const navigate = useNavigate();
 
   const { mutateAsync } = useDeleteProduct(product.id);
+  const { statusActions } = useProductStatusChange();
 
   const handleDelete = async () => {
     const res = await prompt({
@@ -64,6 +66,7 @@ export const ProductGeneralSection = () => {
             groups={[
               {
                 actions: [
+                  ...statusActions({ id: product.id, status: product.status }),
                   {
                     label: t("actions.edit"),
                     to: "edit",

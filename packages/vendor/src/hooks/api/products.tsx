@@ -3,6 +3,7 @@ import {
   InferClientInput,
   InferClientOutput,
 } from "@mercurjs/client";
+import { HttpTypes } from "@mercurjs/types";
 import {
   InfiniteData,
   QueryKey,
@@ -703,33 +704,24 @@ export const useBatchVariantImages = (
 
 /* Batch Update Products */
 
-export type BatchUpdateProductItem = {
-  id: string
-  title?: string
-  status?: "draft" | "published"
-  discountable?: boolean
-}
-
-export type BatchUpdateProductsPayload = {
-  update: BatchUpdateProductItem[]
-  delete?: string[]
-}
-
 export const useBatchUpdateProducts = (
-  options?: UseMutationOptions<void, ClientError, BatchUpdateProductsPayload>
+  options?: UseMutationOptions<
+    HttpTypes.VendorBatchUpdateProductsResponse,
+    ClientError,
+    { update: HttpTypes.VendorBatchProductUpdate[] }
+  >
 ) => {
   return useMutation({
-    mutationFn: async (payload: BatchUpdateProductsPayload) => {
-      return fetchQuery(`/vendor/products/batch`, {
+    mutationFn: (payload) =>
+      fetchQuery(`/vendor/products/batch`, {
         method: "POST",
         body: payload,
-      })
-    },
-    onSuccess: (data: any, variables: any, context: any) => {
+      }),
+    onSuccess: (data, variables, context) => {
       queryClient.invalidateQueries({
         queryKey: productsQueryKeys.lists(),
       })
-      variables.update?.forEach((item: BatchUpdateProductItem) => {
+      variables.update.forEach((item) => {
         queryClient.invalidateQueries({
           queryKey: productsQueryKeys.detail(item.id),
         })
