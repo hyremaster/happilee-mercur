@@ -103,6 +103,22 @@ export const OrdersDesk = () => {
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [chime, setChime] = useState(() => localStorage.getItem("orders-chime") !== "off");
+  // Show the pinned column's shadow only while the table scrolls sideways under it.
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const [overflowing, setOverflowing] = useState(false);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const check = () => setOverflowing(el.scrollWidth - el.clientWidth - el.scrollLeft > 1);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    el.addEventListener("scroll", check, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", check);
+    };
+  }, []);
 
   const setParam = (patch: Record<string, string | null>) =>
     setParams((p) => {
@@ -318,7 +334,7 @@ export const OrdersDesk = () => {
             );
           })}
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" ref={scroller}>
           <Table>
             <Table.Header>
               <Table.Row>
@@ -334,9 +350,8 @@ export const OrdersDesk = () => {
                 <Table.HeaderCell>{t("orderDesk.list.cols.items")}</Table.HeaderCell>
                 <Table.HeaderCell className="text-right">{t("orderDesk.list.cols.total")}</Table.HeaderCell>
                 <Table.HeaderCell>{t("orderDesk.list.cols.status")}</Table.HeaderCell>
-                <Table.HeaderCell>{t("orderDesk.list.cols.delivery")}</Table.HeaderCell>
-                <Table.HeaderCell>{t("orderDesk.list.cols.branch")}</Table.HeaderCell>
-                <Table.HeaderCell className="bg-ui-bg-base sticky right-0 w-px whitespace-nowrap text-right shadow-[-1px_0_0_var(--border-base)]">
+                <Table.HeaderCell>{t("orderDesk.list.cols.deliveryBranch")}</Table.HeaderCell>
+                <Table.HeaderCell className={`bg-ui-bg-base sticky right-0 w-px whitespace-nowrap text-right ${overflowing ? "shadow-[-12px_0_12px_-12px_rgba(0,0,0,0.18)]" : ""}`}>
                   {t("orderDesk.list.cols.next")}
                 </Table.HeaderCell>
               </Table.Row>
@@ -390,8 +405,8 @@ export const OrdersDesk = () => {
                         </Text>
                       </div>
                     </Table.Cell>
-                    <Table.Cell className="max-w-[220px]">
-                      <Text size="small" className="truncate">
+                    <Table.Cell className="max-w-[200px]">
+                      <Text size="small" className="max-w-[200px] truncate">
                         {items.map((i) => `${i.quantity ?? 1}× ${i.title ?? ""}`).join(", ") || "—"}
                       </Text>
                       <Text size="xsmall" className="text-ui-fg-subtle">
@@ -427,15 +442,15 @@ export const OrdersDesk = () => {
                               : t(r.fulfillment_type === "pickup" ? "orderDesk.due.pickup" : "orderDesk.due.slot", { time: formatMinutes(due.minutes) })}
                           </Text>
                         )}
+                        {r.stock_location?.name && (
+                          <Text size="xsmall" className="text-ui-fg-muted max-w-[200px] truncate" title={r.stock_location.name}>
+                            {r.stock_location.name}
+                          </Text>
+                        )}
                       </div>
                     </Table.Cell>
-                    <Table.Cell className="max-w-[160px]">
-                      <Text size="small" className="text-ui-fg-subtle truncate">
-                        {r.stock_location?.name ?? "—"}
-                      </Text>
-                    </Table.Cell>
                     <Table.Cell
-                      className="sticky right-0 w-px whitespace-nowrap bg-inherit text-right shadow-[-1px_0_0_var(--border-base)]"
+                      className={`sticky right-0 w-px whitespace-nowrap bg-inherit text-right ${overflowing ? "shadow-[-12px_0_12px_-12px_rgba(0,0,0,0.18)]" : ""}`}
                       onClick={(e) => e.stopPropagation()}
                     >
                       {next && (
