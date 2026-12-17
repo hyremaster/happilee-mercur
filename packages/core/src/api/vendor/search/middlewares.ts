@@ -4,6 +4,7 @@ import { MiddlewareRoute } from "@medusajs/medusa"
 
 import {
   VendorSearchAnalyticsQuery,
+  VendorTrySearchQuery,
   VendorUpdateTrendingTerm,
   VendorUpsertSearchOverride,
   VendorUpsertSearchSynonym,
@@ -21,6 +22,12 @@ export const vendorSearchMiddlewares: MiddlewareRoute[] = [
     method: ["GET"],
     matcher: "/vendor/search/analytics",
     middlewares: [validateAndTransformQuery(VendorSearchAnalyticsQuery, {})],
+    policies: read,
+  },
+  {
+    method: ["GET"],
+    matcher: "/vendor/search/try",
+    middlewares: [validateAndTransformQuery(VendorTrySearchQuery, {})],
     policies: read,
   },
   { method: ["GET"], matcher: "/vendor/search/synonyms", middlewares: [], policies: read },

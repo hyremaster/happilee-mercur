@@ -809,26 +809,6 @@ export function getRouteMap({
                             path: "edit",
                             lazy: () => import("./pages/price-lists/[id]/edit"),
                           },
-                          {
-                            path: "configuration",
-                            lazy: () =>
-                              import("./pages/price-lists/[id]/configuration"),
-                          },
-                          {
-                            path: "products/add",
-                            lazy: () =>
-                              import("./pages/price-lists/[id]/products/add"),
-                          },
-                          {
-                            path: "products/edit",
-                            lazy: () =>
-                              import("./pages/price-lists/[id]/products/edit"),
-                          },
-                          {
-                            path: "products/:variant_id/edit",
-                            lazy: () =>
-                              import("./pages/price-lists/[id]/products/[variant_id]/edit"),
-                          },
                         ],
                       },
                     ],

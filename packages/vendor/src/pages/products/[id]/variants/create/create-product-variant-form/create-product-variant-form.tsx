@@ -16,6 +16,9 @@ import { KeyboundForm } from "@components/utilities/keybound-form"
 import { useRegions } from "@hooks/api"
 import { useCreateProductVariant } from "@hooks/api/products"
 import { castNumber } from "@lib/cast-number"
+import { fetchQuery } from "@lib/client"
+import { parseAmount } from "@lib/store-pricing"
+import { setProductPricing } from "@hooks/api/store-pricing"
 import { partialFormValidation } from "@lib/validation"
 import {
   CreateProductVariantSchema,
@@ -212,6 +215,34 @@ export const CreateProductVariantForm = ({
   const handleSubmit = form.handleSubmit(async (data) => {
     const { sku, title } = data
 
+    // A selling price must not be above the MRP; it is saved once the variant exists.
+    let offer: number | null = null
+    for (const [code, raw] of Object.entries(data.offer_prices ?? {})) {
+      const amount = parseAmount(raw ?? null)
+      if (amount === null) continue
+      const mrp = parseAmount(data.prices?.[code] ?? null)
+      if (mrp === null || amount > mrp) {
+        toast.error(t("storePricing.create.invalid", { variants: title }))
+        return
+      }
+      if (amount < mrp) offer = amount
+    }
+    const saveOffer = async () => {
+      if (offer === null) return
+      try {
+        const res = (await fetchQuery(`/vendor/products/${product.id}`, {
+          method: "GET",
+          query: { fields: "id,variants.id,variants.title,variants.created_at" },
+        })) as { product: { variants?: { id: string; title: string | null; created_at: string }[] } }
+        const created = (res.product.variants ?? [])
+          .filter((v) => v.title === title)
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+        if (created) await setProductPricing(product.id, { variants: [{ variant_id: created.id, offer_price: offer }] })
+      } catch (err) {
+        toast.error(t("storePricing.create.pricesFailed", { error: err instanceof Error ? err.message : "" }))
+      }
+    }
+
     await mutateAsync(
       {
         title,
@@ -245,7 +276,8 @@ export const CreateProductVariantForm = ({
           ),
       },
       {
-        onSuccess: () => {
+        onSuccess: async () => {
+          await saveOffer()
           handleSuccess()
         },
         onError: (error) => {

@@ -16,6 +16,7 @@ import { ProductMediaSection } from "./_components/product-media-section";
 import { ProductOptionSection } from "./_components/product-option-section";
 import { ProductOrganizationSection } from "./_components/product-organization-section";
 import { ProductVariantSection } from "./_components/product-variant-section";
+import { ProductPricingSection } from "./_components/product-pricing-section";
 import { ProductAttributeSection } from "./_components/product-attribute-section";
 import { ProductAdditionalAttributesSection } from "./_components/product-additional-attribute-section";
 import { ProductShippingProfileSection } from "./_components/product-shipping-profile-section";
@@ -45,6 +46,7 @@ const Root = ({ children }: { children?: ReactNode }) => {
             <ProductGeneralSection />
             <ProductContentSections />
             <ProductMediaSection />
+            <ProductPricingSection />
             <ProductVariantSection />
           </TwoColumnPage.Main>
           <TwoColumnPage.Sidebar>
@@ -69,6 +71,7 @@ export const ProductDetailPage = Object.assign(Root, {
   MainMediaSection: ProductMediaSection,
   MainOptionSection: ProductOptionSection,
   MainVariantSection: ProductVariantSection,
+  MainPricingSection: ProductPricingSection,
   MainAttributeSection: ProductAttributeSection,
   MainAdditionalAttributeSection: ProductAdditionalAttributesSection,
   SidebarShippingProfileSection: ProductShippingProfileSection,

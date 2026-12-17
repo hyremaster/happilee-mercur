@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next"
 import { RouteFocusModal, useRouteModal } from "@components/modals"
 import { KeyboundForm } from "@components/utilities/keybound-form"
 import { useBatchInventoryItemsLocationLevels } from "@hooks/api/inventory"
-import { useUpdateProductVariantsBatch } from "@hooks/api/products"
 import { castNumber } from "@lib/cast-number"
 import { InventoryItemWithLevels } from "@hooks/api/inventory"
 import { UpdateVariantStocksSchema, UpdateVariantStocksSchemaType } from "../schema"
@@ -72,29 +71,6 @@ const createFormValues = (
   return { variants: data }
 }
 
-const getPricesPayload = (
-  variants: UpdateVariantStocksSchemaType["variants"]
-) => {
-  return variants
-    .filter((variant) => Object.keys(variant.prices || {}).length)
-    .map((variant) => {
-      const prices = Object.entries(variant.prices || {})
-        .filter(
-          ([_, amount]) =>
-            amount !== null && amount !== undefined && amount !== ""
-        )
-        .map(([currency_code, amount]) => ({
-          currency_code,
-          amount: typeof amount === "string" ? parseFloat(amount) : amount,
-        }))
-
-      return {
-        id: variant.id,
-        prices,
-      }
-    })
-}
-
 const getInventoryLocationLevelsPayload = (
   variants: UpdateVariantStocksSchemaType["variants"]
 ) => {
@@ -131,7 +107,6 @@ export const StocksAndPricesEdit = ({
   product,
   inventoryItems,
   stockLocations,
-  productId,
 }: StocksAndPricesEditProps) => {
   const { t } = useTranslation()
   const { handleSuccess } = useRouteModal()
@@ -141,18 +116,14 @@ export const StocksAndPricesEdit = ({
     resolver: zodResolver(UpdateVariantStocksSchema, {}),
   })
 
-  const updateVariantsBatch = useUpdateProductVariantsBatch(productId)
   const updateInventoryLocationLevels = useBatchInventoryItemsLocationLevels()
 
   const handleSave = form.handleSubmit(async (data) => {
     try {
-      const pricesPayload = getPricesPayload(data.variants)
+      // Stock only: MRPs and selling prices are set in the product's
+      // Pricing section, which keeps synced MRPs read-only.
       const inventoryPayload = getInventoryLocationLevelsPayload(data.variants)
-
-      await Promise.all([
-        updateVariantsBatch.mutateAsync(pricesPayload),
-        updateInventoryLocationLevels.mutateAsync(inventoryPayload),
-      ])
+      await updateInventoryLocationLevels.mutateAsync(inventoryPayload)
 
       toast.success(
         t("products.variants.editStocksAndPrices.successToast")
@@ -165,8 +136,7 @@ export const StocksAndPricesEdit = ({
     }
   })
 
-  const isLoading =
-    updateVariantsBatch.isPending || updateInventoryLocationLevels.isPending
+  const isLoading = updateInventoryLocationLevels.isPending
 
   return (
     <RouteFocusModal.Form form={form}>

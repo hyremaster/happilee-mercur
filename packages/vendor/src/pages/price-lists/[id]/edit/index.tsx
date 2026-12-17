@@ -1,29 +1,22 @@
 // Route: /price-lists/:id/edit
-import { Heading } from "@medusajs/ui"
-import { useTranslation } from "react-i18next"
 import { useParams } from "react-router-dom"
-import { RouteDrawer } from "@components/modals"
-import { usePriceList } from "@hooks/api/price-lists"
-import { PriceListEditForm } from "./price-list-edit-form"
+
+import { RouteFocusModal } from "@components/modals"
+import { useSale } from "@hooks/api/store-pricing"
+
+import { SaleWizard } from "../../_components/sale-wizard/sale-wizard"
 
 export const Component = () => {
-  const { t } = useTranslation()
   const { id } = useParams()
-
-  const { price_list, isLoading, isError, error } = usePriceList(id!)
-
-  const ready = !isLoading && price_list
-
+  const { data, isPending, isError, error } = useSale(id!)
   if (isError) {
     throw error
   }
-
   return (
-    <RouteDrawer>
-      <RouteDrawer.Header>
-        <Heading>{t("priceLists.edit.header")}</Heading>
-      </RouteDrawer.Header>
-      {ready && <PriceListEditForm priceList={price_list} />}
-    </RouteDrawer>
+    <RouteFocusModal>
+      {!isPending && data && (
+        <SaleWizard sale={data.sale} productIdsHint={[...new Set(data.lines.map((l) => l.product_id))]} />
+      )}
+    </RouteFocusModal>
   )
 }

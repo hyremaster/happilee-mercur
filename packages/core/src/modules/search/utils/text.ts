@@ -108,6 +108,17 @@ export interface CurationRule {
  * to equal the rule; `contains` needs the rule's words to appear as whole words.
  * Pins keep rule order then list order; an id is never both pinned and hidden.
  */
+/** Whether a pin/hide rule applies to this search, as the storefront decides it. */
+export function curationRuleApplies(
+  query: string,
+  rule: Pick<CurationRule, "query" | "match_type">
+): boolean {
+  const q = phraseOf(query)
+  const r = phraseOf(rule.query)
+  if (!q || !r) return false
+  return rule.match_type === "contains" ? ` ${q} `.includes(` ${r} `) : q === r
+}
+
 export function resolveCuration(
   query: string,
   rules: CurationRule[]

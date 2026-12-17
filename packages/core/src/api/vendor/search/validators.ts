@@ -89,3 +89,11 @@ export const VendorUpdateTrendingTerm = z
   })
 
 export type VendorUpdateTrendingTermType = z.infer<typeof VendorUpdateTrendingTerm>
+
+/** Settings → Search → Try a search. */
+export const VendorTrySearchQuery = z.object({
+  q: z.string().trim().min(1).max(120),
+  limit: z.coerce.number().int().min(1).max(50).optional().default(20),
+})
+
+export type VendorTrySearchQueryType = z.infer<typeof VendorTrySearchQuery>

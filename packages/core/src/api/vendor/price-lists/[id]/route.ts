@@ -8,7 +8,8 @@ import {
 } from "@medusajs/framework/http"
 import { HttpTypes } from "@mercurjs/types"
 
-import { fetchPriceList, validateSellerPriceList } from "../helpers"
+import { emitProductsChanged, productIdsForPriceLists } from "../../../../workflows/store-pricing"
+import { fetchPriceList, validateEditablePriceList, validateSellerPriceList } from "../helpers"
 import { VendorUpdatePriceListType } from "../validators"
 
 export const GET = async (
@@ -35,13 +36,14 @@ export const POST = async (
   const id = req.params.id
   const sellerId = req.seller_context!.seller_id
 
-  await validateSellerPriceList(req.scope, sellerId, id)
+  await validateEditablePriceList(req.scope, sellerId, id)
 
   const workflow = updatePriceListsWorkflow(req.scope)
 
   await workflow.run({
     input: { price_lists_data: [{ ...req.validatedBody, id }] },
   })
+  await emitProductsChanged(req.scope, await productIdsForPriceLists(req.scope, [id]))
 
   const price_list = await fetchPriceList(id, req.scope, req.queryConfig.fields)
 
@@ -55,13 +57,15 @@ export const DELETE = async (
   const id = req.params.id
   const sellerId = req.seller_context!.seller_id
 
-  await validateSellerPriceList(req.scope, sellerId, id)
+  await validateEditablePriceList(req.scope, sellerId, id)
+  const productIds = await productIdsForPriceLists(req.scope, [id])
 
   const workflow = deletePriceListsWorkflow(req.scope)
 
   await workflow.run({
     input: { ids: [id] },
   })
+  await emitProductsChanged(req.scope, productIds)
 
   res.status(200).json({
     id,

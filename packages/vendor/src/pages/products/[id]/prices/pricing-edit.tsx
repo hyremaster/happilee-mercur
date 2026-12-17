@@ -1,190 +1,226 @@
-import { zodResolver } from "@hookform/resolvers/zod"
-import { Button } from "@medusajs/ui"
-import { HttpTypes } from "@medusajs/types"
-import { useMemo } from "react"
-import { useForm } from "react-hook-form"
+import type { VendorProductPricingResponse, VendorVariantPricing } from "@mercurjs/types"
+import { Button, Input, Label, Text, clx, toast } from "@medusajs/ui"
+import { useEffect, useRef } from "react"
+import { useFieldArray, useForm, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
-import * as zod from "zod"
 
-import { RouteFocusModal, useRouteModal } from "@components/modals"
+import { RouteDrawer, useRouteModal } from "@components/modals"
 import { KeyboundForm } from "@components/utilities/keybound-form"
-import { useUpdateProductVariant } from "@hooks/api/products"
-import { useRegions } from "@hooks/api/regions"
-import { castNumber } from "@lib/cast-number"
-import { VariantPricingForm } from "../../common/variant-pricing-form"
-import { ExtendedAdminProduct } from "@custom-types/products"
+import { useSetProductPricing } from "@hooks/api/store-pricing"
+import { formatMoney, parseAmount, pctOff, previewPays, priceForPct, priceRowError } from "@lib/store-pricing"
 
-export const UpdateVariantPricesSchema = zod.object({
-  variants: zod.array(
-    zod.object({
-      prices: zod
-        .record(zod.string(), zod.string().or(zod.number()).optional())
-        .optional(),
-    })
-  ),
-})
 
-export type UpdateVariantPricesSchemaType = zod.infer<
-  typeof UpdateVariantPricesSchema
->
+type Row = { variant_id: string; mrp: string; offer: string }
+type FormValues = { variants: Row[] }
 
+const toText = (n: number | null) => (n === null ? "" : String(n))
+
+/**
+ * Edit each variant's MRP and selling price. A synced variant's MRP comes
+ * from the catalogue sync; its own price is a web-only price that must be below the synced
+ * price. Errors show as you type, with the same rules the server checks.
+ */
 export const PricingEdit = ({
-  product,
-  variantId,
+  productId,
+  pricing,
+  focusVariantId,
 }: {
-  product: ExtendedAdminProduct
-  variantId?: string
+  productId: string
+  pricing: VendorProductPricingResponse
+  focusVariantId?: string
 }) => {
   const { t } = useTranslation()
   const { handleSuccess } = useRouteModal()
-  // const { mutateAsync, isPending } = useUpdateProductVariantsBatch(product.id)
-  const { mutateAsync, isPending } = useUpdateProductVariant(
-    product.id,
-    variantId!
-  )
+  const { mutateAsync, isPending } = useSetProductPricing(productId)
+  const currency = pricing.currency_code
+  const money = (n: number | null) => formatMoney(n, currency)
+  const byId = new Map(pricing.variants.map((v) => [v.variant_id, v]))
 
-  const { regions } = useRegions({ limit: 9999 })
-  const regionsCurrencyMap = useMemo(() => {
-    if (!regions?.length) {
-      return {}
-    }
-
-    return regions.reduce(
-      (acc, reg) => {
-        acc[reg.id] = reg.currency_code
-        return acc
-      },
-      {} as Record<string, string>
-    )
-  }, [regions])
-
-  const variants = variantId
-    ? product.variants?.filter((v) => v.id === variantId)
-    : product.variants
-
-  const form = useForm<UpdateVariantPricesSchemaType>({
+  const form = useForm<FormValues>({
     defaultValues: {
-      variants: variants?.map((variant) => ({
-        title: variant.title,
-        prices:
-          variant.prices?.reduce(
-            (acc, price) => {
-              const priceWithRules = price as HttpTypes.AdminPrice & {
-                rules?: { region_id?: string; [key: string]: unknown }
-              }
-              if (priceWithRules.rules?.region_id) {
-                acc[priceWithRules.rules.region_id] = price.amount
-              } else {
-                acc[price.currency_code] = price.amount
-              }
-              return acc
-            },
-            {} as Record<string, number>
-          ) || {},
-      })),
+      variants: pricing.variants.map((v) => ({ variant_id: v.variant_id, mrp: toText(v.mrp), offer: toText(v.manual_offer_price) })),
     },
-
-    resolver: zodResolver(UpdateVariantPricesSchema, {}),
   })
+  const { fields } = useFieldArray({ control: form.control, name: "variants" })
+  const rows = useWatch({ control: form.control, name: "variants" }) ?? []
+
+  const focusRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    focusRef.current?.scrollIntoView({ block: "center" })
+  }, [])
+
+  const stateOf = (row: Row, v: VendorVariantPricing) => ({
+    mrp: parseAmount(row.mrp),
+    offer: parseAmount(row.offer),
+    savedOffer: v.manual_offer_price,
+    synced: v.synced_selling_price,
+    isPos: v.is_pos_synced,
+    savedMrp: v.mrp,
+  })
+  const errors = rows.map((row) => {
+    const v = byId.get(row.variant_id)
+    return v ? priceRowError(stateOf(row, v)) : null
+  })
+  const hasErrors = errors.some((e) => e !== null)
+
+  const errorText = (code: NonNullable<(typeof errors)[number]>, row: Row, v: VendorVariantPricing) =>
+    t(`storePricing.edit.errors.${code}`, {
+      mrp: money(parseAmount(row.mrp)),
+      pos: money(v.synced_selling_price),
+    })
 
   const handleSubmit = form.handleSubmit(async (values) => {
-    const reqData = values.variants.map((variant, ind) => {
-      const currentVariant = variants?.[ind]
-      if (!currentVariant) {
-        return null
-      }
-
-      return {
-        ...currentVariant,
-        prices: Object.entries(variant.prices || {})
-          .filter(
-            ([_, value]) => value !== "" && typeof value !== "undefined" // deleted cells
-          )
-          .map(([currencyCodeOrRegionId, value]) => {
-            const regionId = currencyCodeOrRegionId.startsWith("reg_")
-              ? currencyCodeOrRegionId
-              : undefined
-            const currencyCode = currencyCodeOrRegionId.startsWith("reg_")
-              ? regionsCurrencyMap[regionId as string]
-              : currencyCodeOrRegionId
-
-            let existingId: string | undefined
-
-            if (regionId && currentVariant.prices) {
-              existingId = currentVariant.prices.find((p) => {
-                const priceWithRules = p as HttpTypes.AdminPrice & {
-                  rules?: { region_id?: string; [key: string]: unknown }
-                }
-                return priceWithRules.rules?.region_id === regionId
-              })?.id
-            } else if (currentVariant.prices) {
-              existingId = currentVariant.prices.find((p) => {
-                const priceWithRules = p as HttpTypes.AdminPrice & {
-                  rules?: { region_id?: string; [key: string]: unknown }
-                }
-                return (
-                  p.currency_code === currencyCode &&
-                  Object.keys(priceWithRules.rules ?? {}).length === 0
-                )
-              })?.id
-            }
-
-            const amount = castNumber(value!)
-
-            return {
-              id: existingId,
-              currency_code: currencyCode || "",
-              amount,
-              ...(regionId ? { rules: { region_id: regionId } } : {}),
-            }
-          }),
-      }
-    })
-
-    const data = reqData[0]
-
-    if (!data) {
+    if (hasErrors) {
+      toast.error(t("storePricing.edit.fixFirst"))
       return
     }
-
-    const cleanData: HttpTypes.AdminUpdateProductVariant = {
-      title: data.title || undefined,
-      sku: data.sku || undefined,
-      prices: data.prices,
-    }
-
-    await mutateAsync(cleanData, {
-      onSuccess: () => {
-        handleSuccess("..")
-      },
+    const variants = values.variants.flatMap((row) => {
+      const v = byId.get(row.variant_id)
+      if (!v) return []
+      const mrp = parseAmount(row.mrp)
+      const offer = parseAmount(row.offer)
+      const mrpChanged = !v.is_pos_synced && mrp !== v.mrp
+      if (!mrpChanged && offer === v.manual_offer_price) return []
+      return [{ variant_id: row.variant_id, ...(mrpChanged ? { mrp } : {}), offer_price: offer }]
     })
+    if (!variants.length) {
+      handleSuccess()
+      return
+    }
+    try {
+      await mutateAsync({ variants })
+      toast.success(t("storePricing.edit.saved"))
+      handleSuccess()
+    } catch (e) {
+      toast.error(e instanceof Error && e.message ? e.message : t("storePricing.edit.saveFailed"))
+    }
   })
 
   return (
-    <RouteFocusModal.Form form={form}>
-      <KeyboundForm onSubmit={handleSubmit} className="flex size-full flex-col">
-        <RouteFocusModal.Header />
-        <RouteFocusModal.Body className="flex flex-col overflow-hidden">
-          <VariantPricingForm form={form as any} product={product} />
-        </RouteFocusModal.Body>
-        <RouteFocusModal.Footer>
-          <div className="flex w-full items-center justify-end gap-x-2">
-            <RouteFocusModal.Close asChild>
-              <Button variant="secondary" size="small">
+    <RouteDrawer.Form form={form}>
+      <KeyboundForm onSubmit={handleSubmit} className="flex h-full flex-col overflow-hidden">
+        <RouteDrawer.Body className="flex flex-col gap-y-4 overflow-y-auto">
+          {fields.map((field, index) => {
+            const v = byId.get(field.variant_id)
+            const row = rows[index]
+            if (!v || !row) return null
+            const st = stateOf(row, v)
+            const err = errors[index]
+            const effectiveOffer = err ? v.manual_offer_price : st.offer
+            const pays = previewPays({ mrp: st.mrp, offer: effectiveOffer, synced: v.synced_selling_price, sale: v.public_sale?.amount ?? null })
+            const pct = pctOff(st.mrp, pays.price)
+            const offerPct = st.offer !== null && st.mrp ? String(pctOff(st.mrp, st.offer)) : ""
+            const ids = { mrp: `mrp-${v.variant_id}`, offer: `offer-${v.variant_id}`, pct: `pct-${v.variant_id}` }
+            return (
+              <div
+                key={field.id}
+                ref={field.variant_id === focusVariantId ? focusRef : undefined}
+                className={clx("flex flex-col gap-3 rounded-lg border p-4", field.variant_id === focusVariantId ? "border-ui-border-interactive" : "border-ui-border-base")}
+                data-testid={`pricing-edit-${v.variant_id}`}
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <Text size="small" weight="plus">
+                    {v.title}
+                  </Text>
+                  <Text size="small" className="text-ui-fg-subtle" aria-live="polite">
+                    {pct > 0
+                      ? t("storePricing.edit.willPayOff", { price: money(pays.price), pct })
+                      : t("storePricing.edit.willPay", { price: money(pays.price) })}
+                  </Text>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="flex flex-col gap-1">
+                    <Label size="small" weight="plus" htmlFor={ids.mrp}>
+                      {t("storePricing.edit.mrp")}
+                    </Label>
+                    <Input id={ids.mrp} inputMode="decimal" disabled={v.is_pos_synced} {...form.register(`variants.${index}.mrp`)} className="text-right" />
+                    {v.is_pos_synced && (
+                      <Text size="xsmall" className="text-ui-fg-subtle">
+                        {t("storePricing.edit.mrpFromPos")}
+                      </Text>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Label size="small" weight="plus" htmlFor={ids.offer}>
+                      {v.is_pos_synced ? t("storePricing.edit.webOnly") : t("storePricing.edit.selling")}
+                    </Label>
+                    <Input
+                      id={ids.offer}
+                      inputMode="decimal"
+                      placeholder={
+                        v.synced_selling_price !== null
+                          ? t("storePricing.edit.webOnlyPlaceholder", { price: money(v.synced_selling_price) })
+                          : t("storePricing.edit.sellingPlaceholder")
+                      }
+                      aria-invalid={!!err}
+                      {...form.register(`variants.${index}.offer`)}
+                      className="text-right"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <Label size="small" weight="plus" htmlFor={ids.pct}>
+                      {t("storePricing.edit.pct")}
+                    </Label>
+                    <Input
+                      id={ids.pct}
+                      inputMode="numeric"
+                      value={offerPct}
+                      onChange={(e) => {
+                        const p = parseAmount(e.target.value)
+                        form.setValue(`variants.${index}.offer`, p === null || st.mrp === null ? "" : String(priceForPct(st.mrp, p)), { shouldDirty: true })
+                      }}
+                      className="text-right"
+                    />
+                  </div>
+                </div>
+                {v.synced_selling_price !== null && (
+                  <Text size="xsmall" className="text-ui-fg-subtle">
+                    {t("storePricing.edit.posHint", { price: money(v.synced_selling_price) })}
+                  </Text>
+                )}
+                {v.offer_overridden_by_pos && (
+                  <Text size="xsmall" className="text-ui-tag-orange-text">
+                    {t("storePricing.notices.undercut", { offer: money(v.manual_offer_price), pos: money(v.synced_selling_price) })}
+                  </Text>
+                )}
+                {err && (
+                  <Text size="xsmall" className="text-ui-fg-error" role="alert">
+                    {errorText(err, row, v)}
+                  </Text>
+                )}
+                {v.public_sale && pays.source === "sale" && (
+                  <Text size="xsmall" className="text-ui-fg-interactive">
+                    {t("storePricing.edit.saleNote", { title: v.public_sale.title, price: money(v.public_sale.amount) })}
+                  </Text>
+                )}
+                {row.offer !== "" && (
+                  <Button
+                    type="button"
+                    size="small"
+                    variant="transparent"
+                    className="self-start"
+                    onClick={() => form.setValue(`variants.${index}.offer`, "", { shouldDirty: true })}
+                  >
+                    {t("storePricing.edit.remove")}
+                  </Button>
+                )}
+              </div>
+            )
+          })}
+        </RouteDrawer.Body>
+        <RouteDrawer.Footer>
+          <div className="flex items-center justify-end gap-x-2">
+            <RouteDrawer.Close asChild>
+              <Button size="small" variant="secondary">
                 {t("actions.cancel")}
               </Button>
-            </RouteFocusModal.Close>
-            <Button
-              type="submit"
-              variant="primary"
-              size="small"
-              isLoading={isPending}
-            >
-              {t("actions.save")}
+            </RouteDrawer.Close>
+            <Button size="small" type="submit" isLoading={isPending} disabled={hasErrors} data-testid="pricing-edit-save">
+              {t("storePricing.edit.save")}
             </Button>
           </div>
-        </RouteFocusModal.Footer>
+        </RouteDrawer.Footer>
       </KeyboundForm>
-    </RouteFocusModal.Form>
+    </RouteDrawer.Form>
   )
 }
