@@ -4988,7 +4988,6 @@
       "posPrice": "Synced {{price}}",
       "off": "{{pct}}% off MRP",
       "groupPrice": "{{price}} for {{groups}}",
-      "footer": "Customers always pay the lowest of: MRP, your selling price and any running sale. Group prices apply only to signed-in shoppers in that group, and search shows the public price.",
       "salesLink": "See Sales & offers",
       "empty": "This product has no variants yet.",
       "loading": "Loading prices…",

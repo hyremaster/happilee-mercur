@@ -15748,9 +15748,6 @@
             "groupPrice": {
               "type": "string"
             },
-            "footer": {
-              "type": "string"
-            },
             "salesLink": {
               "type": "string"
             },
@@ -15767,7 +15764,7 @@
               "type": "string"
             }
           },
-          "required": ["title", "description", "edit", "variant", "mrp", "selling", "pays", "why", "fromPos", "sameAsMrp", "posPrice", "off", "groupPrice", "footer", "salesLink", "empty", "loading", "loadFailed", "retry"],
+          "required": ["title", "description", "edit", "variant", "mrp", "selling", "pays", "why", "fromPos", "sameAsMrp", "posPrice", "off", "groupPrice", "salesLink", "empty", "loading", "loadFailed", "retry"],
           "additionalProperties": false
         },
         "sources": {
