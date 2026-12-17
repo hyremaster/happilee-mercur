@@ -1,3 +1,4 @@
+import { ArrowLongRight } from "@medusajs/icons";
 import { Button, Checkbox, Container, Heading, Input, Select, Table, Text, toast } from "@medusajs/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -335,7 +336,7 @@ export const OrdersDesk = () => {
                 <Table.HeaderCell>{t("orderDesk.list.cols.status")}</Table.HeaderCell>
                 <Table.HeaderCell>{t("orderDesk.list.cols.delivery")}</Table.HeaderCell>
                 <Table.HeaderCell>{t("orderDesk.list.cols.branch")}</Table.HeaderCell>
-                <Table.HeaderCell className="bg-ui-bg-base sticky right-0 text-right shadow-[-1px_0_0_var(--border-base)]">
+                <Table.HeaderCell className="bg-ui-bg-base sticky right-0 w-px whitespace-nowrap text-right shadow-[-1px_0_0_var(--border-base)]">
                   {t("orderDesk.list.cols.next")}
                 </Table.HeaderCell>
               </Table.Row>
@@ -356,7 +357,7 @@ export const OrdersDesk = () => {
                 return (
                   <Table.Row
                     key={r.id}
-                    className={`cursor-pointer ${waitingTooLong ? "bg-ui-tag-red-bg" : ""}`}
+                    className={`group cursor-pointer ${waitingTooLong ? "bg-ui-tag-red-bg" : "bg-ui-bg-base"}`}
                     onClick={() => navigate(`/orders/${r.id}`)}
                     data-testid={`order-row-${r.id}`}
                   >
@@ -434,12 +435,21 @@ export const OrdersDesk = () => {
                       </Text>
                     </Table.Cell>
                     <Table.Cell
-                      className={`sticky right-0 text-right shadow-[-1px_0_0_var(--border-base)] ${waitingTooLong ? "bg-ui-tag-red-bg" : "bg-ui-bg-base"}`}
+                      className="sticky right-0 w-px whitespace-nowrap bg-inherit text-right shadow-[-1px_0_0_var(--border-base)]"
                       onClick={(e) => e.stopPropagation()}
                     >
                       {next && (
-                        <Button size="small" variant="secondary" disabled={busy} onClick={() => void advance([r])}>
+                        <Button
+                          size="small"
+                          variant="secondary"
+                          disabled={busy}
+                          onClick={() => void advance([r])}
+                          className="whitespace-nowrap"
+                          data-testid={`order-next-${r.id}`}
+                        >
+                          <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: next.color ?? "#71717A" }} />
                           {actionLabel(next, t)}
+                          <ArrowLongRight className="text-ui-fg-muted transition-transform group-hover:translate-x-0.5" />
                         </Button>
                       )}
                     </Table.Cell>
