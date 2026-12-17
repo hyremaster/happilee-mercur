@@ -5662,7 +5662,6 @@
         "customer": "Customer",
         "items": "Items",
         "total": "Total",
-        "payment": "Payment",
         "status": "Status",
         "delivery": "Delivery",
         "branch": "Branch",

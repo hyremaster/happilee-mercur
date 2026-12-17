@@ -1,4 +1,4 @@
-import { Badge, Button, Checkbox, Container, Heading, Input, Select, Table, Text, toast } from "@medusajs/ui";
+import { Button, Checkbox, Container, Heading, Input, Select, Table, Text, toast } from "@medusajs/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -31,13 +31,11 @@ type OrderRow = {
   created_at: string;
   total?: number;
   currency_code?: string;
-  payment_status?: string;
   customer?: { first_name?: string | null; last_name?: string | null; phone?: string | null } | null;
   shipping_address?: { first_name?: string | null; last_name?: string | null; phone?: string | null } | null;
   items?: Array<{ title?: string | null; quantity?: number }>;
   item_count?: number;
   store_status?: { status: string; display_name: string; color?: string | null };
-  payment_mode?: "cod" | "online" | null;
   fulfillment_type?: FulfillmentType;
   stock_location?: { id: string; name: string } | null;
   delivery_slot?: { starts_at?: string | null; ends_at?: string | null } | null;
@@ -50,7 +48,6 @@ const FIELDS = [
   "created_at",
   "total",
   "currency_code",
-  "payment_status",
   "customer.first_name",
   "customer.last_name",
   "customer.phone",
@@ -335,11 +332,12 @@ export const OrdersDesk = () => {
                 <Table.HeaderCell>{t("orderDesk.list.cols.customer")}</Table.HeaderCell>
                 <Table.HeaderCell>{t("orderDesk.list.cols.items")}</Table.HeaderCell>
                 <Table.HeaderCell className="text-right">{t("orderDesk.list.cols.total")}</Table.HeaderCell>
-                <Table.HeaderCell>{t("orderDesk.list.cols.payment")}</Table.HeaderCell>
                 <Table.HeaderCell>{t("orderDesk.list.cols.status")}</Table.HeaderCell>
                 <Table.HeaderCell>{t("orderDesk.list.cols.delivery")}</Table.HeaderCell>
                 <Table.HeaderCell>{t("orderDesk.list.cols.branch")}</Table.HeaderCell>
-                <Table.HeaderCell className="text-right">{t("orderDesk.list.cols.next")}</Table.HeaderCell>
+                <Table.HeaderCell className="bg-ui-bg-base sticky right-0 text-right shadow-[-1px_0_0_var(--border-base)]">
+                  {t("orderDesk.list.cols.next")}
+                </Table.HeaderCell>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -405,15 +403,6 @@ export const OrdersDesk = () => {
                       </Text>
                     </Table.Cell>
                     <Table.Cell>
-                      <Badge size="2xsmall" color={r.payment_mode === "cod" && r.payment_status !== "captured" ? "orange" : "green"}>
-                        {r.payment_mode === "cod"
-                          ? r.payment_status === "captured"
-                            ? t("orderDesk.pay.collected")
-                            : t(r.fulfillment_type === "pickup" ? "orderDesk.pay.atPickup" : "orderDesk.pay.onDelivery")
-                          : t("orderDesk.pay.paid")}
-                      </Badge>
-                    </Table.Cell>
-                    <Table.Cell>
                       {s && (
                         <span
                           className="txt-compact-xsmall-plus inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5"
@@ -439,12 +428,15 @@ export const OrdersDesk = () => {
                         )}
                       </div>
                     </Table.Cell>
-                    <Table.Cell>
-                      <Text size="small" className="text-ui-fg-subtle whitespace-nowrap">
+                    <Table.Cell className="max-w-[160px]">
+                      <Text size="small" className="text-ui-fg-subtle truncate">
                         {r.stock_location?.name ?? "—"}
                       </Text>
                     </Table.Cell>
-                    <Table.Cell className="text-right" onClick={(e) => e.stopPropagation()}>
+                    <Table.Cell
+                      className={`sticky right-0 text-right shadow-[-1px_0_0_var(--border-base)] ${waitingTooLong ? "bg-ui-tag-red-bg" : "bg-ui-bg-base"}`}
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       {next && (
                         <Button size="small" variant="secondary" disabled={busy} onClick={() => void advance([r])}>
                           {actionLabel(next, t)}
