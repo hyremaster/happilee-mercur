@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import { MercurModules } from "@mercurjs/types"
 
 import type MarketplaceProfileModuleService from "../../../../../modules/marketplace-profile/service"
+import { isBranchPaused } from "../../../../../workflows/marketplace-profile/utils/branch-pause"
 import { assertOpenSeller } from "../open-seller"
 
 type LinkedStockLocationRow = {
@@ -26,6 +27,8 @@ type LocationDetailRow = {
   stock_location_id: string
   is_active: boolean
   is_online_enabled?: boolean
+  orders_paused?: boolean | null
+  orders_paused_until?: Date | string | null
   latitude: number | null
   longitude: number | null
   opening_hours?: Record<string, unknown> | null
@@ -145,7 +148,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
       }
 
       const isOnlineEnabled = detail?.is_online_enabled ?? true
-      if (onlineOnly && !isOnlineEnabled) {
+      if (onlineOnly && (!isOnlineEnabled || isBranchPaused(detail))) {
         return null
       }
 

@@ -11,7 +11,13 @@ import {
   SerializedDeliveryArea,
   serializeDeliveryArea,
 } from "../../../../../workflows/marketplace-profile/utils/location-delivery-areas"
-import { refetchStockLocation } from "../../../stock-locations/helpers"
+import { serializeBranchPause } from "../../../../../workflows/marketplace-profile/utils/branch-pause"
+import { copyBranchSetup } from "../../../../../workflows/marketplace-profile/utils/copy-branch-setup"
+import { lookupIndianPincodeCentroid } from "../../../../../workflows/marketplace-profile/utils/pincode-centroids"
+import {
+  refetchStockLocation,
+  validateSellerStockLocation,
+} from "../../../stock-locations/helpers"
 import { assertStoreOwnership } from "../../helpers"
 import { vendorStoreLocationFields } from "../../query-config"
 import { VendorCreateStoreLocationType } from "../../validators"
@@ -29,6 +35,8 @@ type LocationDetail = {
   prep_minutes?: number
   location_kind?: string
   within12h_capacity?: number | null
+  orders_paused?: boolean | null
+  orders_paused_until?: Date | string | null
 }
 
 // GET /vendor/store-onboarding/:id/locations — list the store's fulfillment centres.
@@ -86,6 +94,7 @@ export const GET = async (
       ...l.stock_location,
       is_active: detail?.is_active ?? true,
       is_online_enabled: detail?.is_online_enabled ?? true,
+      ...serializeBranchPause(detail),
       latitude: detail?.latitude ?? null,
       longitude: detail?.longitude ?? null,
       commerce_type:
@@ -123,7 +132,17 @@ export const POST = async (
     commerce_type,
     fulfillment_methods,
     delivery_areas,
+    copy_from_location_id,
   } = req.validatedBody
+
+  if (copy_from_location_id) {
+    await validateSellerStockLocation(req.scope, sellerId, copy_from_location_id)
+  }
+
+  // No pin given: start from the pincode's centre so distance-based areas,
+  // fees and routing work; the vendor drags it to the exact spot later.
+  const hasPin = typeof latitude === "number" && typeof longitude === "number"
+  const centroid = hasPin ? null : lookupIndianPincodeCentroid(address?.postal_code)
 
   // Same branch setup as "create branch from external location".
   const branch = await createStoreBranch(req.scope, {
@@ -131,13 +150,17 @@ export const POST = async (
     name,
     address,
     is_active,
-    latitude,
-    longitude,
+    latitude: hasPin ? latitude : centroid?.latitude ?? latitude,
+    longitude: hasPin ? longitude : centroid?.longitude ?? longitude,
     commerce_type,
     fulfillment_methods,
     delivery_areas,
   })
   const locationId = branch.location_id
+
+  if (copy_from_location_id) {
+    await copyBranchSetup(req.scope, copy_from_location_id, locationId)
+  }
 
   const stockLocation = await refetchStockLocation(
     req.scope,

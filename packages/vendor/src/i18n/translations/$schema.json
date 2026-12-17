@@ -16391,8 +16391,1288 @@
       },
       "required": ["list", "states", "discount", "wizard", "detail"],
       "additionalProperties": false
+    },
+    "branches": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "tabs": {
+          "type": "object",
+          "properties": {
+            "branches": {
+              "type": "string"
+            },
+            "coverage": {
+              "type": "string"
+            },
+            "fee": {
+              "type": "string"
+            },
+            "requests": {
+              "type": "string"
+            }
+          },
+          "required": ["branches", "coverage", "fee", "requests"],
+          "additionalProperties": false
+        },
+        "kpi": {
+          "type": "object",
+          "properties": {
+            "open": {
+              "type": "string"
+            },
+            "openSub": {
+              "type": "string"
+            },
+            "ofTotal": {
+              "type": "string"
+            },
+            "booked": {
+              "type": "string"
+            },
+            "bookedSub": {
+              "type": "string"
+            },
+            "pincodes": {
+              "type": "string"
+            },
+            "pincodesSub": {
+              "type": "string"
+            },
+            "asked_one": {
+              "type": "string"
+            },
+            "asked_other": {
+              "type": "string"
+            },
+            "fee": {
+              "type": "string"
+            },
+            "feeFree": {
+              "type": "string"
+            },
+            "feeSub": {
+              "type": "string"
+            },
+            "feeFreeAbove": {
+              "type": "string"
+            }
+          },
+          "required": ["open", "openSub", "ofTotal", "booked", "bookedSub", "pincodes", "pincodesSub", "asked_one", "asked_other", "fee", "feeFree", "feeSub", "feeFreeAbove"],
+          "additionalProperties": false
+        },
+        "attention": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            }
+          },
+          "required": ["title"],
+          "additionalProperties": false
+        },
+        "issues": {
+          "type": "object",
+          "properties": {
+            "noArea": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "why": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                }
+              },
+              "required": ["title", "why", "action"],
+              "additionalProperties": false
+            },
+            "noSlots": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "why": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                }
+              },
+              "required": ["title", "why", "action"],
+              "additionalProperties": false
+            },
+            "noPin": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "why": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                }
+              },
+              "required": ["title", "why", "action"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["noArea", "noSlots", "noPin"],
+          "additionalProperties": false
+        },
+        "status": {
+          "type": "object",
+          "properties": {
+            "open": {
+              "type": "string"
+            },
+            "openSub": {
+              "type": "string"
+            },
+            "closedToday": {
+              "type": "string"
+            },
+            "paused": {
+              "type": "string"
+            },
+            "pausedUntil": {
+              "type": "string"
+            },
+            "pausedOpen": {
+              "type": "string"
+            },
+            "noArea": {
+              "type": "string"
+            },
+            "noAreaSub": {
+              "type": "string"
+            },
+            "noSlots": {
+              "type": "string"
+            },
+            "noSlotsSub": {
+              "type": "string"
+            },
+            "stockOnly": {
+              "type": "string"
+            },
+            "stockOnlySub": {
+              "type": "string"
+            },
+            "off": {
+              "type": "string"
+            },
+            "offSub": {
+              "type": "string"
+            }
+          },
+          "required": ["open", "openSub", "closedToday", "paused", "pausedUntil", "pausedOpen", "noArea", "noAreaSub", "noSlots", "noSlotsSub", "stockOnly", "stockOnlySub", "off", "offSub"],
+          "additionalProperties": false
+        },
+        "table": {
+          "type": "object",
+          "properties": {
+            "filterLabel": {
+              "type": "string"
+            },
+            "filters": {
+              "type": "object",
+              "properties": {
+                "all": {
+                  "type": "string"
+                },
+                "attention": {
+                  "type": "string"
+                },
+                "paused": {
+                  "type": "string"
+                },
+                "stockOnly": {
+                  "type": "string"
+                }
+              },
+              "required": ["all", "attention", "paused", "stockOnly"],
+              "additionalProperties": false
+            },
+            "search": {
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "now": {
+              "type": "string"
+            },
+            "today": {
+              "type": "string"
+            },
+            "next": {
+              "type": "string"
+            },
+            "delivers": {
+              "type": "string"
+            },
+            "actions": {
+              "type": "string"
+            },
+            "booked": {
+              "type": "string"
+            },
+            "paused": {
+              "type": "string"
+            },
+            "today_at": {
+              "type": "string"
+            },
+            "noneToday": {
+              "type": "string"
+            },
+            "noArea": {
+              "type": "string"
+            },
+            "areas_one": {
+              "type": "string"
+            },
+            "areas_other": {
+              "type": "string"
+            },
+            "radius": {
+              "type": "string"
+            },
+            "pincodeList_one": {
+              "type": "string"
+            },
+            "pincodeList_other": {
+              "type": "string"
+            },
+            "drawn": {
+              "type": "string"
+            },
+            "everywhere": {
+              "type": "string"
+            },
+            "covered_one": {
+              "type": "string"
+            },
+            "covered_other": {
+              "type": "string"
+            },
+            "open": {
+              "type": "string"
+            },
+            "noMatch": {
+              "type": "string"
+            },
+            "empty": {
+              "type": "string"
+            },
+            "clear": {
+              "type": "string"
+            }
+          },
+          "required": ["filterLabel", "filters", "search", "branch", "now", "today", "next", "delivers", "actions", "booked", "paused", "today_at", "noneToday", "noArea", "areas_one", "areas_other", "radius", "pincodeList_one", "pincodeList_other", "drawn", "everywhere", "covered_one", "covered_other", "open", "noMatch", "empty", "clear"],
+          "additionalProperties": false
+        },
+        "pause": {
+          "type": "object",
+          "properties": {
+            "pause": {
+              "type": "string"
+            },
+            "resume": {
+              "type": "string"
+            },
+            "pauseOrders": {
+              "type": "string"
+            },
+            "resumeOrders": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "body": {
+              "type": "string"
+            },
+            "twoHours": {
+              "type": "string"
+            },
+            "untilResume": {
+              "type": "string"
+            },
+            "tomorrow": {
+              "type": "string"
+            },
+            "paused": {
+              "type": "string"
+            },
+            "resumed": {
+              "type": "string"
+            }
+          },
+          "required": ["pause", "resume", "pauseOrders", "resumeOrders", "title", "body", "twoHours", "untilResume", "tomorrow", "paused", "resumed"],
+          "additionalProperties": false
+        },
+        "check": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "button": {
+              "type": "string"
+            },
+            "servedBy": {
+              "type": "string"
+            },
+            "distance": {
+              "type": "string"
+            },
+            "storeWide": {
+              "type": "string"
+            },
+            "notDelivered": {
+              "type": "string"
+            },
+            "asked_one": {
+              "type": "string"
+            },
+            "asked_other": {
+              "type": "string"
+            },
+            "alsoCovers": {
+              "type": "string"
+            },
+            "skipped": {
+              "type": "object",
+              "properties": {
+                "paused": {
+                  "type": "string"
+                },
+                "online_off": {
+                  "type": "string"
+                },
+                "inactive": {
+                  "type": "string"
+                }
+              },
+              "required": ["paused", "online_off", "inactive"],
+              "additionalProperties": false
+            },
+            "nearest": {
+              "type": "string"
+            },
+            "open": {
+              "type": "string"
+            },
+            "addTo": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "hint", "label", "button", "servedBy", "distance", "storeWide", "notDelivered", "asked_one", "asked_other", "alsoCovers", "skipped", "nearest", "open", "addTo"],
+          "additionalProperties": false
+        },
+        "routing": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "step1": {
+              "type": "string"
+            },
+            "step2": {
+              "type": "string"
+            },
+            "step3": {
+              "type": "string"
+            },
+            "overlaps_one": {
+              "type": "string"
+            },
+            "overlaps_other": {
+              "type": "string"
+            },
+            "noOverlaps": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "step1", "step2", "step3", "overlaps_one", "overlaps_other", "noOverlaps"],
+          "additionalProperties": false
+        },
+        "map": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "legend": {
+              "type": "string"
+            },
+            "unavailable": {
+              "type": "string"
+            },
+            "covered": {
+              "type": "string"
+            },
+            "notCovered": {
+              "type": "string"
+            },
+            "asked": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "legend", "unavailable", "covered", "notCovered", "asked"],
+          "additionalProperties": false
+        },
+        "fee": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "charge": {
+              "type": "string"
+            },
+            "off": {
+              "type": "string"
+            },
+            "sentenceBase1": {
+              "type": "string"
+            },
+            "sentenceBase2": {
+              "type": "string"
+            },
+            "sentenceBase3": {
+              "type": "string"
+            },
+            "freeHint": {
+              "type": "string"
+            },
+            "baseLabel": {
+              "type": "string"
+            },
+            "freeLabel": {
+              "type": "string"
+            },
+            "sentenceFast1": {
+              "type": "string"
+            },
+            "sentenceFast2": {
+              "type": "string"
+            },
+            "fastLabel": {
+              "type": "string"
+            },
+            "tiersToggle": {
+              "type": "string"
+            },
+            "tierUpTo": {
+              "type": "string"
+            },
+            "tierKm": {
+              "type": "string"
+            },
+            "tierKmExtra": {
+              "type": "string"
+            },
+            "tierAmount": {
+              "type": "string"
+            },
+            "tierBeyond": {
+              "type": "string"
+            },
+            "addTier": {
+              "type": "string"
+            },
+            "calcTitle": {
+              "type": "string"
+            },
+            "calcCart": {
+              "type": "string"
+            },
+            "calcDistance": {
+              "type": "string"
+            },
+            "calcFast": {
+              "type": "string"
+            },
+            "km": {
+              "type": "string"
+            },
+            "free": {
+              "type": "string"
+            },
+            "whyOff": {
+              "type": "string"
+            },
+            "whyFree": {
+              "type": "string"
+            },
+            "whyBase": {
+              "type": "string"
+            },
+            "whyTier": {
+              "type": "string"
+            },
+            "whyFast": {
+              "type": "string"
+            },
+            "saved": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "hint", "charge", "off", "sentenceBase1", "sentenceBase2", "sentenceBase3", "freeHint", "baseLabel", "freeLabel", "sentenceFast1", "sentenceFast2", "fastLabel", "tiersToggle", "tierUpTo", "tierKm", "tierKmExtra", "tierAmount", "tierBeyond", "addTier", "calcTitle", "calcCart", "calcDistance", "calcFast", "km", "free", "whyOff", "whyFree", "whyBase", "whyTier", "whyFast", "saved"],
+          "additionalProperties": false
+        },
+        "requests": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "period": {
+              "type": "string"
+            },
+            "lastDays_one": {
+              "type": "string"
+            },
+            "lastDays_other": {
+              "type": "string"
+            },
+            "empty": {
+              "type": "string"
+            },
+            "count_one": {
+              "type": "string"
+            },
+            "count_other": {
+              "type": "string"
+            },
+            "last": {
+              "type": "string"
+            },
+            "nowCovered": {
+              "type": "string"
+            },
+            "nearest": {
+              "type": "string"
+            },
+            "unknown": {
+              "type": "string"
+            },
+            "add": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "hint", "period", "lastDays_one", "lastDays_other", "empty", "count_one", "count_other", "last", "nowCovered", "nearest", "unknown", "add"],
+          "additionalProperties": false
+        },
+        "add": {
+          "type": "object",
+          "properties": {
+            "button": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "nameHint": {
+              "type": "string"
+            },
+            "address": {
+              "type": "string"
+            },
+            "city": {
+              "type": "string"
+            },
+            "pincode": {
+              "type": "string"
+            },
+            "pinHint": {
+              "type": "string"
+            },
+            "copyFrom": {
+              "type": "string"
+            },
+            "copyNone": {
+              "type": "string"
+            },
+            "copyHint": {
+              "type": "string"
+            },
+            "submit": {
+              "type": "string"
+            },
+            "created": {
+              "type": "string"
+            },
+            "createdCopied": {
+              "type": "string"
+            }
+          },
+          "required": ["button", "title", "name", "nameHint", "address", "city", "pincode", "pinHint", "copyFrom", "copyNone", "copyHint", "submit", "created", "createdCopied"],
+          "additionalProperties": false
+        },
+        "save": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "discard": {
+              "type": "string"
+            },
+            "keep": {
+              "type": "string"
+            },
+            "leaveTitle": {
+              "type": "string"
+            },
+            "leaveBody": {
+              "type": "string"
+            }
+          },
+          "required": ["label", "text", "discard", "keep", "leaveTitle", "leaveBody"],
+          "additionalProperties": false
+        },
+        "detail": {
+          "type": "object",
+          "properties": {
+            "back": {
+              "type": "string"
+            },
+            "notFound": {
+              "type": "string"
+            },
+            "viewStock": {
+              "type": "string"
+            },
+            "tabs": {
+              "type": "object",
+              "properties": {
+                "overview": {
+                  "type": "string"
+                },
+                "area": {
+                  "type": "string"
+                },
+                "slots": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": "string"
+                }
+              },
+              "required": ["overview", "area", "slots", "details"],
+              "additionalProperties": false
+            }
+          },
+          "required": ["back", "notFound", "viewStock", "tabs"],
+          "additionalProperties": false
+        },
+        "overview": {
+          "type": "object",
+          "properties": {
+            "todayTitle": {
+              "type": "string"
+            },
+            "closedToday": {
+              "type": "string"
+            },
+            "noSlotsToday": {
+              "type": "string"
+            },
+            "slotLine": {
+              "type": "string"
+            },
+            "slotOpen": {
+              "type": "string"
+            },
+            "slotClosed": {
+              "type": "string"
+            },
+            "within12h": {
+              "type": "string"
+            },
+            "setupTitle": {
+              "type": "string"
+            },
+            "check": {
+              "type": "object",
+              "properties": {
+                "pin": {
+                  "type": "string"
+                },
+                "pinOk": {
+                  "type": "string"
+                },
+                "pinMissing": {
+                  "type": "string"
+                },
+                "area": {
+                  "type": "string"
+                },
+                "areaOk": {
+                  "type": "string"
+                },
+                "slots": {
+                  "type": "string"
+                },
+                "slotsCount_one": {
+                  "type": "string"
+                },
+                "slotsCount_other": {
+                  "type": "string"
+                },
+                "express": {
+                  "type": "string"
+                },
+                "expressOn_one": {
+                  "type": "string"
+                },
+                "expressOn_other": {
+                  "type": "string"
+                },
+                "pickup": {
+                  "type": "string"
+                },
+                "pickupOn": {
+                  "type": "string"
+                },
+                "optionalOff": {
+                  "type": "string"
+                },
+                "turnOn": {
+                  "type": "string"
+                }
+              },
+              "required": ["pin", "pinOk", "pinMissing", "area", "areaOk", "slots", "slotsCount_one", "slotsCount_other", "express", "expressOn_one", "expressOn_other", "pickup", "pickupOn", "optionalOff", "turnOn"],
+              "additionalProperties": false
+            },
+            "shopperTitle": {
+              "type": "string"
+            },
+            "shopperHint": {
+              "type": "string"
+            },
+            "shopperHidden": {
+              "type": "string"
+            },
+            "shopperPaused": {
+              "type": "string"
+            },
+            "shopperNotOffered": {
+              "type": "string"
+            },
+            "arrives": {
+              "type": "string"
+            },
+            "noSlotLeft": {
+              "type": "string"
+            },
+            "deliveryOffered": {
+              "type": "string"
+            },
+            "feeLine": {
+              "type": "string"
+            },
+            "feeOnly": {
+              "type": "string"
+            },
+            "chipToday": {
+              "type": "string"
+            },
+            "chipFast": {
+              "type": "string"
+            },
+            "chipPickup": {
+              "type": "string"
+            },
+            "fixFirst_one": {
+              "type": "string"
+            },
+            "fixFirst_other": {
+              "type": "string"
+            }
+          },
+          "required": ["todayTitle", "closedToday", "noSlotsToday", "slotLine", "slotOpen", "slotClosed", "within12h", "setupTitle", "check", "shopperTitle", "shopperHint", "shopperHidden", "shopperPaused", "shopperNotOffered", "arrives", "noSlotLeft", "deliveryOffered", "feeLine", "feeOnly", "chipToday", "chipFast", "chipPickup", "fixFirst_one", "fixFirst_other"],
+          "additionalProperties": false
+        },
+        "area": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "areasLabel": {
+              "type": "string"
+            },
+            "unnamed": {
+              "type": "string"
+            },
+            "typeLabel": {
+              "type": "string"
+            },
+            "modes": {
+              "type": "object",
+              "properties": {
+                "radius": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["label", "hint"],
+                  "additionalProperties": false
+                },
+                "pincodes": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["label", "hint"],
+                  "additionalProperties": false
+                },
+                "polygon": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["label", "hint"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["radius", "pincodes", "polygon"],
+              "additionalProperties": false
+            },
+            "noPin": {
+              "type": "string"
+            },
+            "distance": {
+              "type": "string"
+            },
+            "removePin": {
+              "type": "string"
+            },
+            "addPinPlaceholder": {
+              "type": "string"
+            },
+            "addPin": {
+              "type": "string"
+            },
+            "polygonHint": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "removeArea": {
+              "type": "string"
+            },
+            "addAnother": {
+              "type": "string"
+            },
+            "addFirst": {
+              "type": "string"
+            },
+            "covers_one": {
+              "type": "string"
+            },
+            "covers_other": {
+              "type": "string"
+            },
+            "alsoIn": {
+              "type": "string"
+            },
+            "shared_one": {
+              "type": "string"
+            },
+            "shared_other": {
+              "type": "string"
+            },
+            "noShared": {
+              "type": "string"
+            },
+            "nearbyRequest_one": {
+              "type": "string"
+            },
+            "nearbyRequest_other": {
+              "type": "string"
+            },
+            "include": {
+              "type": "string"
+            },
+            "included": {
+              "type": "string"
+            },
+            "defaultName": {
+              "type": "string"
+            },
+            "pincodeName": {
+              "type": "string"
+            },
+            "what": {
+              "type": "string"
+            },
+            "saved": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "hint", "areasLabel", "unnamed", "typeLabel", "modes", "noPin", "distance", "removePin", "addPinPlaceholder", "addPin", "polygonHint", "name", "removeArea", "addAnother", "addFirst", "covers_one", "covers_other", "alsoIn", "shared_one", "shared_other", "noShared", "nearbyRequest_one", "nearbyRequest_other", "include", "included", "defaultName", "pincodeName", "what", "saved"],
+          "additionalProperties": false
+        },
+        "slots": {
+          "type": "object",
+          "properties": {
+            "rulesTitle": {
+              "type": "string"
+            },
+            "capacity1": {
+              "type": "string"
+            },
+            "capacity2": {
+              "type": "string"
+            },
+            "capacityLabel": {
+              "type": "string"
+            },
+            "cutoff1": {
+              "type": "string"
+            },
+            "cutoff2": {
+              "type": "string"
+            },
+            "cutoffLabel": {
+              "type": "string"
+            },
+            "cutoffNone": {
+              "type": "string"
+            },
+            "hours_one": {
+              "type": "string"
+            },
+            "hours_other": {
+              "type": "string"
+            },
+            "minutes_one": {
+              "type": "string"
+            },
+            "minutes_other": {
+              "type": "string"
+            },
+            "varies": {
+              "type": "string"
+            },
+            "open1": {
+              "type": "string"
+            },
+            "open2": {
+              "type": "string"
+            },
+            "open3": {
+              "type": "string"
+            },
+            "opens": {
+              "type": "string"
+            },
+            "closes": {
+              "type": "string"
+            },
+            "openOn": {
+              "type": "string"
+            },
+            "closed": {
+              "type": "string"
+            },
+            "perDay": {
+              "type": "string"
+            },
+            "sameEveryDay": {
+              "type": "string"
+            },
+            "gridTitle": {
+              "type": "string"
+            },
+            "gridHint_one": {
+              "type": "string"
+            },
+            "gridHint_other": {
+              "type": "string"
+            },
+            "copyMonday": {
+              "type": "string"
+            },
+            "allOn": {
+              "type": "string"
+            },
+            "noWindows": {
+              "type": "string"
+            },
+            "removeWindow": {
+              "type": "string"
+            },
+            "on": {
+              "type": "string"
+            },
+            "off": {
+              "type": "string"
+            },
+            "addWindow1": {
+              "type": "string"
+            },
+            "addWindow": {
+              "type": "string"
+            },
+            "windowOrder": {
+              "type": "string"
+            },
+            "windowOverlap": {
+              "type": "string"
+            },
+            "expressKept_one": {
+              "type": "string"
+            },
+            "expressKept_other": {
+              "type": "string"
+            },
+            "fastTitle": {
+              "type": "string"
+            },
+            "fastHint": {
+              "type": "string"
+            },
+            "fast1": {
+              "type": "string"
+            },
+            "fast2": {
+              "type": "string"
+            },
+            "fastCapLabel": {
+              "type": "string"
+            },
+            "prep1": {
+              "type": "string"
+            },
+            "prep2": {
+              "type": "string"
+            },
+            "prepLabel": {
+              "type": "string"
+            },
+            "exceptionsTitle": {
+              "type": "string"
+            },
+            "noExceptions": {
+              "type": "string"
+            },
+            "exClosed": {
+              "type": "string"
+            },
+            "exFewer": {
+              "type": "string"
+            },
+            "exCapacity_one": {
+              "type": "string"
+            },
+            "exCapacity_other": {
+              "type": "string"
+            },
+            "exDate": {
+              "type": "string"
+            },
+            "exKind": {
+              "type": "string"
+            },
+            "addException": {
+              "type": "string"
+            },
+            "exceptionSaved": {
+              "type": "string"
+            },
+            "what": {
+              "type": "string"
+            },
+            "saved": {
+              "type": "string"
+            }
+          },
+          "required": ["rulesTitle", "capacity1", "capacity2", "capacityLabel", "cutoff1", "cutoff2", "cutoffLabel", "cutoffNone", "hours_one", "hours_other", "minutes_one", "minutes_other", "varies", "open1", "open2", "open3", "opens", "closes", "openOn", "closed", "perDay", "sameEveryDay", "gridTitle", "gridHint_one", "gridHint_other", "copyMonday", "allOn", "noWindows", "removeWindow", "on", "off", "addWindow1", "addWindow", "windowOrder", "windowOverlap", "expressKept_one", "expressKept_other", "fastTitle", "fastHint", "fast1", "fast2", "fastCapLabel", "prep1", "prep2", "prepLabel", "exceptionsTitle", "noExceptions", "exClosed", "exFewer", "exCapacity_one", "exCapacity_other", "exDate", "exKind", "addException", "exceptionSaved", "what", "saved"],
+          "additionalProperties": false
+        },
+        "details": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "phone": {
+              "type": "string"
+            },
+            "address": {
+              "type": "string"
+            },
+            "city": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "pincode": {
+              "type": "string"
+            },
+            "pin": {
+              "type": "string"
+            },
+            "pinHint": {
+              "type": "string"
+            },
+            "pinMissing": {
+              "type": "string"
+            },
+            "methodsTitle": {
+              "type": "string"
+            },
+            "delivery": {
+              "type": "string"
+            },
+            "deliveryHint": {
+              "type": "string"
+            },
+            "pickup": {
+              "type": "string"
+            },
+            "pickupHint": {
+              "type": "string"
+            },
+            "online": {
+              "type": "string"
+            },
+            "onlineHint": {
+              "type": "string"
+            },
+            "needMethod": {
+              "type": "string"
+            },
+            "dangerTitle": {
+              "type": "string"
+            },
+            "active": {
+              "type": "string"
+            },
+            "activeHint": {
+              "type": "string"
+            },
+            "removeHint": {
+              "type": "string"
+            },
+            "pauseInstead": {
+              "type": "string"
+            },
+            "remove": {
+              "type": "string"
+            },
+            "removeTitle": {
+              "type": "string"
+            },
+            "removeBody": {
+              "type": "string"
+            },
+            "removed": {
+              "type": "string"
+            },
+            "what": {
+              "type": "string"
+            },
+            "saved": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "name", "phone", "address", "city", "state", "pincode", "pin", "pinHint", "pinMissing", "methodsTitle", "delivery", "deliveryHint", "pickup", "pickupHint", "online", "onlineHint", "needMethod", "dangerTitle", "active", "activeHint", "removeHint", "pauseInstead", "remove", "removeTitle", "removeBody", "removed", "what", "saved"],
+          "additionalProperties": false
+        },
+        "days": {
+          "type": "object",
+          "properties": {
+            "sun": {
+              "type": "string"
+            },
+            "mon": {
+              "type": "string"
+            },
+            "tue": {
+              "type": "string"
+            },
+            "wed": {
+              "type": "string"
+            },
+            "thu": {
+              "type": "string"
+            },
+            "fri": {
+              "type": "string"
+            },
+            "sat": {
+              "type": "string"
+            }
+          },
+          "required": ["sun", "mon", "tue", "wed", "thu", "fri", "sat"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["title", "subtitle", "tabs", "kpi", "attention", "issues", "status", "table", "pause", "check", "routing", "map", "fee", "requests", "add", "save", "detail", "overview", "area", "slots", "details", "days"],
+      "additionalProperties": false
     }
   },
-  "required": ["$schema", "general", "json", "metadata", "validation", "actions", "operators", "app", "dataGrid", "filters", "errorBoundary", "addresses", "email", "transferOwnership", "sales_channels", "seller", "products", "collections", "categories", "inventory", "giftCards", "customers", "customerGroups", "orders", "draftOrders", "stockLocations", "shippingProfile", "taxRegions", "promotions", "campaigns", "priceLists", "payouts", "profile", "users", "translations", "store", "regions", "taxes", "locations", "reservations", "salesChannels", "apiKeyManagement", "returnReasons", "refundReasons", "storeSelect", "login", "register", "onboarding", "invite", "resetPassword", "workflowExecutions", "shippingOptionTypes", "productTypes", "productTags", "integrations", "notifications", "errors", "statuses", "labels", "fields", "dateTime", "views", "auth", "refillReminders", "brands", "storefrontNav", "storefrontPages", "searchSettings", "storefrontPreview", "storePricing", "sales"],
+  "required": ["$schema", "general", "json", "metadata", "validation", "actions", "operators", "app", "dataGrid", "filters", "errorBoundary", "addresses", "email", "transferOwnership", "sales_channels", "seller", "products", "collections", "categories", "inventory", "giftCards", "customers", "customerGroups", "orders", "draftOrders", "stockLocations", "shippingProfile", "taxRegions", "promotions", "campaigns", "priceLists", "payouts", "profile", "users", "translations", "store", "regions", "taxes", "locations", "reservations", "salesChannels", "apiKeyManagement", "returnReasons", "refundReasons", "storeSelect", "login", "register", "onboarding", "invite", "resetPassword", "workflowExecutions", "shippingOptionTypes", "productTypes", "productTags", "integrations", "notifications", "errors", "statuses", "labels", "fields", "dateTime", "views", "auth", "refillReminders", "brands", "storefrontNav", "storefrontPages", "searchSettings", "storefrontPreview", "storePricing", "sales", "branches"],
   "additionalProperties": false
 }

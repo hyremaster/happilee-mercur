@@ -16,6 +16,7 @@ import {
   serializeDeliveryArea,
   syncLocationDeliveryAreas,
 } from "../../../../../../workflows/marketplace-profile/utils/location-delivery-areas"
+import { serializeBranchPause } from "../../../../../../workflows/marketplace-profile/utils/branch-pause"
 import { syncStoreFulfillmentOptionsWorkflow } from "../../../../../../workflows/marketplace-profile/workflows/sync-store-fulfillment-options"
 import {
   refetchStockLocation,
@@ -50,7 +51,17 @@ export const POST = async (
     prep_minutes,
     location_kind,
     within12h_capacity,
+    orders_paused,
+    orders_paused_until,
   } = req.validatedBody
+  const pauseUpdate =
+    orders_paused === undefined
+      ? {}
+      : {
+          orders_paused,
+          orders_paused_until:
+            orders_paused && orders_paused_until ? new Date(orders_paused_until) : null,
+        }
 
   const locationUpdate: { name?: string; address?: typeof address } = {}
   if (name !== undefined) {
@@ -86,6 +97,7 @@ export const POST = async (
       ...(prep_minutes !== undefined ? { prep_minutes } : {}),
       ...(location_kind !== undefined ? { location_kind } : {}),
       ...(within12h_capacity !== undefined ? { within12h_capacity } : {}),
+      ...pauseUpdate,
     })
   } else {
     await service.createStoreLocationDetails({
@@ -101,6 +113,7 @@ export const POST = async (
       prep_minutes: prep_minutes ?? 45,
       location_kind: location_kind ?? "store",
       within12h_capacity: within12h_capacity ?? null,
+      ...pauseUpdate,
     })
   }
 
@@ -167,6 +180,7 @@ export const POST = async (
       ...stockLocation,
       is_active: fresh?.is_active ?? true,
       is_online_enabled: fresh?.is_online_enabled ?? true,
+      ...serializeBranchPause(fresh),
       latitude: fresh?.latitude ?? null,
       longitude: fresh?.longitude ?? null,
       commerce_type:
