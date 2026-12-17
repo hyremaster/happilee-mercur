@@ -1,7 +1,7 @@
 import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import type { VendorProductOverviewResponse } from "@mercurjs/types"
 
-import { buildProductOverview, filterOverview, overviewHealth } from "../../../workflows/product-overview"
+import { enrichSummaries, filterOverview, loadProductSummaries, overviewHealth } from "../../../workflows/product-overview"
 import type { VendorProductOverviewParamsType } from "./validators"
 
 // GET /vendor/product-overview: the store's products with what each needs to
@@ -11,8 +11,11 @@ export const GET = async (
   res: MedusaResponse<VendorProductOverviewResponse>
 ) => {
   const params = req.validatedQuery as VendorProductOverviewParamsType
-  const rows = await buildProductOverview(req.scope, req.seller_context!.seller_id)
+  const sellerId = req.seller_context!.seller_id
+  // Summaries of the whole catalogue are cheap; prices and stock per branch only for this page.
+  const rows = await loadProductSummaries(req.scope, sellerId)
   const filtered = filterOverview(rows, params)
+  const page = await enrichSummaries(req.scope, sellerId, filtered.slice(params.offset, params.offset + params.limit))
   const brands = new Map<string, string>()
   const categories = new Map<string, string>()
   for (const r of rows) {
@@ -21,7 +24,7 @@ export const GET = async (
   }
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name)
   res.json({
-    rows: filtered.slice(params.offset, params.offset + params.limit),
+    rows: page,
     count: filtered.length,
     offset: params.offset,
     limit: params.limit,
