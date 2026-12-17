@@ -20,6 +20,7 @@ import {
   VendorGetOrderChangesParams,
   VendorGetOrderParams,
   VendorGetOrdersParams,
+  VendorMoveOrderBranch,
   VendorUpdateOrderStoreStatus,
 } from "./validators"
 
@@ -103,6 +104,11 @@ export const vendorOrdersMiddlewares: MiddlewareRoute[] = [
     method: ["POST"],
     matcher: "/vendor/orders/:id/store-status",
     middlewares: [validateAndTransformBody(VendorUpdateOrderStoreStatus)],
+  },
+  {
+    method: ["POST"],
+    matcher: "/vendor/orders/:id/move-branch",
+    middlewares: [validateAndTransformBody(VendorMoveOrderBranch)],
   },
   {
     method: ["POST"],

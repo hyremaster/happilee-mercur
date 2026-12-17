@@ -8,6 +8,7 @@ import {
 } from "@mercurjs/types"
 
 import type MarketplaceProfileModuleService from "../../../modules/marketplace-profile/service"
+import { resolveOrderFulfillmentType, type OrderFulfillmentType } from "./order-fulfillment-type"
 import { getAllowedNextStatuses } from "./order-status-transitions"
 
 /**
@@ -39,6 +40,8 @@ export type OrderStoreStatusContext = {
   /** Current status = latest event, or order_placed when no events yet. */
   current: StoreOrderStatusType
   allowed_next: StoreOrderStatusType[]
+  /** Delivery or pickup: decides which of "ready for pickup" / "out for delivery" applies. */
+  fulfillment_type: OrderFulfillmentType | null
   /** Full change history, newest first. */
   history: StoreOrderStatusEventDTO[]
 }
@@ -89,13 +92,15 @@ export async function resolveOrderStoreStatusContext(
     (history[0]?.status as StoreOrderStatusType) ??
     StoreOrderStatusType.ORDER_PLACED
 
-  const allowed_next = getAllowedNextStatuses(statuses, current)
+  const fulfillment_type = await resolveOrderFulfillmentType(container, orderId)
+  const allowed_next = getAllowedNextStatuses(statuses, current, fulfillment_type)
 
   return {
     store_profile_id: profile?.id ?? null,
     statuses,
     current,
     allowed_next,
+    fulfillment_type,
     history,
   }
 }

@@ -324,7 +324,7 @@ export const validateOrderStatusTransitionStep = createStep(
       input.seller_id,
       input.order_id
     )
-    assertTransitionAllowed(ctx.statuses, ctx.current, input.status)
+    assertTransitionAllowed(ctx.statuses, ctx.current, input.status, ctx.fulfillment_type)
     return new StepResponse({ current: ctx.current })
   }
 )

@@ -195,6 +195,14 @@ export async function enrichVendorOrders<T extends { id: string }>(
   const extensionByOrder = new Map<string, string>(
     extensions.map((e) => [e.order_id, e.current_status])
   )
+  // The branch an order was routed to at checkout, or moved to later.
+  const branchByOrder = new Map<string, string>()
+  for (const e of extensions) {
+    if (e.fulfilment_location_id) {
+      branchByOrder.set(e.order_id, e.fulfilment_location_id)
+      directLocationIds.add(e.fulfilment_location_id)
+    }
+  }
 
   const bookingByOrder = new Map<
     string,
@@ -294,6 +302,10 @@ export async function enrichVendorOrders<T extends { id: string }>(
         ?.location_id
       if (firstFulfillmentLocId && locationById.has(firstFulfillmentLocId)) {
         stockLocation = locationById.get(firstFulfillmentLocId)!
+      }
+      const branchId = branchByOrder.get(orderId)
+      if (!stockLocation && branchId && locationById.has(branchId)) {
+        stockLocation = locationById.get(branchId)!
       }
 
       for (const m of methods) {

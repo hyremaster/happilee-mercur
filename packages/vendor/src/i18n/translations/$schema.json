@@ -17671,8 +17671,690 @@
       },
       "required": ["title", "subtitle", "tabs", "kpi", "attention", "issues", "status", "table", "pause", "check", "routing", "map", "fee", "requests", "add", "save", "detail", "overview", "area", "slots", "details", "days"],
       "additionalProperties": false
+    },
+    "orderDesk": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "live": {
+          "type": "string"
+        },
+        "today": {
+          "type": "string"
+        },
+        "tomorrow": {
+          "type": "string"
+        },
+        "pickup": {
+          "type": "string"
+        },
+        "delivery": {
+          "type": "string"
+        },
+        "actions": {
+          "type": "object",
+          "properties": {
+            "confirm": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "mark": {
+              "type": "string"
+            }
+          },
+          "required": ["confirm", "start", "mark"],
+          "additionalProperties": false
+        },
+        "pay": {
+          "type": "object",
+          "properties": {
+            "paid": {
+              "type": "string"
+            },
+            "collected": {
+              "type": "string"
+            },
+            "onDelivery": {
+              "type": "string"
+            },
+            "atPickup": {
+              "type": "string"
+            }
+          },
+          "required": ["paid", "collected", "onDelivery", "atPickup"],
+          "additionalProperties": false
+        },
+        "due": {
+          "type": "object",
+          "properties": {
+            "slot": {
+              "type": "string"
+            },
+            "pickup": {
+              "type": "string"
+            },
+            "late": {
+              "type": "string"
+            }
+          },
+          "required": ["slot", "pickup", "late"],
+          "additionalProperties": false
+        },
+        "list": {
+          "type": "object",
+          "properties": {
+            "branch": {
+              "type": "string"
+            },
+            "allBranches": {
+              "type": "string"
+            },
+            "search": {
+              "type": "string"
+            },
+            "chimeOn": {
+              "type": "string"
+            },
+            "chimeOff": {
+              "type": "string"
+            },
+            "byStatus": {
+              "type": "string"
+            },
+            "oldestWaiting": {
+              "type": "string"
+            },
+            "noneWaiting": {
+              "type": "string"
+            },
+            "today": {
+              "type": "string"
+            },
+            "selected_one": {
+              "type": "string"
+            },
+            "selected_other": {
+              "type": "string"
+            },
+            "moveEach": {
+              "type": "string"
+            },
+            "clear": {
+              "type": "string"
+            },
+            "views": {
+              "type": "string"
+            },
+            "view": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "all": {
+                  "type": "string"
+                },
+                "done": {
+                  "type": "string"
+                }
+              },
+              "required": ["action", "all", "done"],
+              "additionalProperties": false
+            },
+            "selectAll": {
+              "type": "string"
+            },
+            "selectOrder": {
+              "type": "string"
+            },
+            "cols": {
+              "type": "object",
+              "properties": {
+                "order": {
+                  "type": "string"
+                },
+                "customer": {
+                  "type": "string"
+                },
+                "items": {
+                  "type": "string"
+                },
+                "total": {
+                  "type": "string"
+                },
+                "payment": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "delivery": {
+                  "type": "string"
+                },
+                "branch": {
+                  "type": "string"
+                },
+                "next": {
+                  "type": "string"
+                }
+              },
+              "required": ["order", "customer", "items", "total", "payment", "status", "delivery", "branch", "next"],
+              "additionalProperties": false
+            },
+            "waiting": {
+              "type": "string"
+            },
+            "ago": {
+              "type": "string"
+            },
+            "itemCount_one": {
+              "type": "string"
+            },
+            "itemCount_other": {
+              "type": "string"
+            },
+            "empty": {
+              "type": "string"
+            },
+            "range": {
+              "type": "string"
+            },
+            "prev": {
+              "type": "string"
+            },
+            "next": {
+              "type": "string"
+            },
+            "moved_one": {
+              "type": "string"
+            },
+            "moved_other": {
+              "type": "string"
+            },
+            "moveFailed_one": {
+              "type": "string"
+            },
+            "moveFailed_other": {
+              "type": "string"
+            }
+          },
+          "required": ["branch", "allBranches", "search", "chimeOn", "chimeOff", "byStatus", "oldestWaiting", "noneWaiting", "today", "selected_one", "selected_other", "moveEach", "clear", "views", "view", "selectAll", "selectOrder", "cols", "waiting", "ago", "itemCount_one", "itemCount_other", "empty", "range", "prev", "next", "moved_one", "moved_other", "moveFailed_one", "moveFailed_other"],
+          "additionalProperties": false
+        },
+        "detail": {
+          "type": "object",
+          "properties": {
+            "back": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "subtitle": {
+              "type": "string"
+            },
+            "call": {
+              "type": "string"
+            },
+            "progress": {
+              "type": "string"
+            },
+            "placed": {
+              "type": "string"
+            },
+            "movedTo": {
+              "type": "string"
+            },
+            "changeBranch": {
+              "type": "string"
+            },
+            "moveTo": {
+              "type": "string"
+            },
+            "alerts": {
+              "type": "object",
+              "properties": {
+                "short_one": {
+                  "type": "string"
+                },
+                "short_other": {
+                  "type": "string"
+                },
+                "shortSuggest_one": {
+                  "type": "string"
+                },
+                "shortSuggest_other": {
+                  "type": "string"
+                },
+                "waiting": {
+                  "type": "string"
+                },
+                "slotSoon": {
+                  "type": "string"
+                },
+                "pickupSoon": {
+                  "type": "string"
+                }
+              },
+              "required": ["short_one", "short_other", "shortSuggest_one", "shortSuggest_other", "waiting", "slotSoon", "pickupSoon"],
+              "additionalProperties": false
+            },
+            "cancel": {
+              "type": "object",
+              "properties": {
+                "button": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "reasons": {
+                  "type": "object",
+                  "properties": {
+                    "stock": {
+                      "type": "string"
+                    },
+                    "customer": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "string"
+                    },
+                    "prescription": {
+                      "type": "string"
+                    },
+                    "other": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["stock", "customer", "address", "prescription", "other"],
+                  "additionalProperties": false
+                },
+                "noRefund": {
+                  "type": "string"
+                },
+                "refund": {
+                  "type": "string"
+                },
+                "stock": {
+                  "type": "string"
+                },
+                "keep": {
+                  "type": "string"
+                },
+                "confirm": {
+                  "type": "string"
+                }
+              },
+              "required": ["button", "title", "reason", "reasons", "noRefund", "refund", "stock", "keep", "confirm"],
+              "additionalProperties": false
+            },
+            "items": {
+              "type": "string"
+            },
+            "stock": {
+              "type": "object",
+              "properties": {
+                "free": {
+                  "type": "string"
+                },
+                "only": {
+                  "type": "string"
+                },
+                "none": {
+                  "type": "string"
+                },
+                "fulfilled": {
+                  "type": "string"
+                }
+              },
+              "required": ["free", "only", "none", "fulfilled"],
+              "additionalProperties": false
+            },
+            "totals": {
+              "type": "object",
+              "properties": {
+                "subtotal": {
+                  "type": "string"
+                },
+                "delivery": {
+                  "type": "string"
+                },
+                "discount": {
+                  "type": "string"
+                },
+                "total": {
+                  "type": "string"
+                }
+              },
+              "required": ["subtotal", "delivery", "discount", "total"],
+              "additionalProperties": false
+            },
+            "billing": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "notConnected": {
+                  "type": "string"
+                },
+                "body": {
+                  "type": "string"
+                }
+              },
+              "required": ["title", "notConnected", "body"],
+              "additionalProperties": false
+            },
+            "payment": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "toCollect": {
+                  "type": "string"
+                },
+                "online": {
+                  "type": "string"
+                },
+                "cod": {
+                  "type": "string"
+                },
+                "codPickup": {
+                  "type": "string"
+                },
+                "collectDoor": {
+                  "type": "string"
+                },
+                "collectCounter": {
+                  "type": "string"
+                },
+                "markCollected": {
+                  "type": "string"
+                },
+                "collected": {
+                  "type": "string"
+                }
+              },
+              "required": ["title", "toCollect", "online", "cod", "codPickup", "collectDoor", "collectCounter", "markCollected", "collected"],
+              "additionalProperties": false
+            },
+            "activity": {
+              "type": "string"
+            },
+            "branch": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "held": {
+                  "type": "string"
+                },
+                "fulfilled": {
+                  "type": "string"
+                },
+                "locked": {
+                  "type": "string"
+                }
+              },
+              "required": ["title", "held", "fulfilled", "locked"],
+              "additionalProperties": false
+            },
+            "openMap": {
+              "type": "string"
+            },
+            "customer": {
+              "type": "string"
+            },
+            "legacy": {
+              "type": "string"
+            }
+          },
+          "required": ["back", "title", "subtitle", "call", "progress", "placed", "movedTo", "changeBranch", "moveTo", "alerts", "cancel", "items", "stock", "totals", "billing", "payment", "activity", "branch", "openMap", "customer", "legacy"],
+          "additionalProperties": false
+        },
+        "ful": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "summary": {
+              "type": "object",
+              "properties": {
+                "none": {
+                  "type": "string"
+                },
+                "partly": {
+                  "type": "string"
+                },
+                "fulfilled": {
+                  "type": "string"
+                },
+                "completed": {
+                  "type": "string"
+                }
+              },
+              "required": ["none", "partly", "fulfilled", "completed"],
+              "additionalProperties": false
+            },
+            "fulfil": {
+              "type": "string"
+            },
+            "notYet": {
+              "type": "string"
+            },
+            "leftOf": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "from": {
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "state": {
+              "type": "object",
+              "properties": {
+                "packed": {
+                  "type": "string"
+                },
+                "ready": {
+                  "type": "string"
+                },
+                "shipped": {
+                  "type": "string"
+                },
+                "delivered": {
+                  "type": "string"
+                },
+                "picked": {
+                  "type": "string"
+                },
+                "cancelled": {
+                  "type": "string"
+                }
+              },
+              "required": ["packed", "ready", "shipped", "delivered", "picked", "cancelled"],
+              "additionalProperties": false
+            },
+            "handOver": {
+              "type": "string"
+            },
+            "markDelivered": {
+              "type": "string"
+            },
+            "markPicked": {
+              "type": "string"
+            },
+            "delivered": {
+              "type": "string"
+            },
+            "pickedUp": {
+              "type": "string"
+            },
+            "cancel": {
+              "type": "string"
+            },
+            "cancelTitle": {
+              "type": "string"
+            },
+            "cancelBody": {
+              "type": "string"
+            },
+            "cancelled": {
+              "type": "string"
+            },
+            "stockOff": {
+              "type": "string"
+            },
+            "stockBack": {
+              "type": "string"
+            },
+            "tracking": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "summary", "fulfil", "notYet", "leftOf", "hint", "from", "branch", "state", "handOver", "markDelivered", "markPicked", "delivered", "pickedUp", "cancel", "cancelTitle", "cancelBody", "cancelled", "stockOff", "stockBack", "tracking"],
+          "additionalProperties": false
+        },
+        "branch": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "cols": {
+              "type": "object",
+              "properties": {
+                "branch": {
+                  "type": "string"
+                },
+                "stock": {
+                  "type": "string"
+                },
+                "delivers": {
+                  "type": "string"
+                },
+                "pickup": {
+                  "type": "string"
+                },
+                "slot": {
+                  "type": "string"
+                }
+              },
+              "required": ["branch", "stock", "delivers", "pickup", "slot"],
+              "additionalProperties": false
+            },
+            "current": {
+              "type": "string"
+            },
+            "km": {
+              "type": "string"
+            },
+            "skipped": {
+              "type": "object",
+              "properties": {
+                "paused": {
+                  "type": "string"
+                },
+                "online_off": {
+                  "type": "string"
+                },
+                "inactive": {
+                  "type": "string"
+                }
+              },
+              "required": ["paused", "online_off", "inactive"],
+              "additionalProperties": false
+            },
+            "allStock": {
+              "type": "string"
+            },
+            "someStock": {
+              "type": "string"
+            },
+            "missing": {
+              "type": "string"
+            },
+            "collectsHere": {
+              "type": "string"
+            },
+            "anywhere": {
+              "type": "string"
+            },
+            "noRoom": {
+              "type": "string"
+            },
+            "room_one": {
+              "type": "string"
+            },
+            "room_other": {
+              "type": "string"
+            },
+            "sameSlot": {
+              "type": "string"
+            },
+            "choose": {
+              "type": "string"
+            },
+            "chosen": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "reasonPlaceholder": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "notePickup": {
+              "type": "string"
+            },
+            "noteNone": {
+              "type": "string"
+            },
+            "shortToo": {
+              "type": "string"
+            },
+            "keep": {
+              "type": "string"
+            },
+            "move": {
+              "type": "string"
+            },
+            "pick": {
+              "type": "string"
+            },
+            "moved": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "hint", "cols", "current", "km", "skipped", "allStock", "someStock", "missing", "collectsHere", "anywhere", "noRoom", "room_one", "room_other", "sameSlot", "choose", "chosen", "reason", "reasonPlaceholder", "note", "notePickup", "noteNone", "shortToo", "keep", "move", "pick", "moved"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["title", "live", "today", "tomorrow", "pickup", "delivery", "actions", "pay", "due", "list", "detail", "ful", "branch"],
+      "additionalProperties": false
     }
   },
-  "required": ["$schema", "general", "json", "metadata", "validation", "actions", "operators", "app", "dataGrid", "filters", "errorBoundary", "addresses", "email", "transferOwnership", "sales_channels", "seller", "products", "collections", "categories", "inventory", "giftCards", "customers", "customerGroups", "orders", "draftOrders", "stockLocations", "shippingProfile", "taxRegions", "promotions", "campaigns", "priceLists", "payouts", "profile", "users", "translations", "store", "regions", "taxes", "locations", "reservations", "salesChannels", "apiKeyManagement", "returnReasons", "refundReasons", "storeSelect", "login", "register", "onboarding", "invite", "resetPassword", "workflowExecutions", "shippingOptionTypes", "productTypes", "productTags", "integrations", "notifications", "errors", "statuses", "labels", "fields", "dateTime", "views", "auth", "refillReminders", "brands", "storefrontNav", "storefrontPages", "searchSettings", "storefrontPreview", "storePricing", "sales", "branches"],
+  "required": ["$schema", "general", "json", "metadata", "validation", "actions", "operators", "app", "dataGrid", "filters", "errorBoundary", "addresses", "email", "transferOwnership", "sales_channels", "seller", "products", "collections", "categories", "inventory", "giftCards", "customers", "customerGroups", "orders", "draftOrders", "stockLocations", "shippingProfile", "taxRegions", "promotions", "campaigns", "priceLists", "payouts", "profile", "users", "translations", "store", "regions", "taxes", "locations", "reservations", "salesChannels", "apiKeyManagement", "returnReasons", "refundReasons", "storeSelect", "login", "register", "onboarding", "invite", "resetPassword", "workflowExecutions", "shippingOptionTypes", "productTypes", "productTags", "integrations", "notifications", "errors", "statuses", "labels", "fields", "dateTime", "views", "auth", "refillReminders", "brands", "storefrontNav", "storefrontPages", "searchSettings", "storefrontPreview", "storePricing", "sales", "branches", "orderDesk"],
   "additionalProperties": false
 }
