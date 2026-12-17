@@ -17829,17 +17829,14 @@
                 "status": {
                   "type": "string"
                 },
-                "delivery": {
-                  "type": "string"
-                },
-                "branch": {
+                "deliveryBranch": {
                   "type": "string"
                 },
                 "next": {
                   "type": "string"
                 }
               },
-              "required": ["order", "customer", "items", "total", "status", "delivery", "branch", "next"],
+              "required": ["order", "customer", "items", "total", "status", "deliveryBranch", "next"],
               "additionalProperties": false
             },
             "waiting": {

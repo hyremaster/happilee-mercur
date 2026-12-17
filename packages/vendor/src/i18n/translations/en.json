@@ -5663,8 +5663,7 @@
         "items": "Items",
         "total": "Total",
         "status": "Status",
-        "delivery": "Delivery",
-        "branch": "Branch",
+        "deliveryBranch": "Delivery & branch",
         "next": "Next step"
       },
       "waiting": "Waiting {{time}}",
