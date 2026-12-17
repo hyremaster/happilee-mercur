@@ -98,6 +98,14 @@ export function getRouteMap({
                     ],
                   },
                   {
+                    path: "fix",
+                    lazy: () => import("./pages/products/fix"),
+                  },
+                  {
+                    path: "attributes",
+                    lazy: () => import("./pages/products/attributes"),
+                  },
+                  {
                     path: ":id",
                     lazy: async () => {
                       const { loader } = await import("./pages/products/[id]");

@@ -5829,5 +5829,357 @@
       "pick": "Choose a branch",
       "moved": "Order moved to {{branch}}"
     }
+  },
+  "productWorkspace": {
+    "loading": "Loading…",
+    "prevPage": "Previous",
+    "nextPage": "Next",
+    "totalLine": "{{total}} products · {{live}} on the store",
+    "attributesButton": "Attributes",
+    "classicList": "Classic list",
+    "classicLayout": "Classic layout",
+    "health": {
+      "live": "On the store",
+      "liveHint": "{{pct}}% of your catalogue",
+      "notLive": "Not on the store yet",
+      "notLiveHint_one": "{{count}} only needs a photo",
+      "notLiveHint_other": "{{count}} only need a photo",
+      "ready": "Ready to go live",
+      "readyHint": "Have everything they need",
+      "readyAction_one": "Put it on the store",
+      "readyAction_other": "Put all {{count}} on the store",
+      "needPhoto": "Need a photo",
+      "needPhotoHint": "Products without a photo can’t go live",
+      "needPhotoAction": "Fix in a queue",
+      "out": "Out of stock everywhere",
+      "outHint": "{{count}} still shown on the store"
+    },
+    "fixBanner": {
+      "title_one": "{{count}} product is waiting for a photo.",
+      "title_other": "{{count}} products are waiting for a photo.",
+      "text": "Work through them one at a time; each goes live once it has everything it needs.",
+      "action": "Start the fix queue"
+    },
+    "viewsLabel": "Views",
+    "views": {
+      "all": "All",
+      "live": "On the store",
+      "not_live": "Not on the store",
+      "attention": "Needs attention",
+      "out_of_stock": "Out of stock",
+      "discounted": "Discounted"
+    },
+    "searchPlaceholder": "Search name, SKU or brand",
+    "filters": {
+      "brand": "Brand",
+      "category": "Category",
+      "source": "Source",
+      "any": "Any {{label}}",
+      "noBrand": "No brand",
+      "noCategory": "No category",
+      "synced": "From catalogue sync",
+      "manual": "Added here"
+    },
+    "sort": {
+      "label": "Sort",
+      "best": "Best sellers first",
+      "low_stock": "Lowest stock first",
+      "ready": "Closest to ready first",
+      "name": "Name A–Z",
+      "updated": "Recently changed"
+    },
+    "layout": {
+      "label": "Layout",
+      "table": "Table",
+      "grid": "Photos"
+    },
+    "clearFilters": "Clear filters",
+    "bulk": {
+      "selected": "{{count}} selected",
+      "publish_one": "Put on the store ({{count}})",
+      "publish_other": "Put on the store ({{count}})",
+      "unpublish": "Take off the store",
+      "setCategory": "Set category…",
+      "setBrand": "Set brand…",
+      "blocked_one": "{{count}} can’t go live yet",
+      "blocked_other": "{{count}} can’t go live yet",
+      "clear": "Clear"
+    },
+    "empty": "No products match these filters.",
+    "table": {
+      "selectAll": "Select all on this page",
+      "select": "Select {{title}}",
+      "product": "Product",
+      "category": "Category",
+      "price": "Customers pay",
+      "stock": "Stock",
+      "sold": "Sold · 30 d",
+      "ready": "Ready to sell",
+      "onStore": "On the store",
+      "liveSwitch": "Show {{title}} on the store"
+    },
+    "noBrand": "No brand",
+    "noCategory": "No category",
+    "noPhoto": "No photo yet",
+    "notSet": "Not set",
+    "tags": {
+      "synced": "Catalogue sync",
+      "manual": "Added here",
+      "sizes": "{{count}} sizes",
+      "onSale": "On sale"
+    },
+    "mrp": "MRP {{amount}}",
+    "off": "{{pct}}% off",
+    "stock": {
+      "outEverywhere": "Out of stock everywhere",
+      "canSell": "{{count}} can be sold",
+      "canSellShort": "can be sold",
+      "canSellLow": "can be sold · low at {{names}}",
+      "branchTitle": "{{name}}: {{count}} can be sold"
+    },
+    "live": "Live",
+    "showsOutOfStock": "Shows “Out of stock”",
+    "cantGoLive": "Can’t go live yet",
+    "showing": "{{from}}–{{to}} of {{count}}",
+    "toast": {
+      "published_one": "{{count}} product is now on the store",
+      "published_other": "{{count}} products are now on the store",
+      "publishedSkipped": "{{count}} put on the store · {{skipped}} skipped (missing something they need)",
+      "offline": "{{title}} taken off the store",
+      "offlineMany_one": "{{count}} product taken off the store",
+      "offlineMany_other": "{{count}} products taken off the store",
+      "live": "{{title}} is now on the store",
+      "notReady": "It still needs something before it can go on the store",
+      "categorySet_one": "Category set for {{count}} product",
+      "categorySet_other": "Category set for {{count}} products",
+      "brandSet_one": "Brand set for {{count}} product",
+      "brandSet_other": "Brand set for {{count}} products"
+    },
+    "missing": {
+      "photo": "a photo",
+      "category": "a category",
+      "price": "a price",
+      "attributes": "required details"
+    },
+    "soft": {
+      "stock": "out of stock",
+      "description": "no description",
+      "brand": "no brand"
+    },
+    "joinAnd": "{{list}} and {{last}}",
+    "ready": {
+      "needs": "Needs {{list}} to go live",
+      "liveNeeds": "Live, but needs {{list}}",
+      "canGoLiveSoft": "Can go live · {{list}}",
+      "liveSoft": "Live · {{list}}",
+      "complete": "Complete",
+      "ready": "Ready to go live"
+    },
+    "quickPrice": {
+      "trigger": "Quick edit",
+      "label": "Selling price",
+      "enter": "Enter a price",
+      "aboveMrp": "Can’t be above MRP {{amount}}",
+      "aboveSynced": "Must be below the synced price {{amount}}",
+      "offMrp": "{{pct}}% off MRP {{amount}}",
+      "sameAsMrp": "Same as MRP",
+      "saved": "Price saved · customers pay {{amount}}",
+      "manySizes": "This product has several sizes. Set each size’s price on its page.",
+      "openPrice": "Open prices"
+    },
+    "matchPhotos": {
+      "button": "Match photos by SKU",
+      "title": "Match photos by SKU",
+      "hint": "Name each photo after the product’s SKU, for example AMX500.jpg, or AMX500-2.jpg for a second photo. Photos are added to matching products; their existing photos stay.",
+      "choose": "Choose photos",
+      "noMatch": "No product with this SKU",
+      "goLive": "Put products on the store when this gives them everything they need",
+      "apply_one": "Add photos to {{count}} product",
+      "apply_other": "Add photos to {{count}} products",
+      "done": "{{files}} photos added to {{count}} products · {{live}} now on the store"
+    },
+    "photoRules": "JPEG, PNG or WebP · square works best",
+    "descriptionHint": "Shoppers see the first 160 characters in search results.",
+    "descriptionCount_one": "{{count}} character",
+    "descriptionCount_other": "{{count}} characters",
+    "checks": {
+      "photo": "Photo",
+      "category": "Category",
+      "price": "Price",
+      "attributes": "Required details",
+      "stock": "In stock",
+      "description": "Description",
+      "brand": "Brand",
+      "needed": "needed",
+      "recommended": "recommended"
+    },
+    "fix": {
+      "title": "Fix queue",
+      "kindsLabel": "What to fix",
+      "kinds": {
+        "photo": "Needs a photo",
+        "category": "Needs a category",
+        "description": "Needs a description"
+      },
+      "progress": "{{position}} of {{total}}",
+      "skipped_one": "{{count}} skipped",
+      "skipped_other": "{{count}} skipped",
+      "emptyTitle": "Nothing left in this queue",
+      "emptyDone": "You completed {{done}} and skipped {{skipped}}.",
+      "emptyNone": "Every product has this.",
+      "reviewSkipped": "Go back to skipped",
+      "reload": "Check again",
+      "back": "Back to products",
+      "needs": "What it has",
+      "stockLine": "{{count}} can be sold · {{price}}",
+      "hasPhoto_one": "Has {{count}} photo",
+      "hasPhoto_other": "Has {{count}} photos",
+      "photoDrop": "Choose a photo",
+      "photoChosen_one": "{{count}} photo chosen",
+      "photoChosen_other": "{{count}} photos chosen",
+      "chooseCategory": "Choose a category",
+      "chooseBrand": "Choose a brand",
+      "useTemplate": "Start from a template",
+      "template": "{{title}}: what it’s for, who it suits, how to use it, and anything shoppers should know before buying.",
+      "autoLive": "Put it on the store as soon as it has everything it needs",
+      "attributesNote": "This product also needs required details; open the full product page to fill them in.",
+      "openFull": "Open full product page",
+      "skip": "Skip",
+      "saveNext": "Save & next",
+      "saveLiveNext": "Save, go live & next",
+      "saved": "Saved {{title}}",
+      "savedLive": "Saved {{title}} · now on the store"
+    },
+    "onStore": "On the store",
+    "notOnStore": "Not on the store",
+    "skuLine": "SKU {{sku}}",
+    "moreActions": "More actions",
+    "putOn": "Put on the store",
+    "takeOff": "Take off the store",
+    "doneOf": "{{done}} of {{total}} done",
+    "tabsLabel": "Product sections",
+    "tabs": {
+      "overview": "Overview",
+      "content": "Photos & details",
+      "price": "Price",
+      "stock": "Stock",
+      "attributes": "Attributes",
+      "rules": "Limits & returns",
+      "more": "Shipping & channels"
+    },
+    "attributesMissing_one": "{{count}} required detail is missing",
+    "attributesMissing_other": "{{count}} required details are missing",
+    "addAttributeValues": "Fill them in",
+    "overview": {
+      "price": "Price",
+      "noMrp": "No MRP set",
+      "stock": "Stock",
+      "last30": "Last 30 days",
+      "unitsSold": "units sold",
+      "sales": "sales",
+      "listed": "Where it’s listed",
+      "photos": "Photos"
+    },
+    "stockTab": {
+      "title": "Stock at each branch",
+      "syncedNote": "Shelf stock comes from your catalogue sync, so change it there. “Held for orders” is stock in orders that aren’t packed yet.",
+      "manualNote": "“Held for orders” is stock in orders that aren’t packed yet. Change stock in Inventory.",
+      "branch": "Branch",
+      "shelf": "On the shelf",
+      "held": "Held for orders",
+      "canSell": "Can be sold",
+      "openInventory": "Open inventory"
+    },
+    "preview": {
+      "title": "What shoppers see",
+      "previewOnly": "Preview only",
+      "notVisible": "Not visible to shoppers yet",
+      "out": "Out of stock",
+      "few_one": "Only {{count}} left",
+      "few_other": "Only {{count}} left",
+      "inStock": "In stock",
+      "notify": "Notify me",
+      "add": "Add to cart"
+    },
+    "attrs": {
+      "title": "Attributes",
+      "intro": "The details every product in a category can have, such as strength or dosage form. They show as a table on the product page, can be required before a product goes live, and can become filters for shoppers.",
+      "new": "New attribute",
+      "sourceLabel": "Attribute source",
+      "tabs": {
+        "all": "All",
+        "marketplace": "From the marketplace",
+        "store": "Your store"
+      },
+      "empty": "No attributes yet.",
+      "cols": {
+        "name": "Name",
+        "type": "Type",
+        "values": "Choices",
+        "categories": "Categories",
+        "used": "Filled in",
+        "onStore": "On the store"
+      },
+      "source": {
+        "marketplace": "Marketplace",
+        "store": "Your store"
+      },
+      "types": {
+        "select": {
+          "label": "Dropdown",
+          "hint": "One choice from a list"
+        },
+        "multivalue": {
+          "label": "Multiple choice",
+          "hint": "Several from a list"
+        },
+        "unit": {
+          "label": "Number with unit",
+          "hint": "e.g. 650 mg"
+        },
+        "toggle": {
+          "label": "Yes / No",
+          "hint": "A simple yes or no"
+        },
+        "text_area": {
+          "label": "Text",
+          "hint": "Free text, e.g. a salt name"
+        },
+        "color_picker": {
+          "label": "Colour",
+          "hint": "Swatches for shoppers"
+        }
+      },
+      "noCategories": "No categories",
+      "usedOf": "{{used}} of {{total}}",
+      "required": "Required",
+      "filter": "Filter",
+      "pageOnly": "Product page only",
+      "readonlyNote": "Set by the marketplace and shared by every store, so it can’t be changed here. You fill in its values on each product.",
+      "namePlaceholder": "e.g. Flavour",
+      "kind": "What kind of answer?",
+      "kindLocked": "The kind of answer can’t change after an attribute is created.",
+      "choices": "Choices",
+      "removeChoice": "Remove {{value}}",
+      "addChoice": "Add a choice",
+      "unit": "Unit",
+      "usedIn": "Used in these categories",
+      "findCategory": "Find a category",
+      "requiredHint": "Products in these categories can’t go on the store without it.",
+      "filterLabel": "Shoppers can filter by it",
+      "filterHint": "Appears as a filter on search and category pages.",
+      "filterTextHint": "Free text can’t be a filter; use a dropdown instead.",
+      "preview": "How shoppers see it",
+      "filterPreview": "Filter:",
+      "addChoicesToSee": "add choices to see it",
+      "yes": "Yes",
+      "no": "No",
+      "sampleText": "Paracetamol",
+      "created": "Attribute created",
+      "saved": "Attribute saved",
+      "deleted": "{{name}} deleted",
+      "deleteWarning": "Deleting {{name}} removes its values from every product."
+    },
+    "offStatus": "Off"
   }
 }

@@ -18347,8 +18347,1099 @@
       },
       "required": ["title", "live", "today", "tomorrow", "pickup", "delivery", "actions", "pay", "due", "list", "detail", "ful", "branch"],
       "additionalProperties": false
+    },
+    "productWorkspace": {
+      "type": "object",
+      "properties": {
+        "loading": {
+          "type": "string"
+        },
+        "prevPage": {
+          "type": "string"
+        },
+        "nextPage": {
+          "type": "string"
+        },
+        "totalLine": {
+          "type": "string"
+        },
+        "attributesButton": {
+          "type": "string"
+        },
+        "classicList": {
+          "type": "string"
+        },
+        "classicLayout": {
+          "type": "string"
+        },
+        "health": {
+          "type": "object",
+          "properties": {
+            "live": {
+              "type": "string"
+            },
+            "liveHint": {
+              "type": "string"
+            },
+            "notLive": {
+              "type": "string"
+            },
+            "notLiveHint_one": {
+              "type": "string"
+            },
+            "notLiveHint_other": {
+              "type": "string"
+            },
+            "ready": {
+              "type": "string"
+            },
+            "readyHint": {
+              "type": "string"
+            },
+            "readyAction_one": {
+              "type": "string"
+            },
+            "readyAction_other": {
+              "type": "string"
+            },
+            "needPhoto": {
+              "type": "string"
+            },
+            "needPhotoHint": {
+              "type": "string"
+            },
+            "needPhotoAction": {
+              "type": "string"
+            },
+            "out": {
+              "type": "string"
+            },
+            "outHint": {
+              "type": "string"
+            }
+          },
+          "required": ["live", "liveHint", "notLive", "notLiveHint_one", "notLiveHint_other", "ready", "readyHint", "readyAction_one", "readyAction_other", "needPhoto", "needPhotoHint", "needPhotoAction", "out", "outHint"],
+          "additionalProperties": false
+        },
+        "fixBanner": {
+          "type": "object",
+          "properties": {
+            "title_one": {
+              "type": "string"
+            },
+            "title_other": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            }
+          },
+          "required": ["title_one", "title_other", "text", "action"],
+          "additionalProperties": false
+        },
+        "viewsLabel": {
+          "type": "string"
+        },
+        "views": {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "string"
+            },
+            "live": {
+              "type": "string"
+            },
+            "not_live": {
+              "type": "string"
+            },
+            "attention": {
+              "type": "string"
+            },
+            "out_of_stock": {
+              "type": "string"
+            },
+            "discounted": {
+              "type": "string"
+            }
+          },
+          "required": ["all", "live", "not_live", "attention", "out_of_stock", "discounted"],
+          "additionalProperties": false
+        },
+        "searchPlaceholder": {
+          "type": "string"
+        },
+        "filters": {
+          "type": "object",
+          "properties": {
+            "brand": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            },
+            "any": {
+              "type": "string"
+            },
+            "noBrand": {
+              "type": "string"
+            },
+            "noCategory": {
+              "type": "string"
+            },
+            "synced": {
+              "type": "string"
+            },
+            "manual": {
+              "type": "string"
+            }
+          },
+          "required": ["brand", "category", "source", "any", "noBrand", "noCategory", "synced", "manual"],
+          "additionalProperties": false
+        },
+        "sort": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "best": {
+              "type": "string"
+            },
+            "low_stock": {
+              "type": "string"
+            },
+            "ready": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "updated": {
+              "type": "string"
+            }
+          },
+          "required": ["label", "best", "low_stock", "ready", "name", "updated"],
+          "additionalProperties": false
+        },
+        "layout": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "table": {
+              "type": "string"
+            },
+            "grid": {
+              "type": "string"
+            }
+          },
+          "required": ["label", "table", "grid"],
+          "additionalProperties": false
+        },
+        "clearFilters": {
+          "type": "string"
+        },
+        "bulk": {
+          "type": "object",
+          "properties": {
+            "selected": {
+              "type": "string"
+            },
+            "publish_one": {
+              "type": "string"
+            },
+            "publish_other": {
+              "type": "string"
+            },
+            "unpublish": {
+              "type": "string"
+            },
+            "setCategory": {
+              "type": "string"
+            },
+            "setBrand": {
+              "type": "string"
+            },
+            "blocked_one": {
+              "type": "string"
+            },
+            "blocked_other": {
+              "type": "string"
+            },
+            "clear": {
+              "type": "string"
+            }
+          },
+          "required": ["selected", "publish_one", "publish_other", "unpublish", "setCategory", "setBrand", "blocked_one", "blocked_other", "clear"],
+          "additionalProperties": false
+        },
+        "empty": {
+          "type": "string"
+        },
+        "table": {
+          "type": "object",
+          "properties": {
+            "selectAll": {
+              "type": "string"
+            },
+            "select": {
+              "type": "string"
+            },
+            "product": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string"
+            },
+            "price": {
+              "type": "string"
+            },
+            "stock": {
+              "type": "string"
+            },
+            "sold": {
+              "type": "string"
+            },
+            "ready": {
+              "type": "string"
+            },
+            "onStore": {
+              "type": "string"
+            },
+            "liveSwitch": {
+              "type": "string"
+            }
+          },
+          "required": ["selectAll", "select", "product", "category", "price", "stock", "sold", "ready", "onStore", "liveSwitch"],
+          "additionalProperties": false
+        },
+        "noBrand": {
+          "type": "string"
+        },
+        "noCategory": {
+          "type": "string"
+        },
+        "noPhoto": {
+          "type": "string"
+        },
+        "notSet": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "object",
+          "properties": {
+            "synced": {
+              "type": "string"
+            },
+            "manual": {
+              "type": "string"
+            },
+            "sizes": {
+              "type": "string"
+            },
+            "onSale": {
+              "type": "string"
+            }
+          },
+          "required": ["synced", "manual", "sizes", "onSale"],
+          "additionalProperties": false
+        },
+        "mrp": {
+          "type": "string"
+        },
+        "off": {
+          "type": "string"
+        },
+        "stock": {
+          "type": "object",
+          "properties": {
+            "outEverywhere": {
+              "type": "string"
+            },
+            "canSell": {
+              "type": "string"
+            },
+            "canSellShort": {
+              "type": "string"
+            },
+            "canSellLow": {
+              "type": "string"
+            },
+            "branchTitle": {
+              "type": "string"
+            }
+          },
+          "required": ["outEverywhere", "canSell", "canSellShort", "canSellLow", "branchTitle"],
+          "additionalProperties": false
+        },
+        "live": {
+          "type": "string"
+        },
+        "showsOutOfStock": {
+          "type": "string"
+        },
+        "cantGoLive": {
+          "type": "string"
+        },
+        "showing": {
+          "type": "string"
+        },
+        "toast": {
+          "type": "object",
+          "properties": {
+            "published_one": {
+              "type": "string"
+            },
+            "published_other": {
+              "type": "string"
+            },
+            "publishedSkipped": {
+              "type": "string"
+            },
+            "offline": {
+              "type": "string"
+            },
+            "offlineMany_one": {
+              "type": "string"
+            },
+            "offlineMany_other": {
+              "type": "string"
+            },
+            "live": {
+              "type": "string"
+            },
+            "notReady": {
+              "type": "string"
+            },
+            "categorySet_one": {
+              "type": "string"
+            },
+            "categorySet_other": {
+              "type": "string"
+            },
+            "brandSet_one": {
+              "type": "string"
+            },
+            "brandSet_other": {
+              "type": "string"
+            }
+          },
+          "required": ["published_one", "published_other", "publishedSkipped", "offline", "offlineMany_one", "offlineMany_other", "live", "notReady", "categorySet_one", "categorySet_other", "brandSet_one", "brandSet_other"],
+          "additionalProperties": false
+        },
+        "missing": {
+          "type": "object",
+          "properties": {
+            "photo": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string"
+            },
+            "price": {
+              "type": "string"
+            },
+            "attributes": {
+              "type": "string"
+            }
+          },
+          "required": ["photo", "category", "price", "attributes"],
+          "additionalProperties": false
+        },
+        "soft": {
+          "type": "object",
+          "properties": {
+            "stock": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "brand": {
+              "type": "string"
+            }
+          },
+          "required": ["stock", "description", "brand"],
+          "additionalProperties": false
+        },
+        "joinAnd": {
+          "type": "string"
+        },
+        "ready": {
+          "type": "object",
+          "properties": {
+            "needs": {
+              "type": "string"
+            },
+            "liveNeeds": {
+              "type": "string"
+            },
+            "canGoLiveSoft": {
+              "type": "string"
+            },
+            "liveSoft": {
+              "type": "string"
+            },
+            "complete": {
+              "type": "string"
+            },
+            "ready": {
+              "type": "string"
+            }
+          },
+          "required": ["needs", "liveNeeds", "canGoLiveSoft", "liveSoft", "complete", "ready"],
+          "additionalProperties": false
+        },
+        "quickPrice": {
+          "type": "object",
+          "properties": {
+            "trigger": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            },
+            "enter": {
+              "type": "string"
+            },
+            "aboveMrp": {
+              "type": "string"
+            },
+            "aboveSynced": {
+              "type": "string"
+            },
+            "offMrp": {
+              "type": "string"
+            },
+            "sameAsMrp": {
+              "type": "string"
+            },
+            "saved": {
+              "type": "string"
+            },
+            "manySizes": {
+              "type": "string"
+            },
+            "openPrice": {
+              "type": "string"
+            }
+          },
+          "required": ["trigger", "label", "enter", "aboveMrp", "aboveSynced", "offMrp", "sameAsMrp", "saved", "manySizes", "openPrice"],
+          "additionalProperties": false
+        },
+        "matchPhotos": {
+          "type": "object",
+          "properties": {
+            "button": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "choose": {
+              "type": "string"
+            },
+            "noMatch": {
+              "type": "string"
+            },
+            "goLive": {
+              "type": "string"
+            },
+            "apply_one": {
+              "type": "string"
+            },
+            "apply_other": {
+              "type": "string"
+            },
+            "done": {
+              "type": "string"
+            }
+          },
+          "required": ["button", "title", "hint", "choose", "noMatch", "goLive", "apply_one", "apply_other", "done"],
+          "additionalProperties": false
+        },
+        "photoRules": {
+          "type": "string"
+        },
+        "descriptionHint": {
+          "type": "string"
+        },
+        "descriptionCount_one": {
+          "type": "string"
+        },
+        "descriptionCount_other": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "object",
+          "properties": {
+            "photo": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string"
+            },
+            "price": {
+              "type": "string"
+            },
+            "attributes": {
+              "type": "string"
+            },
+            "stock": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "brand": {
+              "type": "string"
+            },
+            "needed": {
+              "type": "string"
+            },
+            "recommended": {
+              "type": "string"
+            }
+          },
+          "required": ["photo", "category", "price", "attributes", "stock", "description", "brand", "needed", "recommended"],
+          "additionalProperties": false
+        },
+        "fix": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "kindsLabel": {
+              "type": "string"
+            },
+            "kinds": {
+              "type": "object",
+              "properties": {
+                "photo": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              },
+              "required": ["photo", "category", "description"],
+              "additionalProperties": false
+            },
+            "progress": {
+              "type": "string"
+            },
+            "skipped_one": {
+              "type": "string"
+            },
+            "skipped_other": {
+              "type": "string"
+            },
+            "emptyTitle": {
+              "type": "string"
+            },
+            "emptyDone": {
+              "type": "string"
+            },
+            "emptyNone": {
+              "type": "string"
+            },
+            "reviewSkipped": {
+              "type": "string"
+            },
+            "reload": {
+              "type": "string"
+            },
+            "back": {
+              "type": "string"
+            },
+            "needs": {
+              "type": "string"
+            },
+            "stockLine": {
+              "type": "string"
+            },
+            "hasPhoto_one": {
+              "type": "string"
+            },
+            "hasPhoto_other": {
+              "type": "string"
+            },
+            "photoDrop": {
+              "type": "string"
+            },
+            "photoChosen_one": {
+              "type": "string"
+            },
+            "photoChosen_other": {
+              "type": "string"
+            },
+            "chooseCategory": {
+              "type": "string"
+            },
+            "chooseBrand": {
+              "type": "string"
+            },
+            "useTemplate": {
+              "type": "string"
+            },
+            "template": {
+              "type": "string"
+            },
+            "autoLive": {
+              "type": "string"
+            },
+            "attributesNote": {
+              "type": "string"
+            },
+            "openFull": {
+              "type": "string"
+            },
+            "skip": {
+              "type": "string"
+            },
+            "saveNext": {
+              "type": "string"
+            },
+            "saveLiveNext": {
+              "type": "string"
+            },
+            "saved": {
+              "type": "string"
+            },
+            "savedLive": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "kindsLabel", "kinds", "progress", "skipped_one", "skipped_other", "emptyTitle", "emptyDone", "emptyNone", "reviewSkipped", "reload", "back", "needs", "stockLine", "hasPhoto_one", "hasPhoto_other", "photoDrop", "photoChosen_one", "photoChosen_other", "chooseCategory", "chooseBrand", "useTemplate", "template", "autoLive", "attributesNote", "openFull", "skip", "saveNext", "saveLiveNext", "saved", "savedLive"],
+          "additionalProperties": false
+        },
+        "onStore": {
+          "type": "string"
+        },
+        "notOnStore": {
+          "type": "string"
+        },
+        "skuLine": {
+          "type": "string"
+        },
+        "moreActions": {
+          "type": "string"
+        },
+        "putOn": {
+          "type": "string"
+        },
+        "takeOff": {
+          "type": "string"
+        },
+        "doneOf": {
+          "type": "string"
+        },
+        "tabsLabel": {
+          "type": "string"
+        },
+        "tabs": {
+          "type": "object",
+          "properties": {
+            "overview": {
+              "type": "string"
+            },
+            "content": {
+              "type": "string"
+            },
+            "price": {
+              "type": "string"
+            },
+            "stock": {
+              "type": "string"
+            },
+            "attributes": {
+              "type": "string"
+            },
+            "rules": {
+              "type": "string"
+            },
+            "more": {
+              "type": "string"
+            }
+          },
+          "required": ["overview", "content", "price", "stock", "attributes", "rules", "more"],
+          "additionalProperties": false
+        },
+        "attributesMissing_one": {
+          "type": "string"
+        },
+        "attributesMissing_other": {
+          "type": "string"
+        },
+        "addAttributeValues": {
+          "type": "string"
+        },
+        "overview": {
+          "type": "object",
+          "properties": {
+            "price": {
+              "type": "string"
+            },
+            "noMrp": {
+              "type": "string"
+            },
+            "stock": {
+              "type": "string"
+            },
+            "last30": {
+              "type": "string"
+            },
+            "unitsSold": {
+              "type": "string"
+            },
+            "sales": {
+              "type": "string"
+            },
+            "listed": {
+              "type": "string"
+            },
+            "photos": {
+              "type": "string"
+            }
+          },
+          "required": ["price", "noMrp", "stock", "last30", "unitsSold", "sales", "listed", "photos"],
+          "additionalProperties": false
+        },
+        "stockTab": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "syncedNote": {
+              "type": "string"
+            },
+            "manualNote": {
+              "type": "string"
+            },
+            "branch": {
+              "type": "string"
+            },
+            "shelf": {
+              "type": "string"
+            },
+            "held": {
+              "type": "string"
+            },
+            "canSell": {
+              "type": "string"
+            },
+            "openInventory": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "syncedNote", "manualNote", "branch", "shelf", "held", "canSell", "openInventory"],
+          "additionalProperties": false
+        },
+        "preview": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "previewOnly": {
+              "type": "string"
+            },
+            "notVisible": {
+              "type": "string"
+            },
+            "out": {
+              "type": "string"
+            },
+            "few_one": {
+              "type": "string"
+            },
+            "few_other": {
+              "type": "string"
+            },
+            "inStock": {
+              "type": "string"
+            },
+            "notify": {
+              "type": "string"
+            },
+            "add": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "previewOnly", "notVisible", "out", "few_one", "few_other", "inStock", "notify", "add"],
+          "additionalProperties": false
+        },
+        "attrs": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            },
+            "new": {
+              "type": "string"
+            },
+            "sourceLabel": {
+              "type": "string"
+            },
+            "tabs": {
+              "type": "object",
+              "properties": {
+                "all": {
+                  "type": "string"
+                },
+                "marketplace": {
+                  "type": "string"
+                },
+                "store": {
+                  "type": "string"
+                }
+              },
+              "required": ["all", "marketplace", "store"],
+              "additionalProperties": false
+            },
+            "empty": {
+              "type": "string"
+            },
+            "cols": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "values": {
+                  "type": "string"
+                },
+                "categories": {
+                  "type": "string"
+                },
+                "used": {
+                  "type": "string"
+                },
+                "onStore": {
+                  "type": "string"
+                }
+              },
+              "required": ["name", "type", "values", "categories", "used", "onStore"],
+              "additionalProperties": false
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "marketplace": {
+                  "type": "string"
+                },
+                "store": {
+                  "type": "string"
+                }
+              },
+              "required": ["marketplace", "store"],
+              "additionalProperties": false
+            },
+            "types": {
+              "type": "object",
+              "properties": {
+                "select": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["label", "hint"],
+                  "additionalProperties": false
+                },
+                "multivalue": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["label", "hint"],
+                  "additionalProperties": false
+                },
+                "unit": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["label", "hint"],
+                  "additionalProperties": false
+                },
+                "toggle": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["label", "hint"],
+                  "additionalProperties": false
+                },
+                "text_area": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["label", "hint"],
+                  "additionalProperties": false
+                },
+                "color_picker": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "hint": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["label", "hint"],
+                  "additionalProperties": false
+                }
+              },
+              "required": ["select", "multivalue", "unit", "toggle", "text_area", "color_picker"],
+              "additionalProperties": false
+            },
+            "noCategories": {
+              "type": "string"
+            },
+            "usedOf": {
+              "type": "string"
+            },
+            "required": {
+              "type": "string"
+            },
+            "filter": {
+              "type": "string"
+            },
+            "pageOnly": {
+              "type": "string"
+            },
+            "readonlyNote": {
+              "type": "string"
+            },
+            "namePlaceholder": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "kindLocked": {
+              "type": "string"
+            },
+            "choices": {
+              "type": "string"
+            },
+            "removeChoice": {
+              "type": "string"
+            },
+            "addChoice": {
+              "type": "string"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "usedIn": {
+              "type": "string"
+            },
+            "findCategory": {
+              "type": "string"
+            },
+            "requiredHint": {
+              "type": "string"
+            },
+            "filterLabel": {
+              "type": "string"
+            },
+            "filterHint": {
+              "type": "string"
+            },
+            "filterTextHint": {
+              "type": "string"
+            },
+            "preview": {
+              "type": "string"
+            },
+            "filterPreview": {
+              "type": "string"
+            },
+            "addChoicesToSee": {
+              "type": "string"
+            },
+            "yes": {
+              "type": "string"
+            },
+            "no": {
+              "type": "string"
+            },
+            "sampleText": {
+              "type": "string"
+            },
+            "created": {
+              "type": "string"
+            },
+            "saved": {
+              "type": "string"
+            },
+            "deleted": {
+              "type": "string"
+            },
+            "deleteWarning": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "intro", "new", "sourceLabel", "tabs", "empty", "cols", "source", "types", "noCategories", "usedOf", "required", "filter", "pageOnly", "readonlyNote", "namePlaceholder", "kind", "kindLocked", "choices", "removeChoice", "addChoice", "unit", "usedIn", "findCategory", "requiredHint", "filterLabel", "filterHint", "filterTextHint", "preview", "filterPreview", "addChoicesToSee", "yes", "no", "sampleText", "created", "saved", "deleted", "deleteWarning"],
+          "additionalProperties": false
+        },
+        "offStatus": {
+          "type": "string"
+        }
+      },
+      "required": ["loading", "prevPage", "nextPage", "totalLine", "attributesButton", "classicList", "classicLayout", "health", "fixBanner", "viewsLabel", "views", "searchPlaceholder", "filters", "sort", "layout", "clearFilters", "bulk", "empty", "table", "noBrand", "noCategory", "noPhoto", "notSet", "tags", "mrp", "off", "stock", "live", "showsOutOfStock", "cantGoLive", "showing", "toast", "missing", "soft", "joinAnd", "ready", "quickPrice", "matchPhotos", "photoRules", "descriptionHint", "descriptionCount_one", "descriptionCount_other", "checks", "fix", "onStore", "notOnStore", "skuLine", "moreActions", "putOn", "takeOff", "doneOf", "tabsLabel", "tabs", "attributesMissing_one", "attributesMissing_other", "addAttributeValues", "overview", "stockTab", "preview", "attrs", "offStatus"],
+      "additionalProperties": false
     }
   },
-  "required": ["$schema", "general", "json", "metadata", "validation", "actions", "operators", "app", "dataGrid", "filters", "errorBoundary", "addresses", "email", "transferOwnership", "sales_channels", "seller", "products", "collections", "categories", "inventory", "giftCards", "customers", "customerGroups", "orders", "draftOrders", "stockLocations", "shippingProfile", "taxRegions", "promotions", "campaigns", "priceLists", "payouts", "profile", "users", "translations", "store", "regions", "taxes", "locations", "reservations", "salesChannels", "apiKeyManagement", "returnReasons", "refundReasons", "storeSelect", "login", "register", "onboarding", "invite", "resetPassword", "workflowExecutions", "shippingOptionTypes", "productTypes", "productTags", "integrations", "notifications", "errors", "statuses", "labels", "fields", "dateTime", "views", "auth", "refillReminders", "brands", "storefrontNav", "storefrontPages", "searchSettings", "storefrontPreview", "storePricing", "sales", "branches", "orderDesk"],
+  "required": ["$schema", "general", "json", "metadata", "validation", "actions", "operators", "app", "dataGrid", "filters", "errorBoundary", "addresses", "email", "transferOwnership", "sales_channels", "seller", "products", "collections", "categories", "inventory", "giftCards", "customers", "customerGroups", "orders", "draftOrders", "stockLocations", "shippingProfile", "taxRegions", "promotions", "campaigns", "priceLists", "payouts", "profile", "users", "translations", "store", "regions", "taxes", "locations", "reservations", "salesChannels", "apiKeyManagement", "returnReasons", "refundReasons", "storeSelect", "login", "register", "onboarding", "invite", "resetPassword", "workflowExecutions", "shippingOptionTypes", "productTypes", "productTags", "integrations", "notifications", "errors", "statuses", "labels", "fields", "dateTime", "views", "auth", "refillReminders", "brands", "storefrontNav", "storefrontPages", "searchSettings", "storefrontPreview", "storePricing", "sales", "branches", "orderDesk", "productWorkspace"],
   "additionalProperties": false
 }
