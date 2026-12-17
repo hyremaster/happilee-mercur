@@ -5611,5 +5611,225 @@
       "fri": "Fri",
       "sat": "Sat"
     }
+  },
+  "orderDesk": {
+    "title": "Orders",
+    "live": "Live",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "pickup": "Store pickup",
+    "delivery": "Home delivery",
+    "actions": {
+      "confirm": "Confirm order",
+      "start": "Start {{name}}",
+      "mark": "Mark {{name}}"
+    },
+    "pay": {
+      "paid": "Paid",
+      "collected": "Collected",
+      "onDelivery": "Pay on delivery",
+      "atPickup": "Pay at pickup"
+    },
+    "due": {
+      "slot": "Slot ends in {{time}}",
+      "pickup": "Customer due in {{time}}",
+      "late": "Late by {{time}}"
+    },
+    "list": {
+      "branch": "Branch",
+      "allBranches": "All branches",
+      "search": "Search order #, name or phone",
+      "chimeOn": "New-order chime: on",
+      "chimeOff": "New-order chime: off",
+      "byStatus": "Orders by status",
+      "oldestWaiting": "oldest waiting {{time}}",
+      "noneWaiting": "none waiting",
+      "today": "today",
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "moveEach": "Move each to its next status",
+      "clear": "Clear",
+      "views": "Views",
+      "view": {
+        "action": "Needs action",
+        "all": "All orders",
+        "done": "Delivered & cancelled"
+      },
+      "selectAll": "Select all orders on this page",
+      "selectOrder": "Select order #{{no}}",
+      "cols": {
+        "order": "Order",
+        "customer": "Customer",
+        "items": "Items",
+        "total": "Total",
+        "payment": "Payment",
+        "status": "Status",
+        "delivery": "Delivery",
+        "branch": "Branch",
+        "next": "Next step"
+      },
+      "waiting": "Waiting {{time}}",
+      "ago": "{{time}} ago",
+      "itemCount_one": "{{count}} item",
+      "itemCount_other": "{{count}} items",
+      "empty": "No orders here.",
+      "range": "{{from}}–{{to}} of {{count}}",
+      "prev": "Previous",
+      "next": "Next",
+      "moved_one": "{{count}} order moved to its next status",
+      "moved_other": "{{count}} orders moved to their next status",
+      "moveFailed_one": "{{count}} order couldn't move: {{reason}}",
+      "moveFailed_other": "{{count}} orders couldn't move: {{reason}}"
+    },
+    "detail": {
+      "back": "Orders",
+      "title": "Order #{{no}}",
+      "subtitle": "Placed at {{time}} ({{ago}} ago) · {{method}} from {{branch}}",
+      "call": "Call customer",
+      "progress": "Order progress",
+      "placed": "Order placed",
+      "movedTo": "Order is now {{status}}",
+      "changeBranch": "Change branch…",
+      "moveTo": "Move to {{branch}}…",
+      "alerts": {
+        "short_one": "{{count}} item isn't in stock at {{branch}}.",
+        "short_other": "{{count}} items aren't in stock at {{branch}}.",
+        "shortSuggest_one": "{{count}} item isn't in stock at {{branch}}. {{other}} has everything.",
+        "shortSuggest_other": "{{count}} items aren't in stock at {{branch}}. {{other}} has everything.",
+        "waiting": "Waiting {{time}} for the next step.",
+        "slotSoon": "The delivery slot ends in {{time}}.",
+        "pickupSoon": "The customer is due in {{time}}."
+      },
+      "cancel": {
+        "button": "Cancel order…",
+        "title": "Cancel order #{{no}}?",
+        "reason": "Reason",
+        "reasons": {
+          "stock": "Items out of stock",
+          "customer": "Customer asked to cancel",
+          "address": "Can't deliver to this address",
+          "prescription": "Prescription not valid",
+          "other": "Other"
+        },
+        "noRefund": "Nothing was paid, so there's nothing to refund.",
+        "refund": "{{amount}} is refunded to the customer.",
+        "stock": "Held stock is released and the delivery slot is freed.",
+        "keep": "Keep order",
+        "confirm": "Cancel order"
+      },
+      "items": "Items",
+      "stock": {
+        "free": "{{count}} free at {{branch}}",
+        "only": "Only {{count}} free at {{branch}}",
+        "none": "Not in stock at {{branch}}",
+        "fulfilled": "Fulfilled"
+      },
+      "totals": {
+        "subtotal": "Subtotal",
+        "delivery": "Delivery",
+        "discount": "Discount",
+        "total": "Total"
+      },
+      "billing": {
+        "title": "Billing",
+        "notConnected": "Not sent to POS yet",
+        "body": "Stock for this store comes from GoFrugal. Sending orders to GoFrugal isn't switched on yet, so bill this order at the {{branch}} POS as usual. The bill will complete the fulfilment once that's switched on."
+      },
+      "payment": {
+        "title": "Payment",
+        "toCollect": "To collect",
+        "online": "Paid online",
+        "cod": "Pay on delivery (cash or UPI)",
+        "codPickup": "Pay at pickup (cash or UPI)",
+        "collectDoor": "Collect {{amount}} at the door.",
+        "collectCounter": "Collect {{amount}} at the counter.",
+        "markCollected": "Mark as collected",
+        "collected": "Payment marked as collected"
+      },
+      "activity": "Activity",
+      "branch": {
+        "title": "Branch",
+        "held": "Stock is held here until it's fulfilled",
+        "fulfilled": "Fulfilled from here",
+        "locked": "Already fulfilled here. Cancel the fulfilment to move it."
+      },
+      "openMap": "Open in Maps",
+      "customer": "Customer",
+      "legacy": "Open the classic order view"
+    },
+    "ful": {
+      "title": "Fulfilment",
+      "summary": {
+        "none": "Not fulfilled",
+        "partly": "Partly fulfilled",
+        "fulfilled": "Fulfilled",
+        "completed": "Fulfilled · completed"
+      },
+      "fulfil": "Fulfil items…",
+      "notYet": "Not fulfilled yet",
+      "leftOf": "{{left}} of {{total}}",
+      "hint": "Fulfil when the items are packed. Moving the order to its packed status also fulfils everything left.",
+      "from": "From {{branch}}",
+      "branch": "its branch",
+      "state": {
+        "packed": "Packed",
+        "ready": "Waiting at counter",
+        "shipped": "With the rider",
+        "delivered": "Delivered",
+        "picked": "Picked up",
+        "cancelled": "Cancelled"
+      },
+      "handOver": "Hand to rider…",
+      "markDelivered": "Mark delivered",
+      "markPicked": "Mark picked up",
+      "delivered": "Marked delivered",
+      "pickedUp": "Marked picked up",
+      "cancel": "Cancel fulfilment",
+      "cancelTitle": "Cancel this fulfilment?",
+      "cancelBody": "The items go back into stock at {{branch}}.",
+      "cancelled": "Fulfilment cancelled. Stock is back at {{branch}}.",
+      "stockOff": "Stock taken off at {{branch}}",
+      "stockBack": "Cancelled · stock back at {{branch}}",
+      "tracking": "Tracking: {{tracking}}"
+    },
+    "branch": {
+      "title": "Move order #{{no}} to another branch",
+      "hint": "Now at {{branch}}. Pick a branch that has the items and serves this order.",
+      "cols": {
+        "branch": "Branch",
+        "stock": "Items in stock",
+        "delivers": "Delivers to the address",
+        "pickup": "Pickup",
+        "slot": "Slot"
+      },
+      "current": "Current branch",
+      "km": "{{km}} km from the customer",
+      "skipped": {
+        "paused": "Orders paused",
+        "online_off": "Not shown to shoppers",
+        "inactive": "Switched off"
+      },
+      "allStock": "All {{total}} in stock",
+      "someStock": "{{have}} of {{total}} in stock",
+      "missing": "Missing: {{items}}",
+      "collectsHere": "Customer collects here",
+      "anywhere": "No area limits",
+      "noRoom": "Slot full",
+      "room_one": "Same slot · {{count}} place left",
+      "room_other": "Same slot · {{count}} places left",
+      "sameSlot": "Same slot",
+      "choose": "Choose",
+      "chosen": "Chosen",
+      "reason": "Reason (for your team)",
+      "reasonPlaceholder": "For example: items not in stock",
+      "note": "Stock held at {{from}} is released and held at {{to}}. The order keeps its delivery slot.",
+      "notePickup": "Stock held at {{from}} is released and held at {{to}}. The customer collects from {{to}}: call them to let them know.",
+      "noteNone": "The order's held stock and delivery slot move with it.",
+      "shortToo": "This branch is short of some items too.",
+      "keep": "Keep at {{branch}}",
+      "move": "Move to {{branch}}",
+      "pick": "Choose a branch",
+      "moved": "Order moved to {{branch}}"
+    }
   }
 }

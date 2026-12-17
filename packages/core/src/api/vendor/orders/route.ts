@@ -161,6 +161,14 @@ export const GET = async (
       }
     }
 
+    const branchExtensions = await req.scope
+      .resolve<MarketplaceProfileModuleService>(MercurModules.MARKETPLACE_PROFILE)
+      .listOrderExtensions(
+        { order_id: candidateIds, fulfilment_location_id: requestedLocationIds },
+        { select: ["order_id"], take: null }
+      )
+    const movedMatchOrderIds = new Set(branchExtensions.map((e) => e.order_id))
+
     let bookedMatchOrderIds = new Set<string>()
     try {
       const slotService = req.scope.resolve<DeliverySlotModuleService>(
@@ -187,7 +195,7 @@ export const GET = async (
       const optionMatch = (ord.shipping_methods ?? []).some(
         (m) => m?.shipping_option_id && matchingOptionIds.has(m.shipping_option_id)
       )
-      if (fulfillmentMatch || optionMatch || bookedMatchOrderIds.has(ord.id)) {
+      if (fulfillmentMatch || optionMatch || bookedMatchOrderIds.has(ord.id) || movedMatchOrderIds.has(ord.id)) {
         matchedIds.push(ord.id)
       }
     }
