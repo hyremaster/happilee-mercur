@@ -106,7 +106,6 @@ export const ProductPricingSection = () => {
       )}
       <div className="px-6 py-3">
         <Text size="xsmall" className="text-ui-fg-subtle">
-          {t("storePricing.section.footer")}{" "}
           <Link to="/price-lists" className="text-ui-fg-interactive">
             {t("storePricing.section.salesLink")}
           </Link>
