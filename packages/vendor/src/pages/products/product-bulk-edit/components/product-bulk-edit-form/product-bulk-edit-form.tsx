@@ -9,10 +9,9 @@ import {
   useRouteModal,
 } from "@components/modals"
 import { KeyboundForm } from "@components/utilities/keybound-form"
-import {
-  BatchUpdateProductItem,
-  useBatchUpdateProducts,
-} from "@hooks/api/products"
+import { HttpTypes } from "@mercurjs/types"
+import { useBatchUpdateProducts } from "@hooks/api/products"
+import { useProductStatusNotices } from "../../../_hooks/use-product-status-change"
 import { ExtendedAdminProduct } from "../../../types"
 import { useProductBulkEditColumns } from "../../hooks/use-product-bulk-edit-columns"
 import {
@@ -40,9 +39,10 @@ export const ProductBulkEditForm = ({
   const columns = useProductBulkEditColumns()
 
   const { mutateAsync, isPending } = useBatchUpdateProducts()
+  const showStatusNotices = useProductStatusNotices()
 
   const onSubmit = form.handleSubmit(async (data) => {
-    const updates: BatchUpdateProductItem[] = []
+    const updates: HttpTypes.VendorBatchProductUpdate[] = []
 
     for (const [productId, item] of Object.entries(
       data.products
@@ -52,7 +52,7 @@ export const ProductBulkEditForm = ({
 
       if (!original) continue
 
-      const changes: BatchUpdateProductItem = { id: productId }
+      const changes: HttpTypes.VendorBatchProductUpdate = { id: productId }
       let hasChanges = false
 
       if (item.title !== original.title) {
@@ -83,8 +83,11 @@ export const ProductBulkEditForm = ({
     await mutateAsync(
       { update: updates },
       {
-        onSuccess: () => {
-          toast.success(t("products.bulkEdit.success"))
+        onSuccess: (result) => {
+          if (result.updated.length) {
+            toast.success(t("products.bulkEdit.success"))
+          }
+          showStatusNotices(result)
           handleSuccess()
         },
         onError: (error) => {

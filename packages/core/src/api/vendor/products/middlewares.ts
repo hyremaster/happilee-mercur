@@ -16,6 +16,7 @@ import {
 } from "./query-config"
 import {
   VendorAddProductAttribute,
+  VendorBatchUpdateProducts,
   VendorBatchVariantImages,
   VendorCreateProduct,
   VendorCreateProductOption,
@@ -106,6 +107,11 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
         vendorProductQueryConfig.retrieve
       ),
     ],
+  },
+  {
+    method: ["POST"],
+    matcher: "/vendor/products/batch",
+    middlewares: [validateAndTransformBody(VendorBatchUpdateProducts)],
   },
   {
     method: ["GET"],

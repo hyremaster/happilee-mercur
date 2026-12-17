@@ -929,6 +929,18 @@
       "description": "Edit multiple products at once.",
       "noChanges": "No changes to save.",
       "success": "Products updated successfully."
+    },
+    "statusChange": {
+      "published_one": "Published 1 product.",
+      "published_other": "Published {{count}} products.",
+      "draft_one": "Moved 1 product to draft. Shoppers can't see it now.",
+      "draft_other": "Moved {{count}} products to draft. Shoppers can't see them now.",
+      "moveToDraft": "Move to draft",
+      "withoutPrice_one": "1 product has no price, so it wasn't published",
+      "withoutPrice_other": "{{count}} products have no price, so they weren't published",
+      "withoutImage_one": "1 product was published without an image",
+      "withoutImage_other": "{{count}} products were published without an image",
+      "namesAndMore": "{{names}} and {{count}} more"
     }
   },
   "collections": {
