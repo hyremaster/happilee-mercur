@@ -58,3 +58,6 @@ export * from "./upi-payment"
 
 // Store pricing: MRP + selling price per variant, and timed sales & offers
 export * from "./store-pricing"
+
+// Products workspace: readiness, stock per branch, attribute library
+export * from "./product-overview"
