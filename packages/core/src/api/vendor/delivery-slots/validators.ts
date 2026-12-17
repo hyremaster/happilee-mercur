@@ -64,3 +64,12 @@ export const VendorUpsertDeliveryChargeRule = z
     is_active: z.boolean().default(true),
   })
   .strict()
+
+export type VendorBatchSlotTemplatesType = z.infer<typeof VendorBatchSlotTemplates>
+/** Save a branch's weekly slots in one go: upsert by weekday + start time, delete by id. */
+export const VendorBatchSlotTemplates = z
+  .object({
+    upsert: z.array(VendorUpsertSlotTemplate).max(200).default([]),
+    delete: z.array(z.string().min(1)).max(200).default([]),
+  })
+  .strict()

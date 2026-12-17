@@ -55,3 +55,16 @@ export function resolveCustomerCoordinates(location: {
   }
   return { resolvedFromPostalCode: false }
 }
+
+/** Every known pincode centroid, for coverage views. */
+export function listIndianPincodeCentroids(): Array<{
+  postal_code: string
+  latitude: number
+  longitude: number
+}> {
+  return Object.entries(CENTROIDS).map(([postal_code, [latitude, longitude]]) => ({
+    postal_code,
+    latitude,
+    longitude,
+  }))
+}

@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { loadGoogleMaps } from "@/lib/google-maps";
 import type { GeoJsonPolygon } from "../types";
+import {
+  drawMapContext,
+  type MapContext,
+} from "../../../settings/locations/_lib/map-overlays";
 
 const DEFAULT_CENTER = { lat: 8.5241, lng: 76.9366 };
 
@@ -17,6 +21,10 @@ type NativeDeliveryZoneMapProps = {
     radius_km: number;
   }) => void;
   onPolygonChange?: (next: GeoJsonPolygon | null) => void;
+  /** Read-only surroundings: other branches' areas, branch pins, pincode dots. */
+  context?: MapContext;
+  /** Tailwind height class for the map box. */
+  heightClassName?: string;
 };
 
 function stripClosingVertex(ring: number[][]): number[][] {
@@ -53,6 +61,8 @@ export function NativeDeliveryZoneMap({
   polygon,
   onRadiusChange,
   onPolygonChange,
+  context,
+  heightClassName = "h-[240px]",
 }: NativeDeliveryZoneMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
@@ -272,6 +282,13 @@ export function NativeDeliveryZoneMap({
     }
   }, [mapReady, mode, draftVertices]);
 
+  // Draw the read-only surroundings under the editable shape.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !context) return;
+    return drawMapContext(map, context);
+  }, [mapReady, context]);
+
   if (mapError) {
     return (
       <div className="rounded-md border border-dashed border-border-secondary bg-bg-secondary px-4 py-3 text-xs text-text-tertiary">
@@ -283,7 +300,7 @@ export function NativeDeliveryZoneMap({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative h-[240px] w-full overflow-hidden rounded-md border border-border-secondary">
+      <div className={`relative ${heightClassName} w-full overflow-hidden rounded-md border border-border-secondary`}>
         <div ref={containerRef} className="h-full w-full" />
       </div>
       {mode === "polygon" && (

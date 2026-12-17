@@ -322,6 +322,8 @@ export const VendorCreateStoreLocation = z.object({
     .nullable()
     .optional(),
   delivery_areas: z.array(locationDeliveryAreaSchema).optional(),
+  /** Start with this branch's hours, slots and express settings. */
+  copy_from_location_id: z.string().min(1).optional(),
 })
 
 const openingIntervalSchema = z.object({
@@ -365,6 +367,9 @@ export const VendorUpdateStoreLocation = z.object({
   prep_minutes: z.number().int().min(0).max(1440).optional(),
   location_kind: locationKindSchema.optional(),
   within12h_capacity: z.number().int().min(0).nullable().optional(),
+  /** Pause new online orders; with `orders_paused_until` the pause ends by itself. */
+  orders_paused: z.boolean().optional(),
+  orders_paused_until: z.string().datetime({ offset: true }).nullable().optional(),
 })
 
 // ---- Native delivery areas ------------------------------------------------

@@ -8,6 +8,7 @@ import {
   NativeDeliveryAreaRow,
 } from "./delivery-area-matcher"
 import { resolveCustomerCoordinates } from "./pincode-centroids"
+import { isBranchPaused } from "./branch-pause"
 
 export const NOT_DELIVERABLE_MESSAGE = "Delivery is not available to this pincode."
 
@@ -85,9 +86,10 @@ export async function findServingBranches(
   )) as unknown as NativeDeliveryAreaRow[]
   const enabledAreas = areas.filter((a) => a.is_active !== false)
 
-  // A branch that is inactive or has online orders off (D-023: warehouse,
-  // hospital gift shops) never serves online orders, so its areas don't
-  // count. Branches without a detail row are on (the column defaults).
+  // A branch that is inactive, has online orders off (D-023: warehouse,
+  // hospital gift shops) or has new orders paused doesn't serve online
+  // orders, so its areas don't count. Branches without a detail row are on
+  // (the column defaults).
   const areaBranchIds = [
     ...new Set(enabledAreas.map((a) => a.stock_location_id).filter((id): id is string => !!id)),
   ]
@@ -97,7 +99,7 @@ export async function findServingBranches(
       stock_location_id: areaBranchIds,
     })
     for (const d of branchDetails) {
-      if (d.is_active === false || d.is_online_enabled === false) {
+      if (d.is_active === false || d.is_online_enabled === false || isBranchPaused(d)) {
         offBranches.add(d.stock_location_id)
       }
     }

@@ -32,6 +32,13 @@ const StoreLocationDetail = model
     location_kind: model.text().default("store"),
     /** Daily capacity pool for the "within 12 hours" virtual delivery promise. */
     within12h_capacity: model.number().nullable(),
+    /**
+     * Temporarily stop new online orders without switching the branch off.
+     * Paused while `orders_paused` is true and `orders_paused_until` is unset
+     * (until the vendor resumes) or still in the future.
+     */
+    orders_paused: model.boolean().default(false),
+    orders_paused_until: model.dateTime().nullable(),
     metadata: model.json().nullable(),
   })
   .indexes([
