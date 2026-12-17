@@ -17826,9 +17826,6 @@
                 "total": {
                   "type": "string"
                 },
-                "payment": {
-                  "type": "string"
-                },
                 "status": {
                   "type": "string"
                 },
@@ -17842,7 +17839,7 @@
                   "type": "string"
                 }
               },
-              "required": ["order", "customer", "items", "total", "payment", "status", "delivery", "branch", "next"],
+              "required": ["order", "customer", "items", "total", "status", "delivery", "branch", "next"],
               "additionalProperties": false
             },
             "waiting": {
