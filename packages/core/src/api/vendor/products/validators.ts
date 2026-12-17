@@ -212,6 +212,28 @@ export const UpdateProduct = z
   })
 export const VendorUpdateProduct = WithAdditionalData(UpdateProduct)
 
+export type VendorBatchUpdateProductsType = z.infer<typeof VendorBatchUpdateProducts>
+export const VendorBatchUpdateProducts = z
+  .object({
+    update: z
+      .array(
+        z
+          .object({
+            id: z.string(),
+            title: z.string().trim().min(1).optional(),
+            status: z.enum([ProductStatus.DRAFT, ProductStatus.PUBLISHED]).optional(),
+            discountable: z.boolean().optional(),
+          })
+          .strict()
+      )
+      .min(1)
+      .max(200)
+      .refine((items) => new Set(items.map((i) => i.id)).size === items.length, {
+        message: "Each product can only be listed once",
+      }),
+  })
+  .strict()
+
 /* Attribute Inputs for Product Creation */
 
 const AttributeUIComponentEnum = z.enum([
