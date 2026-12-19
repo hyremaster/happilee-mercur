@@ -61,3 +61,21 @@ export const initials = (title: string) =>
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())
     .join("");
+
+/** Branch names without the words every branch shares at the start, e.g. "KX Central" → "Central". */
+export const shortBranchNames = (names: string[]): string[] => {
+  if (names.length < 2) return names;
+  const split = names.map((n) => n.split(/\s+/));
+  let shared = 0;
+  while (split.every((w) => w.length > shared + 1 && w[shared]!.toLowerCase() === split[0]![shared]!.toLowerCase())) shared += 1;
+  return split.map((w) => w.slice(shared).join(" "));
+};
+
+export type StockStatus = "out" | "low" | "in";
+
+/** Out everywhere, low wherever it is stocked, or in stock. */
+export const stockStatus = (stock: ProductBranchStock[]): StockStatus => {
+  const stocked = stock.filter((s) => s.available > 0);
+  if (!stocked.length) return "out";
+  return stocked.every((s) => s.available <= LOW_STOCK) ? "low" : "in";
+};

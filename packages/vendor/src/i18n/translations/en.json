@@ -6169,6 +6169,28 @@
       "deleted": "{{name}} deleted",
       "deleteWarning": "Deleting {{name}} removes its values from every product."
     },
-    "offStatus": "Off"
+    "offStatus": "Off",
+    "stockCell": {
+      "in": "In stock · {{count}}",
+      "low": "Low · {{count}}",
+      "out": "Out of stock",
+      "noBranch": "None at any branch",
+      "coverage": "{{count}} of {{total}} branches",
+      "lowCount": "{{count}} low",
+      "aria": "Stock for {{title}}: {{summary}}. Press to see every branch.",
+      "atBranches": "At {{count}} of {{total}} branches",
+      "close": "Close",
+      "shelf": "Shelf",
+      "held": "Held",
+      "canSell": "Can sell",
+      "lowTag": "low",
+      "emptyLine_one": "{{count}} branch has none: {{names}}",
+      "emptyLine_other": "{{count}} branches have none: {{names}}",
+      "noneAnywhere_one": "The {{count}} branch has none.",
+      "noneAnywhere_other": "None of the {{count}} branches have any.",
+      "pinned": "Kept open · click the stock again to close",
+      "clickToPin": "Click to keep this open",
+      "openTab": "Open stock tab"
+    }
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { checksOf, lowBranches, readinessOf, trendPct } from "../readiness";
+import { checksOf, lowBranches, readinessOf, shortBranchNames, stockStatus, trendPct } from "../readiness";
 
 describe("product readiness", () => {
   it("marks each check and scores the product", () => {
@@ -23,5 +23,15 @@ describe("product readiness", () => {
     expect(lowBranches(stock)).toEqual(["Central"]);
     expect(trendPct(12, 10)).toBe(20);
     expect(trendPct(5, 0)).toBeNull();
+  });
+
+  it("shortens branch names and sums up stock", () => {
+    expect(shortBranchNames(["KX Central", "KX North Market", "kx Harbour"])).toEqual(["Central", "North Market", "Harbour"]);
+    expect(shortBranchNames(["Central", "North"])).toEqual(["Central", "North"]);
+    expect(shortBranchNames(["KX", "KX Central"])).toEqual(["KX", "KX Central"]);
+    const b = (available: number) => ({ location_id: String(available), name: "x", stocked: available, reserved: 0, available });
+    expect(stockStatus([b(0), b(0)])).toBe("out");
+    expect(stockStatus([b(2), b(0), b(1)])).toBe("low");
+    expect(stockStatus([b(2), b(9)])).toBe("in");
   });
 });

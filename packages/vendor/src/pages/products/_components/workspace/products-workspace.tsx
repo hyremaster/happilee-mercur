@@ -6,10 +6,11 @@ import type { ProductOverviewRow, ProductOverviewSort, ProductOverviewView } fro
 
 import { fetchQuery } from "@lib/client";
 
-import { lowBranches, money, readinessOf, stockTone, trendPct } from "../../_lib/readiness";
+import { money, readinessOf, trendPct } from "../../_lib/readiness";
 import { useBrandOptions, useCategoryOptions, useProductBatch, useProductOverview, type OverviewParams } from "../../_lib/workspace-api";
 import { ProductThumb } from "./product-thumb";
 import { QuickPrice } from "./quick-price";
+import { StockCell } from "./stock-cell";
 import { useReadinessText } from "./use-readiness-text";
 
 const PAGE = 50;
@@ -252,7 +253,6 @@ export const ProductsWorkspace = () => {
               <tbody>
                 {rows.map((r) => {
                   const ready = readinessOf(r);
-                  const low = lowBranches(r.stock);
                   const trend = trendPct(r.sold_30d, r.sold_prev_30d);
                   const locked = !r.is_live && !r.can_go_live;
                   return (
@@ -289,18 +289,8 @@ export const ProductsWorkspace = () => {
                         )}
                         <QuickPrice row={r} />
                       </td>
-                      <td className="border-ui-border-base border-t px-2 py-3">
-                        <Text size="small" weight="plus" className={toneText[r.available_total === 0 ? "red" : low.length ? "orange" : "neutral"]}>
-                          {r.available_total === 0 ? t("productWorkspace.stock.outEverywhere") : t("productWorkspace.stock.canSell", { count: r.available_total })}
-                        </Text>
-                        <span className="txt-compact-xsmall text-ui-fg-subtle flex flex-wrap gap-x-2">
-                          {r.stock.map((s) => (
-                            <span key={s.location_id} title={t("productWorkspace.stock.branchTitle", { name: s.name, count: s.available })}>
-                              <span aria-hidden className={`mr-1 inline-block size-1.5 rounded-full ${s.available === 0 ? "bg-ui-tag-red-icon" : stockTone(s) === "orange" ? "bg-ui-tag-orange-icon" : "bg-ui-tag-green-icon"}`} />
-                              {s.name.split(" ")[0]} {s.available}
-                            </span>
-                          ))}
-                        </span>
+                      <td className="border-ui-border-base border-t px-2 py-2">
+                        <StockCell row={r} />
                       </td>
                       <td className="border-ui-border-base border-t px-2 py-3 text-right">
                         <Text size="small" weight="plus">{r.sold_30d || "—"}</Text>
