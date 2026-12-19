@@ -6175,7 +6175,7 @@
       "low": "Low · {{count}}",
       "out": "Out of stock",
       "noBranch": "None at any branch",
-      "coverage": "{{count}} of {{total}} branches",
+      "coverage": "{{count}}/{{total}} branches",
       "lowCount": "{{count}} low",
       "aria": "Stock for {{title}}: {{summary}}. Press to see every branch.",
       "atBranches": "At {{count}} of {{total}} branches",
@@ -6191,6 +6191,23 @@
       "pinned": "Kept open · click the stock again to close",
       "clickToPin": "Click to keep this open",
       "openTab": "Open stock tab"
+    },
+    "readiness": {
+      "needs": {
+        "photo": "Needs photo",
+        "category": "Needs category",
+        "price": "Needs price",
+        "attributes": "Needs details"
+      },
+      "needsMany": "Needs {{count}} things",
+      "tips_one": "{{count}} tip",
+      "tips_other": "{{count}} tips",
+      "complete": "Complete",
+      "aria": "{{title}}: {{label}}, {{done}} of {{total}} done. Press to see the checklist.",
+      "title": "Ready to sell",
+      "cantGoLive": "Can’t go on the store until the red items are done.",
+      "liveMissing": "On the store, but missing something it needs.",
+      "footer": "Click an item to fix it on the product page."
     }
   }
 }

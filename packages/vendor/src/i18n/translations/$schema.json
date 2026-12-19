@@ -19467,9 +19467,62 @@
           },
           "required": ["in", "low", "out", "noBranch", "coverage", "lowCount", "aria", "atBranches", "close", "shelf", "held", "canSell", "lowTag", "emptyLine_one", "emptyLine_other", "noneAnywhere_one", "noneAnywhere_other", "pinned", "clickToPin", "openTab"],
           "additionalProperties": false
+        },
+        "readiness": {
+          "type": "object",
+          "properties": {
+            "needs": {
+              "type": "object",
+              "properties": {
+                "photo": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "string"
+                },
+                "attributes": {
+                  "type": "string"
+                }
+              },
+              "required": ["photo", "category", "price", "attributes"],
+              "additionalProperties": false
+            },
+            "needsMany": {
+              "type": "string"
+            },
+            "tips_one": {
+              "type": "string"
+            },
+            "tips_other": {
+              "type": "string"
+            },
+            "complete": {
+              "type": "string"
+            },
+            "aria": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "cantGoLive": {
+              "type": "string"
+            },
+            "liveMissing": {
+              "type": "string"
+            },
+            "footer": {
+              "type": "string"
+            }
+          },
+          "required": ["needs", "needsMany", "tips_one", "tips_other", "complete", "aria", "title", "cantGoLive", "liveMissing", "footer"],
+          "additionalProperties": false
         }
       },
-      "required": ["loading", "prevPage", "nextPage", "totalLine", "attributesButton", "classicList", "classicLayout", "health", "fixBanner", "viewsLabel", "views", "searchPlaceholder", "filters", "sort", "layout", "clearFilters", "bulk", "empty", "table", "noBrand", "noCategory", "noPhoto", "notSet", "tags", "mrp", "off", "stock", "live", "showsOutOfStock", "cantGoLive", "showing", "toast", "missing", "soft", "joinAnd", "ready", "quickPrice", "photoRules", "descriptionHint", "descriptionCount_one", "descriptionCount_other", "checks", "fix", "onStore", "notOnStore", "skuLine", "moreActions", "putOn", "takeOff", "doneOf", "tabsLabel", "tabs", "attributesMissing_one", "attributesMissing_other", "addAttributeValues", "overview", "stockTab", "preview", "attrs", "offStatus", "stockCell"],
+      "required": ["loading", "prevPage", "nextPage", "totalLine", "attributesButton", "classicList", "classicLayout", "health", "fixBanner", "viewsLabel", "views", "searchPlaceholder", "filters", "sort", "layout", "clearFilters", "bulk", "empty", "table", "noBrand", "noCategory", "noPhoto", "notSet", "tags", "mrp", "off", "stock", "live", "showsOutOfStock", "cantGoLive", "showing", "toast", "missing", "soft", "joinAnd", "ready", "quickPrice", "photoRules", "descriptionHint", "descriptionCount_one", "descriptionCount_other", "checks", "fix", "onStore", "notOnStore", "skuLine", "moreActions", "putOn", "takeOff", "doneOf", "tabsLabel", "tabs", "attributesMissing_one", "attributesMissing_other", "addAttributeValues", "overview", "stockTab", "preview", "attrs", "offStatus", "stockCell", "readiness"],
       "additionalProperties": false
     }
   },

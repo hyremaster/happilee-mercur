@@ -10,6 +10,7 @@ import { money, readinessOf, trendPct } from "../../_lib/readiness";
 import { useBrandOptions, useCategoryOptions, useProductBatch, useProductOverview, type OverviewParams } from "../../_lib/workspace-api";
 import { ProductThumb } from "./product-thumb";
 import { QuickPrice } from "./quick-price";
+import { ReadinessChip } from "./readiness-chip";
 import { StockCell } from "./stock-cell";
 import { useReadinessText } from "./use-readiness-text";
 
@@ -18,7 +19,6 @@ const VIEWS: ProductOverviewView[] = ["all", "live", "not_live", "attention", "o
 const SORTS: ProductOverviewSort[] = ["best", "low_stock", "ready", "name", "updated"];
 
 const toneText = { red: "text-ui-fg-error", orange: "text-ui-tag-orange-text", green: "text-ui-tag-green-text", neutral: "text-ui-fg-base" } as const;
-const toneBar = { red: "bg-ui-tag-red-icon", orange: "bg-ui-tag-orange-icon", green: "bg-ui-tag-green-icon" } as const;
 
 export const ProductsWorkspace = () => {
   const { t } = useTranslation();
@@ -237,26 +237,24 @@ export const ProductsWorkspace = () => {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[980px] border-separate border-spacing-0">
               <thead>
-                <tr className="bg-ui-bg-subtle text-ui-fg-subtle txt-compact-small text-left">
+                <tr className="bg-ui-bg-subtle text-ui-fg-subtle txt-compact-small whitespace-nowrap text-left">
                   <th scope="col" className="w-[4%] px-4 py-2 font-normal">
                     <Checkbox aria-label={t("productWorkspace.table.selectAll")} checked={allOnPage} onCheckedChange={() => setSelected(allOnPage ? [] : rows.map((r) => r.id))} />
                   </th>
-                  <th scope="col" className="w-[28%] px-2 py-2 font-normal">{t("productWorkspace.table.product")}</th>
-                  <th scope="col" className="w-[11%] px-2 py-2 font-normal">{t("productWorkspace.table.category")}</th>
+                  <th scope="col" className="w-[34%] px-2 py-2 font-normal">{t("productWorkspace.table.product")}</th>
+                  <th scope="col" className="w-[13%] px-2 py-2 font-normal">{t("productWorkspace.table.category")}</th>
                   <th scope="col" className="w-[11%] px-2 py-2 text-right font-normal">{t("productWorkspace.table.price")}</th>
-                  <th scope="col" className="w-[16%] px-2 py-2 font-normal">{t("productWorkspace.table.stock")}</th>
+                  <th scope="col" className="w-[16%] px-3 py-2 font-normal">{t("productWorkspace.table.stock")}</th>
                   <th scope="col" className="w-[8%] px-2 py-2 text-right font-normal">{t("productWorkspace.table.sold")}</th>
-                  <th scope="col" className="w-[13%] px-2 py-2 font-normal">{t("productWorkspace.table.ready")}</th>
-                  <th scope="col" className="w-[9%] px-4 py-2 font-normal">{t("productWorkspace.table.onStore")}</th>
+                  <th scope="col" className="w-[14%] px-4 py-2 font-normal">{t("productWorkspace.table.onStore")}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => {
-                  const ready = readinessOf(r);
                   const trend = trendPct(r.sold_30d, r.sold_prev_30d);
                   const locked = !r.is_live && !r.can_go_live;
                   return (
-                    <tr key={r.id} className="hover:bg-ui-bg-base-hover align-top" data-testid={`product-row-${r.id}`}>
+                    <tr key={r.id} className="hover:bg-ui-bg-base-hover group align-top" data-testid={`product-row-${r.id}`}>
                       <td className="border-ui-border-base border-t px-4 py-3">
                         <Checkbox aria-label={t("productWorkspace.table.select", { title: r.title })} checked={selected.includes(r.id)} onCheckedChange={() => setSelected((s) => (s.includes(r.id) ? s.filter((x) => x !== r.id) : [...s, r.id]))} />
                       </td>
@@ -268,8 +266,8 @@ export const ProductsWorkspace = () => {
                             <Text size="xsmall" className="text-ui-fg-subtle truncate">
                               {[r.brand?.name ?? t("productWorkspace.noBrand"), r.skus[0]].filter(Boolean).join(" · ")}
                             </Text>
-                            <span className="mt-1 flex flex-wrap gap-1">
-                              {data?.has_sync && <Badge size="2xsmall">{t(r.is_synced ? "productWorkspace.tags.synced" : "productWorkspace.tags.manual")}</Badge>}
+                            <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
+                              {data?.has_sync && !r.is_synced && <Badge size="2xsmall">{t("productWorkspace.tags.manual")}</Badge>}
                               {r.variant_count > 1 && <Badge size="2xsmall" color="purple">{t("productWorkspace.tags.sizes", { count: r.variant_count })}</Badge>}
                               {r.on_sale && <Badge size="2xsmall" color="blue">{t("productWorkspace.tags.onSale")}</Badge>}
                             </span>
@@ -279,7 +277,7 @@ export const ProductsWorkspace = () => {
                       <td className={`border-ui-border-base txt-small border-t px-2 py-3 ${r.categories.length ? "text-ui-fg-subtle" : "text-ui-fg-error"}`}>
                         {r.categories.map((c) => c.name).join(", ") || t("productWorkspace.noCategory")}
                       </td>
-                      <td className="border-ui-border-base border-t px-2 py-2.5 text-right">
+                      <td className="border-ui-border-base whitespace-nowrap border-t px-2 py-2.5 text-right">
                         <Text size="small" weight="plus">{money(r.price, r.currency_code)}</Text>
                         {r.mrp !== null && (
                           <Text size="xsmall" className="text-ui-fg-subtle">
@@ -287,34 +285,31 @@ export const ProductsWorkspace = () => {
                             {r.discount_pct > 0 && <span className="text-ui-tag-green-text">{t("productWorkspace.off", { pct: r.discount_pct })}</span>}
                           </Text>
                         )}
-                        <QuickPrice row={r} />
+                        <span className="opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                          <QuickPrice row={r} />
+                        </span>
                       </td>
-                      <td className="border-ui-border-base border-t px-2 py-2">
+                      <td className="border-ui-border-base border-t px-3 py-2">
                         <StockCell row={r} />
                       </td>
                       <td className="border-ui-border-base border-t px-2 py-3 text-right">
                         <Text size="small" weight="plus">{r.sold_30d || "—"}</Text>
                         {trend !== null && <Text size="xsmall" className={trend >= 0 ? "text-ui-tag-green-text" : "text-ui-fg-error"}>{trend >= 0 ? "▲" : "▼"} {Math.abs(trend)}%</Text>}
                       </td>
-                      <td className="border-ui-border-base border-t px-2 py-3">
-                        <div aria-hidden className="bg-ui-bg-subtle h-1.5 w-[110px] overflow-hidden rounded-full">
-                          <div className={`h-1.5 ${toneBar[ready.tone]}`} style={{ width: `${ready.pct}%` }} />
-                        </div>
-                        <Text size="xsmall" className={`mt-1 ${toneText[ready.tone]}`}>{readinessText(r)}</Text>
-                      </td>
                       <td className="border-ui-border-base border-t px-4 py-2.5">
-                        <div className="flex items-center gap-x-2">
-                          <Switch
-                            size="small"
-                            checked={r.is_live}
-                            disabled={locked || batch.isPending}
-                            onCheckedChange={() => void toggleLive(r)}
-                            aria-label={t("productWorkspace.table.liveSwitch", { title: r.title })}
-                          />
-                          <Text size="xsmall" className={r.is_live ? "text-ui-tag-green-text" : "text-ui-fg-subtle"}>{t(r.is_live ? "productWorkspace.live" : "productWorkspace.offStatus")}</Text>
+                        <div className="flex flex-col items-start gap-y-1.5">
+                          <div className="flex items-center gap-x-2">
+                            <Switch
+                              size="small"
+                              checked={r.is_live}
+                              disabled={locked || batch.isPending}
+                              onCheckedChange={() => void toggleLive(r)}
+                              aria-label={t("productWorkspace.table.liveSwitch", { title: r.title })}
+                            />
+                            <Text size="xsmall" className={r.is_live ? "text-ui-tag-green-text" : "text-ui-fg-subtle"}>{t(r.is_live ? "productWorkspace.live" : "productWorkspace.offStatus")}</Text>
+                          </div>
+                          <ReadinessChip row={r} />
                         </div>
-                        {r.is_live && r.available_total === 0 && <Text size="xsmall" className="text-ui-fg-muted mt-1">{t("productWorkspace.showsOutOfStock")}</Text>}
-                        {locked && <Text size="xsmall" className="text-ui-fg-muted mt-1">{t("productWorkspace.cantGoLive")}</Text>}
                       </td>
                     </tr>
                   );
