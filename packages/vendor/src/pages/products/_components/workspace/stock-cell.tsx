@@ -64,9 +64,10 @@ export const StockCell = ({ row }: { row: Pick<ProductOverviewRow, "id" | "title
         </button>
       </Popover.Anchor>
       <Popover.Content
-        align="start"
+        align="end"
         sideOffset={6}
-        className="w-[420px] p-0"
+        collisionPadding={16}
+        className="w-[min(420px,calc(100vw-32px))] p-0"
         {...contentProps}
         data-testid={`stock-card-${row.id}`}
       >

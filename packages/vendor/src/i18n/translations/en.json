@@ -5836,7 +5836,6 @@
     "nextPage": "Next",
     "totalLine": "{{total}} products · {{live}} on the store",
     "attributesButton": "Attributes",
-    "classicList": "Classic list",
     "classicLayout": "Classic layout",
     "health": {
       "live": "On the store",
@@ -5853,12 +5852,6 @@
       "needPhotoAction": "Fix in a queue",
       "out": "Out of stock everywhere",
       "outHint": "{{count}} still shown on the store"
-    },
-    "fixBanner": {
-      "title_one": "{{count}} product is waiting for a photo.",
-      "title_other": "{{count}} products are waiting for a photo.",
-      "text": "Work through them one at a time; each goes live once it has everything it needs.",
-      "action": "Start the fix queue"
     },
     "viewsLabel": "Views",
     "views": {
