@@ -12,6 +12,9 @@ const SellerMember = model.define("SellerMember", {
   }),
   role_id: model.text().nullable(),
   is_owner: model.boolean().default(false),
+  /** "all" branches, or only the stock locations in location_ids. */
+  location_access: model.text().default("all"),
+  location_ids: model.array().nullable(),
   metadata: model.json().nullable(),
 })
   .indexes([

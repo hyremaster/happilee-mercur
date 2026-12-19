@@ -6,7 +6,6 @@ import {
   Container,
   Heading,
   Input,
-  Select,
   StatusBadge,
   Text,
   Tooltip,
@@ -22,32 +21,14 @@ import { Form } from "@components/common/form";
 import { RouteFocusModal } from "@components/modals";
 import { _DataTable } from "@components/table/data-table";
 import { KeyboundForm } from "@components/utilities/keybound-form/keybound-form";
-import { useMe, useCreateInvite, useInvites } from "@hooks/api";
+import { useMe, useCreateInvite, useInvites, useVendorRoles } from "@hooks/api";
 import { useUserInviteTableQuery } from "@hooks/table/query";
 import { useDataTable } from "@hooks/use-data-table";
 import { isFetchError } from "@lib/is-fetch-error";
-import { MemberInviteDTO, SellerRole } from "@mercurjs/types";
+import { MemberInviteDTO } from "@mercurjs/types";
 
-const ROLE_OPTIONS = [
-  {
-    value: SellerRole.SELLER_ADMINISTRATION,
-    labelKey: "users.roles.administration",
-  },
-  {
-    value: SellerRole.INVENTORY_MANAGEMENT,
-    labelKey: "users.roles.inventoryManagement",
-  },
-  {
-    value: SellerRole.ORDER_MANAGEMENT,
-    labelKey: "users.roles.orderManagement",
-  },
-  { value: SellerRole.ACCOUNTING, labelKey: "users.roles.accounting" },
-  { value: SellerRole.SUPPORT, labelKey: "users.roles.support" },
-];
-
-const ROLE_LABEL_MAP: Record<string, string> = Object.fromEntries(
-  ROLE_OPTIONS.map((r) => [r.value, r.labelKey]),
-);
+import { BranchAccessField } from "../../_components/branch-access-field";
+import { RoleSelect } from "../../_components/role-select";
 
 const InviteUserSchema = zod.object({
   email: zod
@@ -56,6 +37,8 @@ const InviteUserSchema = zod.object({
   role_id: zod
     .string()
     .min(1, { message: i18n.t("users.inviteForm.validation.roleRequired") }),
+  location_access: zod.enum(["all", "selected"]),
+  location_ids: zod.array(zod.string()),
 });
 
 const PAGE_SIZE = 10;
@@ -70,6 +53,8 @@ export const InviteUserForm = () => {
     defaultValues: {
       email: "",
       role_id: "",
+      location_access: "all",
+      location_ids: [],
     },
     resolver: zodResolver(InviteUserSchema),
   });
@@ -103,9 +88,19 @@ export const InviteUserForm = () => {
 
   const handleSubmit = form.handleSubmit(async (values) => {
     try {
+      if (values.location_access === "selected" && !values.location_ids.length) {
+        form.setError("root", {
+          type: "manual",
+          message: t("users.branchAccess.required"),
+        });
+        return;
+      }
       await mutateAsync({
         email: values.email,
-        role_id: values.role_id as SellerRole,
+        role_id: values.role_id,
+        location_access: values.location_access,
+        location_ids:
+          values.location_access === "selected" ? values.location_ids : null,
       });
       form.reset();
     } catch (error) {
@@ -170,28 +165,17 @@ export const InviteUserForm = () => {
                   <Form.Field
                     control={form.control}
                     name="role_id"
-                    render={({ field: { onChange, ref, ...field } }) => {
+                    render={({ field: { onChange, ref, value, name } }) => {
                       return (
                         <Form.Item>
                           <Form.Label>{t("fields.role")}</Form.Label>
                           <Form.Control>
-                            <Select {...field} onValueChange={onChange}>
-                              <Select.Trigger ref={ref}>
-                                <Select.Value
-                                  placeholder={t("users.selectRole")}
-                                />
-                              </Select.Trigger>
-                              <Select.Content>
-                                {ROLE_OPTIONS.map((role) => (
-                                  <Select.Item
-                                    key={role.value}
-                                    value={role.value}
-                                  >
-                                    {t(role.labelKey)}
-                                  </Select.Item>
-                                ))}
-                              </Select.Content>
-                            </Select>
+                            <RoleSelect
+                              ref={ref}
+                              value={value}
+                              name={name}
+                              onChange={onChange}
+                            />
                           </Form.Control>
                           <Form.ErrorMessage />
                         </Form.Item>
@@ -199,6 +183,16 @@ export const InviteUserForm = () => {
                     }}
                   />
                 </div>
+                <BranchAccessField
+                  value={{
+                    location_access: form.watch("location_access"),
+                    location_ids: form.watch("location_ids"),
+                  }}
+                  onChange={(next) => {
+                    form.setValue("location_access", next.location_access);
+                    form.setValue("location_ids", next.location_ids);
+                  }}
+                />
                 <div className="flex items-center justify-end">
                   <Button
                     size="small"
@@ -244,6 +238,11 @@ const columnHelper = createColumnHelper<MemberInviteDTO>();
 
 const useColumns = () => {
   const { t } = useTranslation();
+  const { roles = [] } = useVendorRoles();
+  const roleNames = useMemo(
+    () => new Map(roles.map((role) => [role.id, role.name])),
+    [roles],
+  );
 
   return useMemo(
     () => [
@@ -253,11 +252,7 @@ const useColumns = () => {
       }),
       columnHelper.accessor("role_id", {
         header: t("fields.role"),
-        cell: ({ getValue }) => {
-          const roleId = getValue();
-          const labelKey = ROLE_LABEL_MAP[roleId];
-          return labelKey ? t(labelKey) : "-";
-        },
+        cell: ({ getValue }) => roleNames.get(getValue()) ?? "-",
       }),
       columnHelper.accessor("accepted", {
         header: t("fields.status"),
@@ -329,6 +324,6 @@ const useColumns = () => {
         },
       }),
     ],
-    [t],
+    [t, roleNames],
   );
 };

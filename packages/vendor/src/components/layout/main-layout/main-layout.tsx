@@ -28,6 +28,8 @@ import { getStoreSwitchTargetPath } from "../../../utils/store-switch";
 import components from "virtual:mercur/components";
 import menuItemsModule from "virtual:mercur/menu-items";
 import { getMenuItemsByType, getNestedMenuItems } from "../../../utils/routes";
+import { useVendorAccess } from "@hooks/api/roles";
+import { isRouteAllowed } from "@lib/route-permissions";
 
 export const MainLayout = () => {
   const Sidebar = components.MainSidebar ? components.MainSidebar : MainSidebar;
@@ -293,8 +295,9 @@ export const Header = () => {
 
 export const useCoreRoutes = (): Omit<INavItem, "pathname">[] => {
   const { t } = useTranslation();
+  const { access } = useVendorAccess();
 
-  return [
+  const routes: Omit<INavItem, "pathname">[] = [
     {
       icon: <ShoppingCart />,
       label: t("orders.domain"),
@@ -352,6 +355,15 @@ export const useCoreRoutes = (): Omit<INavItem, "pathname">[] => {
       to: "/price-lists",
     },
   ];
+
+  // Hide what the member's role doesn't allow; a parent with an allowed
+  // child stays.
+  return routes
+    .map((route) => ({
+      ...route,
+      items: route.items?.filter((item) => isRouteAllowed(item.to, access)),
+    }))
+    .filter((route) => isRouteAllowed(route.to, access) || (route.items?.length ?? 0) > 0);
 };
 
 const Searchbar = () => {

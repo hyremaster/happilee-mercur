@@ -45,6 +45,22 @@
       ],
       "evidence": "2026-12-14: 51 unit, 7 integration (Razorpay faked) and 4 reconciler tests pass; bun run build passes. Live payment not run.",
       "notes": "Blocked on the live test: Razorpay must enable S2S UPI on each store's merchant account."
+    },
+    {
+      "id": "vendor-permissions-enforce",
+      "priority": 1,
+      "area": "vendor-roles",
+      "title": "Vendor custom roles, module permissions, store-feature gating and branch isolation (phases 1-5)",
+      "user_visible_behavior": "Settings › Users has Users and Roles tabs. Store admins create roles from a permission matrix, assign a role and branch access (all branches or selected) per user, and staff only see and do what their role allows at their branches. Areas the store's type lacks answer 404 and don't appear. Menus hide pages a role doesn't allow.",
+      "status": "passing",
+      "verification": [
+        "cd packages/core && bun test src/api/utils/vendor-access",
+        "cd integration-tests && TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules npx jest --runInBand --forceExit http/seller/vendor/permissions http/seller/vendor/roles http/seller/vendor/branch-access",
+        "bun run build",
+        "Local panel against a fresh DB: as owner create a role, edit a member's branches; as branch-limited staff the menus shrink and Settings › Users shows no-access."
+      ],
+      "evidence": "2026-12-19: unit 11/11; integration permissions 5/5, roles 5/5, branch-access 1/1; order-processing 7/7 unchanged; bun run build 14/14. Regression vs clean origin/develop: identical pre-existing failures in seller/admin, seller/vendor, search, store-onboarding; returns (store payment step) and one inventory SKU test fail without touching vendor routes. Local browser check of Users, Edit access (save), Roles list, role editor (create, implied view, read-only built-in), staff menus and no-access page. Deployed to dev (VENDOR_PERMISSIONS_MODE=enforce, seller_member branch columns migrated by hand and recorded).",
+      "notes": "Plan and progress: docs/features/vendor-roles/ (local). Not pushed; branch feat/vendor-roles-permissions in worktree .claude/worktrees/vendor-roles. Prod not rolled out: needs the seller migration, a null-role check, log mode first, and the store-features spec updated (features now block the API)."
     }
   ]
 }

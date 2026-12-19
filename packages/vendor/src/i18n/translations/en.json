@@ -2813,6 +2813,47 @@
         "emailInvalid": "Please enter a valid email",
         "roleRequired": "Please select a role"
       }
+    },
+    "tabs": {
+      "users": "Users",
+      "roles": "Roles"
+    },
+    "columns": {
+      "user": "User",
+      "role": "Role",
+      "branches": "Branches"
+    },
+    "allBranches": "All branches",
+    "owner": "Owner",
+    "you": "You",
+    "editAccess": "Edit access",
+    "editAccessHint": "Choose what {{name}} can do and which branches they work at.",
+    "accessSaved": "Access updated. It applies on their next click.",
+    "roleHint": "What they can do",
+    "roleNotAssignable": "Has permissions you don't have",
+    "manageRoles": "Manage roles",
+    "branchAccess": {
+      "label": "Branch access",
+      "hint": "Where they work",
+      "all": "All branches",
+      "allHint": "Including branches added later",
+      "selected": "Selected branches",
+      "selectedHint": "Only the branches you tick",
+      "allDisabled": "Only people with access to all branches can give this",
+      "notYourBranch": "Not one of your branches",
+      "selectAll": "Select all",
+      "clear": "Clear",
+      "required": "Pick at least one branch, or give access to all branches.",
+      "count": "{{count}} of {{total}} branches selected",
+      "noBranches": "This store has no branches yet."
+    },
+    "branchNotes": {
+      "customers": "Customers are shared across the store, so every branch sees all customers.",
+      "movedOrders": "If an order moves to another branch, the first branch can still open it, read-only."
+    },
+    "noAccess": {
+      "title": "You don't have access to this page",
+      "description": "Ask a store administrator to add it to your role."
     }
   },
   "translations": {
@@ -6201,6 +6242,83 @@
       "cantGoLive": "Can’t go on the store until the red items are done.",
       "liveMissing": "On the store, but missing something it needs.",
       "footer": "Click an item to fix it on the product page."
+    }
+  },
+  "roles": {
+    "domain": "Roles",
+    "description": "A role is a set of permissions. Built-in roles can't be changed: duplicate one to make your own. Branch access is set per user.",
+    "create": "Create role",
+    "edit": "Edit role",
+    "view": "View",
+    "editAction": "Edit",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "builtIn": "Built-in",
+    "custom": "Custom",
+    "columns": {
+      "name": "Role",
+      "type": "Type",
+      "users": "Users",
+      "permissions": "Access"
+    },
+    "permissionCount": "{{count}} of {{total}} permissions",
+    "allPermissions": "All {{total}} permissions",
+    "dormant": "{{count}} switched off for this store type",
+    "form": {
+      "name": "Name",
+      "namePlaceholder": "For example: Pharmacist",
+      "description": "Description",
+      "descriptionPlaceholder": "Who is this role for?",
+      "startFrom": "Start from",
+      "blank": "Blank",
+      "searchPlaceholder": "Search permissions, e.g. refund",
+      "selected": "{{count}} of {{total}} selected",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "selectAll": "Select all",
+      "clearAll": "Clear all",
+      "area": "Area",
+      "view": "View",
+      "createAction": "Create",
+      "editAction": "Edit",
+      "deleteAction": "Delete",
+      "more": "More actions",
+      "full": "Full access",
+      "notAvailable": "Not available for this area",
+      "impliedTip": "Needed for the other actions on this row",
+      "lacking": "You don't have this permission",
+      "unavailableNote": "Not available for your store type, so not shown: {{areas}}. Happilee can switch these on for your store.",
+      "readOnlySystem": "Built-in roles can't be changed. Duplicate this one to make your own version.",
+      "readOnlyLacking": "This role has permissions you don't have, so you can only view it.",
+      "duplicateToEdit": "Duplicate to edit",
+      "footCreate": "Branch access is chosen per user when you assign this role.",
+      "footEdit_one": "{{count}} user gets these changes on their next click.",
+      "footEdit_other": "{{count}} users get these changes on their next click.",
+      "footNoUsers": "No users have this role yet.",
+      "noMatch": "No permissions match your search.",
+      "nameRequired": "Give the role a name.",
+      "permissionsRequired": "Choose at least one permission.",
+      "copyName": "{{name}} (copy)"
+    },
+    "groups": {
+      "orders": "Orders",
+      "catalogue": "Catalogue",
+      "customers": "Customers",
+      "marketing": "Marketing",
+      "settings": "Settings"
+    },
+    "toast": {
+      "created": "Role \"{{name}}\" created.",
+      "saved": "Role saved.",
+      "deleted": "Role deleted."
+    },
+    "deleteDialog": {
+      "title": "Delete \"{{name}}\"?",
+      "noUsers": "No users have this role. This can't be undone.",
+      "withUsers_one": "{{count}} user has this role. Choose a role to move them to.",
+      "withUsers_other": "{{count}} users have this role. Choose a role to move them to.",
+      "moveTo": "Move them to",
+      "confirm": "Delete role"
     }
   }
 }

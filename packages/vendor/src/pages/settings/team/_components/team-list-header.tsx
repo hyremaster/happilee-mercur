@@ -3,6 +3,8 @@ import { Button, Heading, Text } from "@medusajs/ui"
 import { useTranslation } from "react-i18next"
 import { Link } from "react-router-dom"
 
+import { useVendorAccess } from "@hooks/api"
+
 export const TeamListTitle = () => {
   const { t } = useTranslation()
   return (
@@ -21,11 +23,12 @@ export const TeamListActions = ({
   children?: ReactNode
 }) => {
   const { t } = useTranslation()
+  const { can } = useVendorAccess()
   return (
     <div className="flex items-center justify-center gap-x-2">
       {Children.count(children) > 0 ? (
         children
-      ) : (
+      ) : can("seller_member:create") && (
         <Link to="invite">
           <Button size="small" variant="secondary">
             {t("users.invite")}

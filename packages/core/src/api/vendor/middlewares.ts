@@ -40,7 +40,7 @@ import { vendorStoreOnboardingMiddlewares } from "./store-onboarding/middlewares
 import { vendorStorefrontTemplatesMiddlewares } from "./storefront-templates/middlewares"
 import { vendorSubscriptionMiddlewares } from "./subscription/middlewares"
 import { vendorUploadsMiddlewares } from "./uploads/middlewares"
-import { ensureSellerMiddleware, scanUnauthenticatedRoutes, unlessBaseUrl, vendorCorsMiddleware } from "../utils"
+import { ensureSellerMiddleware, scanUnauthenticatedRoutes, unlessBaseUrl, vendorAccessMiddleware, vendorCorsMiddleware } from "../utils"
 import { vendorProductTagsMiddlewares } from "./product-tags/middlewares"
 import { vendorAttributesMiddlewares } from "./attributes/middlewares"
 import { vendorProductOverviewMiddlewares } from "./product-overview/middlewares"
@@ -49,6 +49,7 @@ import { vendorNavigationMiddlewares } from "./navigation/middlewares"
 import { vendorPagesMiddlewares } from "./pages/middlewares"
 import { vendorSalesMiddlewares } from "./sales/middlewares"
 import { vendorSearchMiddlewares } from "./search/middlewares"
+import { vendorRolesMiddlewares } from "./roles/middlewares"
 
 const unauthenticatedRoutes = [
   /^\/vendor\/sellers$/,
@@ -103,6 +104,9 @@ export const vendorMiddlewares: MiddlewareRoute[] = [
       authenticate("member", ["session", "bearer"], {
         allowUnregistered: true,
       }),
+      // Store settings here (/:id/...) name their store in the path; check the
+      // member's role once they are authenticated.
+      vendorAccessMiddleware,
     ],
   },
   {
@@ -119,9 +123,17 @@ export const vendorMiddlewares: MiddlewareRoute[] = [
         unauthenticatedRoutes,
         ensureSellerMiddleware
       ),
+      // Role and store-feature check for every vendor route, including the
+      // public ones (its table marks them) and store-onboarding/:id store
+      // settings, which skip ensureSeller above.
+      unlessBaseUrl(
+        scanUnauthenticatedRoutes(process.cwd()),
+        vendorAccessMiddleware
+      ),
     ],
   },
   ...vendorMembersMiddlewares,
+  ...vendorRolesMiddlewares,
   ...vendorCampaignsMiddlewares,
   ...vendorCollectionsMiddlewares,
   ...vendorCurrenciesMiddlewares,

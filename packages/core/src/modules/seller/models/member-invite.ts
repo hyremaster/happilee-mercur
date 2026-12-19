@@ -9,6 +9,9 @@ const MemberInvite = model
     accepted: model.boolean().default(false),
     expires_at: model.dateTime(),
     role_id: model.text(),
+    /** "all" branches, or only the stock locations in location_ids. */
+    location_access: model.text().default("all"),
+    location_ids: model.array().nullable(),
     seller: model.belongsTo(() => Seller, {
       mappedBy: "member_invites",
     }),

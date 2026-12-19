@@ -5,7 +5,8 @@ import {
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 
 import { VendorInviteMemberType } from "../../validators"
-import { createMemberInvitesWorkflow } from "../../../../../workflows/seller"
+import { inviteSellerMemberWorkflow } from "../../../../../workflows/seller-role"
+import { getActorAccess } from "../../../../utils/vendor-access"
 
 export const GET = async (
   req: AuthenticatedMedusaRequest,
@@ -34,13 +35,17 @@ export const POST = async (
   req: AuthenticatedMedusaRequest<VendorInviteMemberType>,
   res: MedusaResponse
 ) => {
-  const { result: invites } = await createMemberInvitesWorkflow(req.scope).run({
-    input: [{
-      seller_id: req.params.id,
+  const actor = await getActorAccess(req)
+  const { result: invite } = await inviteSellerMemberWorkflow(req.scope).run({
+    input: {
+      seller_id: actor.seller_id,
+      actor,
       email: req.validatedBody.email,
       role_id: req.validatedBody.role_id,
-    }],
+      location_access: req.validatedBody.location_access,
+      location_ids: req.validatedBody.location_ids,
+    },
   })
 
-  res.status(201).json({ member_invite: invites[0] })
+  res.status(201).json({ member_invite: invite })
 }
