@@ -787,7 +787,11 @@ export type Routes = {
                 address: typeof import("../../src/api/vendor/sellers/[id]/address/route");
                 members: typeof import("../../src/api/vendor/sellers/[id]/members/route") & {
                     $memberId: typeof import("../../src/api/vendor/sellers/[id]/members/[member_id]/route");
-                    invites: typeof import("../../src/api/vendor/sellers/[id]/members/invites/route");
+                    invites: typeof import("../../src/api/vendor/sellers/[id]/members/invites/route") & {
+                        $inviteId: {
+                            link: typeof import("../../src/api/vendor/sellers/[id]/members/invites/[invite_id]/link/route");
+                        };
+                    };
                     me: typeof import("../../src/api/vendor/sellers/[id]/members/me/route");
                 };
                 paymentDetails: typeof import("../../src/api/vendor/sellers/[id]/payment-details/route");

@@ -3,7 +3,7 @@ import { MedusaContainer } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
 import { IRbacModuleService } from "@medusajs/types"
 import { addSellerMemberWorkflow } from "@mercurjs/core/workflows"
-import { SellerRole } from "@mercurjs/types"
+import { MercurModules, SellerRole } from "@mercurjs/types"
 
 import { createSellerUser } from "../../../helpers/create-seller-user"
 
@@ -16,7 +16,9 @@ type ResponseData = {
   roles: RoleBody[]
   access: { permissions: string[]; role_id: string; location_access: string; location_ids: string[] }
   stock_location: { id: string }
-  member_invite: { location_ids: string[] }
+  member_invite: { id: string; token: string; location_ids: string[] }
+  token: string
+  renewed?: boolean
   seller_members: { id: string; location_access: string; location_ids: string[] | null }[]
 }
 type Response = { status: number; data: ResponseData }
@@ -236,6 +238,39 @@ medusaIntegrationTestRunner({
         })
         expect(invite.status).toBe(201)
         expect(invite.data.member_invite.location_ids).toEqual([locationId])
+      })
+
+      it("shares a pending invite's join link, renewing an expired one", async () => {
+        const location = await call("post", "/vendor/stock-locations", owner, { name: "Branch L" })
+        const locationId = location.data.stock_location.id
+        const invite = await call("post", `/vendor/sellers/${sellerId}/members`, owner, {
+          email: "link@roles.test",
+          role_id: SellerRole.SUPPORT,
+          location_access: "selected",
+          location_ids: [locationId],
+        })
+        const inviteId = invite.data.member_invite.id
+        const url = `/vendor/sellers/${sellerId}/members/invites/${inviteId}/link`
+
+        const link = await call("post", url, owner)
+        expect(link.status).toBe(200)
+        expect(link.data.token).toBe(invite.data.member_invite.token)
+
+        const support = await staff("support-link@roles.test", SellerRole.SUPPORT)
+        expect((await call("post", url, support.headers)).status).toBe(403)
+
+        await container
+          .resolve<{ updateMemberInvites(d: Record<string, unknown>): Promise<unknown> }>(MercurModules.SELLER)
+          .updateMemberInvites({ id: inviteId, expires_at: new Date(Date.now() - 60_000) })
+        const renewed = await call("post", url, owner)
+        expect(renewed.status).toBe(200)
+        expect(renewed.data.renewed).toBe(true)
+        expect(renewed.data.token).not.toBe(invite.data.member_invite.token)
+
+        const pending = await container
+          .resolve<{ listMemberInvites(f: Record<string, unknown>): Promise<{ location_ids: string[] | null }[]> }>(MercurModules.SELLER)
+          .listMemberInvites({ seller_id: sellerId, email: "link@roles.test" })
+        expect(pending[0].location_ids).toEqual([locationId])
       })
     })
   },

@@ -9,19 +9,40 @@ import {
   StatusBadge,
   Text,
   Tooltip,
+  toast,
 } from "@medusajs/ui";
 import { createColumnHelper } from "@tanstack/react-table";
 import { format } from "date-fns";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Trans, useTranslation } from "react-i18next";
 import * as zod from "zod";
 
 import { Form } from "@components/common/form";
+
+/** Copies text, with a toast either way. */
+const copyLink = async (url: string, done: string) => {
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.success(done);
+  } catch {
+    toast.error(url);
+  }
+};
 import { RouteFocusModal } from "@components/modals";
 import { _DataTable } from "@components/table/data-table";
 import { KeyboundForm } from "@components/utilities/keybound-form/keybound-form";
-import { useMe, useCreateInvite, useInvites, useVendorRoles } from "@hooks/api";
+import {
+  buildInviteUrl,
+  useMe,
+  useCreateInvite,
+  useInviteLink,
+  useInvites,
+  useVendorAccess,
+  useVendorRoles,
+} from "@hooks/api";
+import { Link as LinkIcon } from "@medusajs/icons";
+import { ActionMenu } from "@components/common/action-menu";
 import { useUserInviteTableQuery } from "@hooks/table/query";
 import { useDataTable } from "@hooks/use-data-table";
 import { isFetchError } from "@lib/is-fetch-error";
@@ -46,6 +67,7 @@ const PREFIX = "usr_invite";
 
 export const InviteUserForm = () => {
   const { t } = useTranslation();
+  const [lastInvite, setLastInvite] = useState<{ email: string; url: string } | null>(null);
   const { seller_member } = useMe();
   const sellerId = seller_member?.seller?.id;
 
@@ -72,7 +94,7 @@ export const InviteUserForm = () => {
     error,
   } = useInvites(sellerId!, searchParams);
 
-  const columns = useColumns();
+  const columns = useColumns(sellerId!);
 
   const { table } = useDataTable({
     data: (member_invites as MemberInviteDTO[]) ?? [],
@@ -95,13 +117,15 @@ export const InviteUserForm = () => {
         });
         return;
       }
-      await mutateAsync({
+      const created = (await mutateAsync({
         email: values.email,
         role_id: values.role_id,
         location_access: values.location_access,
         location_ids:
           values.location_access === "selected" ? values.location_ids : null,
-      });
+      })) as { member_invite?: { email?: string; token?: string } };
+      const token = created?.member_invite?.token;
+      setLastInvite(token ? { email: values.email, url: buildInviteUrl(token) } : null);
       form.reset();
     } catch (error) {
       if (isFetchError(error) && error.status === 400) {
@@ -134,6 +158,30 @@ export const InviteUserForm = () => {
                   {t("users.inviteUserHint")}
                 </Text>
               </div>
+
+              {lastInvite && (
+                <div className="flex flex-col gap-y-2 rounded-lg border border-ui-border-base bg-ui-bg-subtle p-4">
+                  <Text size="small" weight="plus">
+                    {t("users.inviteLink.created", { email: lastInvite.email })}
+                  </Text>
+                  <div className="flex items-center gap-x-2">
+                    <div className="min-w-0 flex-1">
+                      <Input readOnly value={lastInvite.url} aria-label={t("users.copyInviteLink")} />
+                    </div>
+                    <Button
+                      type="button"
+                      size="small"
+                      variant="secondary"
+                      onClick={() => copyLink(lastInvite.url, t("users.inviteLink.copied"))}
+                    >
+                      {t("users.inviteLink.copy")}
+                    </Button>
+                  </div>
+                  <Text size="xsmall" className="text-ui-fg-subtle">
+                    {t("users.inviteLink.hint")}
+                  </Text>
+                </div>
+              )}
 
               {form.formState.errors.root && (
                 <Alert
@@ -236,7 +284,41 @@ export const InviteUserForm = () => {
 
 const columnHelper = createColumnHelper<MemberInviteDTO>();
 
-const useColumns = () => {
+const InviteActions = ({ invite, sellerId }: { invite: MemberInviteDTO; sellerId: string }) => {
+  const { t } = useTranslation();
+  const { can } = useVendorAccess();
+  const { mutateAsync } = useInviteLink(sellerId);
+
+  if (invite.accepted || !can("seller_member:create")) {
+    return null;
+  }
+
+  const copy = async () => {
+    try {
+      const { token, renewed } = await mutateAsync(invite.id);
+      await copyLink(
+        buildInviteUrl(token),
+        renewed ? t("users.inviteLink.renewed") : t("users.inviteLink.copied"),
+      );
+    } catch (error) {
+      toast.error((error as Error).message);
+    }
+  };
+
+  return (
+    <ActionMenu
+      groups={[
+        {
+          actions: [
+            { icon: <LinkIcon />, label: t("users.copyInviteLink"), onClick: copy },
+          ],
+        },
+      ]}
+    />
+  );
+};
+
+const useColumns = (sellerId: string) => {
   const { t } = useTranslation();
   const { roles = [] } = useVendorRoles();
   const roleNames = useMemo(
@@ -323,7 +405,11 @@ const useColumns = () => {
           );
         },
       }),
+      columnHelper.display({
+        id: "actions",
+        cell: ({ row }) => <InviteActions invite={row.original} sellerId={sellerId} />,
+      }),
     ],
-    [t, roleNames],
+    [t, roleNames, sellerId],
   );
 };

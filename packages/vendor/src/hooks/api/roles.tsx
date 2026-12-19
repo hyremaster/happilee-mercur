@@ -9,6 +9,7 @@ import {
 import { fetchQuery } from "../../lib/client";
 import { queryClient } from "../../lib/query-client";
 import { queryKeysFactory } from "../../lib/query-key-factory";
+import { invitesQueryKeys } from "./invites";
 import { membersQueryKeys, useMe } from "./members";
 
 export type VendorRole = {
@@ -118,3 +119,21 @@ export const useVendorAccess = () => {
     canAny: (keys: string[]) => keys.some((key) => permissions.has(key)),
   };
 };
+
+/** Full join link for an invite token (the vendor panel's /invite page). */
+export const buildInviteUrl = (token: string) =>
+  `${window.location.origin}/invite?token=${encodeURIComponent(token)}`;
+
+/** The join link of a pending invite (renewed first if it expired). */
+export const useInviteLink = (sellerId: string) =>
+  useMutation<{ token: string; expires_at: string; renewed?: boolean }, Error, string>({
+    mutationFn: (inviteId) =>
+      fetchQuery(`/vendor/sellers/${sellerId}/members/invites/${inviteId}/link`, {
+        method: "POST",
+      }),
+    onSuccess: (data) => {
+      if (data.renewed) {
+        queryClient.invalidateQueries({ queryKey: invitesQueryKeys.all });
+      }
+    },
+  });

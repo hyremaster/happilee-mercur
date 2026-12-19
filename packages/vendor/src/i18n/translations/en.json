@@ -2855,7 +2855,14 @@
       "title": "You don't have access to this page",
       "description": "Ask a store administrator to add it to your role."
     },
-    "myBranches": "Your branches: {{names}}"
+    "myBranches": "Your branches: {{names}}",
+    "inviteLink": {
+      "created": "Invite created for {{email}}. Email isn't set up yet, so send them this link:",
+      "copy": "Copy link",
+      "copied": "Invite link copied.",
+      "renewed": "The invite had expired, so it was renewed. New link copied.",
+      "hint": "Anyone with this link can join with the invite's role and branches. It works for 7 days."
+    }
   },
   "translations": {
     "domain": "Translations",
