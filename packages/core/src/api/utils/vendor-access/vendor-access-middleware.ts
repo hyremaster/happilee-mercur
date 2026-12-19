@@ -134,6 +134,15 @@ export async function vendorAccessMiddleware(
       return next()
     }
 
+    // A store named in the path must be the selected store: refused in every
+    // mode, it would otherwise read or change another store's data.
+    if (match.rule.sameSeller) {
+      const named = match.params[match.rule.sameSeller]
+      if (!req.seller_context || named !== req.seller_context.seller_id) {
+        return next(new MedusaError(MedusaError.Types.NOT_FOUND, "Not found."))
+      }
+    }
+
     let membership: Membership | null
     if (match.rule.sellerParam) {
       // Store-onboarding routes skip the x-seller-id middleware; their handlers

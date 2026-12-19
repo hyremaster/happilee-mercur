@@ -7,6 +7,8 @@ type CreateMemberInviteStepInput = {
   seller_id: string
   email: string
   role_id: string
+  location_access?: "all" | "selected"
+  location_ids?: string[] | null
 }
 
 export const createMemberInvitesStep = createStep(

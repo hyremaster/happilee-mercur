@@ -61,6 +61,9 @@ export const acceptMemberInviteWorkflow = createWorkflow(
           role_id: invite.role_id,
           // First accepted member on a seller without an owner becomes the owner.
           is_owner: !ownerCheck.hasOwner,
+          // Owners always work at every branch.
+          location_access: ownerCheck.hasOwner && invite.location_access === "selected" ? "selected" as const : "all" as const,
+          location_ids: ownerCheck.hasOwner && invite.location_access === "selected" ? invite.location_ids ?? [] : null,
         }]
       )
     )

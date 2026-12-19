@@ -13,6 +13,8 @@
  *   onboarding before a store exists, invite acceptance).
  * - `sellerParam` = the route names its store in the path (`/:id`) and skips
  *   the `x-seller-id` middleware; the store comes from that parameter.
+ * - `sameSeller` = the route names its store in the path but runs under the
+ *   selected store (`x-seller-id`); the two must match, in every mode.
  */
 
 export const MEMBER = "member" as const
@@ -26,6 +28,7 @@ export type VendorRouteRule = {
   path: string
   methods: Partial<Record<HttpMethod, VendorRouteAccess>>
   sellerParam?: string
+  sameSeller?: string
 }
 
 const p = (resource: string, operation: string): VendorRoutePermission => ({
@@ -93,7 +96,7 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
   // Any member of the store.
   member("/vendor/members/me", ["GET", "POST"]),
   { path: "/vendor/sellers/me", methods: { GET: MEMBER, POST: p("seller", "update") } },
-  member("/vendor/sellers/:id/members/me"),
+  { path: "/vendor/sellers/:id/members/me", methods: { GET: MEMBER }, sameSeller: "id" },
   member("/vendor/stores/features"),
   member("/vendor/subscription"),
   member("/vendor/uploads", ["POST"]),
@@ -243,21 +246,49 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
   },
 
   // Store details and users
-  { path: "/vendor/sellers/:id", methods: { GET: p("seller", "read"), POST: p("seller", "update") } },
-  { path: "/vendor/sellers/:id/address", methods: { POST: p("seller", "update") } },
-  { path: "/vendor/sellers/:id/payment-details", methods: { POST: p("seller", "update") } },
+  {
+    path: "/vendor/sellers/:id",
+    methods: { GET: p("seller", "read"), POST: p("seller", "update") },
+    sameSeller: "id",
+  },
+  { path: "/vendor/sellers/:id/address", methods: { POST: p("seller", "update") }, sameSeller: "id" },
+  {
+    path: "/vendor/sellers/:id/payment-details",
+    methods: { POST: p("seller", "update") },
+    sameSeller: "id",
+  },
   {
     path: "/vendor/sellers/:id/professional-details",
     methods: { POST: p("seller", "update"), DELETE: p("seller", "update") },
+    sameSeller: "id",
   },
-  { path: "/vendor/sellers/:id/members/invites", methods: { GET: p("seller_member", "read") } },
+  {
+    path: "/vendor/sellers/:id/members/invites",
+    methods: { GET: p("seller_member", "read") },
+    sameSeller: "id",
+  },
   {
     path: "/vendor/sellers/:id/members",
     methods: { GET: p("seller_member", "read"), POST: p("seller_member", "create") },
+    sameSeller: "id",
   },
   {
     path: "/vendor/sellers/:id/members/:member_id",
     methods: { POST: p("seller_member", "update"), DELETE: p("seller_member", "delete") },
+    sameSeller: "id",
+  },
+  member("/vendor/permissions"),
+  {
+    path: "/vendor/roles",
+    methods: { GET: p("seller_member", "read"), POST: p("seller_member", "create") },
+  },
+  {
+    path: "/vendor/roles/:id",
+    methods: {
+      GET: p("seller_member", "read"),
+      POST: p("seller_member", "update"),
+      DELETE: p("seller_member", "delete"),
+    },
   },
 
   // Locations and shipping

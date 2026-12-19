@@ -6,7 +6,14 @@ import SellerModuleService from "../../../modules/seller/service"
 export const createSellerMembersStep = createStep(
   "create-seller-members",
   async (
-    data: { seller_id: string; member_id: string; role_id?: string; is_owner?: boolean }[],
+    data: {
+      seller_id: string
+      member_id: string
+      role_id?: string
+      is_owner?: boolean
+      location_access?: "all" | "selected"
+      location_ids?: string[] | null
+    }[],
     { container }
   ) => {
     const service = container.resolve<SellerModuleService>(MercurModules.SELLER)
