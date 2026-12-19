@@ -36,7 +36,7 @@ export async function ensureSellerMiddleware(
   const { data: sellerMembers } = await query.graph(
     {
       entity: "seller_member",
-      fields: ["id", "seller_id", "member_id", "role_id", "seller.*"],
+      fields: ["id", "seller_id", "member_id", "role_id", "is_owner", "seller.*"],
       filters: {
         seller_id: sellerId,
         member_id: memberId,

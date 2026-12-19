@@ -45,6 +45,22 @@
       ],
       "evidence": "2026-12-14: 51 unit, 7 integration (Razorpay faked) and 4 reconciler tests pass; bun run build passes. Live payment not run.",
       "notes": "Blocked on the live test: Razorpay must enable S2S UPI on each store's merchant account."
+    },
+    {
+      "id": "vendor-permissions-enforce",
+      "priority": 1,
+      "area": "vendor-roles",
+      "title": "Vendor roles phase 1: check every vendor API route against the member's role and the store's features",
+      "user_visible_behavior": "Staff can only use the vendor areas their role allows (403 otherwise). Areas a store's type doesn't have (e.g. refill reminders outside pharmacy) answer 404, even for the owner. Store owners keep full access. Rolled out in log-only mode first (VENDOR_PERMISSIONS_MODE=log), then enforce.",
+      "status": "in_progress",
+      "verification": [
+        "cd packages/core && bun test src/api/utils/vendor-access",
+        "cd integration-tests && TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules npx jest --runInBand --forceExit http/seller/vendor/permissions",
+        "bun run build",
+        "Dev, log mode: use the vendor panel as each built-in role; the API log shows [vendor-access] would refuse lines only for actions the role should not have."
+      ],
+      "evidence": "2026-12-19: unit 9/9 (every vendor route file and method has a rule); integration permissions.spec 5/5 in enforce mode (role 403s, owner pass, store-onboarding/:id checked, feature-off 404 even for owner, log mode refuses nothing, built-in roles reconciled); bun run build 14/14. Regression in default log mode: seller, store-features, store-onboarding, refill-items, integrations, search suites have the same 25 failures as origin/develop (pre-existing), none new.",
+      "notes": "Plan: docs/features/vendor-roles/plan.md (local). Catalogue: packages/types/src/seller/permissions.ts. Route table: packages/core/src/api/utils/vendor-access/route-permissions.ts. Changes the store-features 'UI-only' design: with enforce on, http/store-features/features.spec.ts expectation that a restaurant store can create a brand must change."
     }
   ]
 }
