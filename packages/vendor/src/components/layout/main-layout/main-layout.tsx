@@ -20,7 +20,7 @@ import { INavItem, NavItem } from "../../layout/nav-item";
 import { Shell } from "../../layout/shell";
 
 import { useLocation, useNavigate } from "react-router-dom";
-import { useMe, useSelectSeller, useSellers } from "../../../hooks/api";
+import { useMe, useSelectSeller, useSellers, useStockLocations } from "../../../hooks/api";
 import { useSearch } from "../../../providers/search-provider";
 import { UserMenu } from "../user-menu";
 import { useDocumentDirection } from "../../../hooks/use-document-direction";
@@ -216,6 +216,31 @@ const StoreList = ({ currentSellerId }: { currentSellerId: string }) => {
   );
 };
 
+/** For staff limited to some branches: which ones, under the store name. */
+const MyBranches = () => {
+  const { t } = useTranslation();
+  const { access } = useVendorAccess();
+  const limited = access?.location_access === "selected";
+  const { stock_locations = [] } = useStockLocations({ limit: 500, fields: "id,name" });
+  if (!limited) {
+    return null;
+  }
+  const names = (stock_locations as { id: string; name: string }[])
+    .filter((location) => access.location_ids.includes(location.id))
+    .map((location) => location.name)
+    .join(", ");
+  return (
+    <Text
+      size="xsmall"
+      leading="compact"
+      className="text-ui-fg-subtle truncate px-1.5 pt-1.5"
+      title={names}
+    >
+      {t("users.myBranches", { names: names || "—" })}
+    </Text>
+  );
+};
+
 export const Header = () => {
   const { t } = useTranslation();
   const { seller_member, isPending, isError, error } = useMe();
@@ -289,6 +314,7 @@ export const Header = () => {
           </DropdownMenu.Content>
         )}
       </DropdownMenu>
+      <MyBranches />
     </div>
   );
 };

@@ -16,7 +16,7 @@ import {
 
 import { UsersTabs } from "../_components/users-tabs";
 import { DeleteRoleDialog } from "./_components/delete-role-dialog";
-import { NoAccess } from "../_components/no-access";
+import { NoAccess } from "@components/common/no-access";
 
 const RoleRow = ({
   role,

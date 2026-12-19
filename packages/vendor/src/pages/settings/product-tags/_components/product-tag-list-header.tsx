@@ -2,6 +2,7 @@ import { Children, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Button, Heading } from "@medusajs/ui";
+import { Can } from "@components/common/can";
 
 export const ProductTagListTitle = () => {
   const { t } = useTranslation();
@@ -19,11 +20,13 @@ export const ProductTagListActions = ({
       {Children.count(children) > 0 ? (
         children
       ) : (
-        <Link to="/settings/product-tags/create">
-          <Button size="small" variant="secondary">
-            {t("actions.create")}
-          </Button>
-        </Link>
+        <Can permission="product:update">
+          <Link to="/settings/product-tags/create">
+            <Button size="small" variant="secondary">
+              {t("actions.create")}
+            </Button>
+          </Link>
+        </Can>
       )}
     </div>
   );

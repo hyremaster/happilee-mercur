@@ -2,6 +2,7 @@ import { Children, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Button, Heading } from "@medusajs/ui";
+import { Can } from "@components/common/can";
 
 export const CampaignListTitle = () => {
   const { t } = useTranslation();
@@ -11,11 +12,13 @@ export const CampaignListTitle = () => {
 export const CampaignListCreateButton = () => {
   const { t } = useTranslation();
   return (
-    <Link to="/campaigns/create">
-      <Button size="small" variant="secondary">
-        {t("actions.create")}
-      </Button>
-    </Link>
+    <Can permission="campaign:create">
+      <Link to="/campaigns/create">
+        <Button size="small" variant="secondary">
+          {t("actions.create")}
+        </Button>
+      </Link>
+    </Can>
   );
 };
 

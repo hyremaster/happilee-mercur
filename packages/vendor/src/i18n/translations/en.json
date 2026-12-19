@@ -2854,7 +2854,8 @@
     "noAccess": {
       "title": "You don't have access to this page",
       "description": "Ask a store administrator to add it to your role."
-    }
+    },
+    "myBranches": "Your branches: {{names}}"
   },
   "translations": {
     "domain": "Translations",
@@ -5794,7 +5795,8 @@
       },
       "openMap": "Open in Maps",
       "customer": "Customer",
-      "legacy": "Open the classic order view"
+      "legacy": "Open the classic order view",
+      "movedAway": "This order is now at {{branch}}. You can see it, but only that branch can change it."
     },
     "ful": {
       "title": "Fulfilment",
