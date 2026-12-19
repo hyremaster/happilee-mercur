@@ -27,6 +27,7 @@ import {
   type StockMode,
 } from "../../_lib/order-logic";
 import { BranchPanel } from "./branch-panel";
+import { useVendorAccess } from "@hooks/api/roles";
 import { FulfilmentCard, type OrderFulfillment } from "./fulfilment-card";
 
 type Money = number | undefined;
@@ -111,6 +112,16 @@ export const OrderWorkspace = ({ order }: { order: WorkspaceOrder }) => {
   const finished = isFinished(current);
   const stockMode: StockMode = status?.stock_mode ?? "manual";
   const currentBranch = branchData?.options.find((o) => o.current);
+
+  // What the signed-in member may do here. An order moved away from their
+  // branches stays readable but can't be changed by them.
+  const { access, can } = useVendorAccess();
+  const currentLocationId = branchData?.current_location_id ?? order.stock_location?.id ?? null;
+  const movedAway =
+    access?.location_access === "selected" &&
+    !!currentLocationId &&
+    !access.location_ids.includes(currentLocationId);
+  const may = (key: string) => can(key) && !movedAway;
   const suggested = branchData?.options.find(
     (o) => !o.current && o.all_in_stock && o.covers_address !== false && !o.skipped && (o.slot?.has_room ?? true)
   );
@@ -221,18 +232,25 @@ export const OrderWorkspace = ({ order }: { order: WorkspaceOrder }) => {
               })}
             </Text>
           </div>
+          {movedAway && (
+            <Text size="small" className="text-ui-fg-subtle basis-full">
+              {t("orderDesk.detail.movedAway", {
+                branch: currentBranch?.name ?? order.stock_location?.name ?? "—",
+              })}
+            </Text>
+          )}
           <div className="flex flex-wrap gap-2">
             {phone && (
               <Button size="small" variant="secondary" asChild>
                 <a href={`tel:${phone}`}>{t("orderDesk.detail.call")}</a>
               </Button>
             )}
-            {!finished && cancelled && (
+            {!finished && cancelled && may("order:cancel") && (
               <Button size="small" variant="secondary" className="text-ui-fg-error" onClick={() => setCancelOpen(true)}>
                 {t("orderDesk.detail.cancel.button")}
               </Button>
             )}
-            {canMoveNext && next && (
+            {canMoveNext && next && may("order:update") && (
               <Button size="small" isLoading={update.isPending} onClick={() => moveTo(next)} data-testid="order-next-step">
                 {actionLabel(next, t)}
               </Button>
@@ -279,7 +297,7 @@ export const OrderWorkspace = ({ order }: { order: WorkspaceOrder }) => {
             <Text size="small" weight="plus">
               {alert.text}
             </Text>
-            {alert.action && (
+            {alert.action && may("order:move_branch") && (
               <Button size="small" variant="secondary" onClick={() => setBranchOpen(true)}>
                 {alert.action}
               </Button>
@@ -370,7 +388,7 @@ export const OrderWorkspace = ({ order }: { order: WorkspaceOrder }) => {
                       </span>{" "}
                       <span className="font-medium">{money(item.subtotal ?? (item.unit_price ?? 0) * item.quantity)}</span>
                     </Text>
-                    {short && !branchData?.has_fulfillment && (
+                    {short && !branchData?.has_fulfillment && may("order:move_branch") && (
                       <Button size="small" variant="transparent" className="text-ui-fg-interactive px-0" onClick={() => setBranchOpen(true)}>
                         {t("orderDesk.detail.changeBranch")}
                       </Button>
@@ -433,7 +451,7 @@ export const OrderWorkspace = ({ order }: { order: WorkspaceOrder }) => {
               </Text>
               <Text size="small" className="text-right">{money(order.total)}</Text>
             </div>
-            {codDue && (
+            {codDue && may("order:collect_payment") && (
               <div className="bg-ui-tag-orange-bg flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2">
                 <Text size="small" className="text-ui-tag-orange-text">
                   {t(isPickup ? "orderDesk.detail.payment.collectCounter" : "orderDesk.detail.payment.collectDoor", { amount: money(order.total) })}
@@ -479,7 +497,7 @@ export const OrderWorkspace = ({ order }: { order: WorkspaceOrder }) => {
             <Text size="xsmall" className="text-ui-fg-subtle">
               {branchData?.has_fulfillment ? t("orderDesk.detail.branch.fulfilled") : t("orderDesk.detail.branch.held")}
             </Text>
-            {!finished && !branchData?.has_fulfillment && (branchData?.options.length ?? 0) > 1 && (
+            {!finished && !branchData?.has_fulfillment && (branchData?.options.length ?? 0) > 1 && may("order:move_branch") && (
               <Button size="small" variant="secondary" className="mt-2 w-fit" onClick={() => setBranchOpen(true)}>
                 {t("orderDesk.detail.changeBranch")}
               </Button>

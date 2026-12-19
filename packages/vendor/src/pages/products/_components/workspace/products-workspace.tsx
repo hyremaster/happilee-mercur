@@ -13,6 +13,7 @@ import { QuickPrice } from "./quick-price";
 import { ReadinessChip } from "./readiness-chip";
 import { StockCell } from "./stock-cell";
 import { useReadinessText } from "./use-readiness-text";
+import { Can } from "@components/common/can";
 
 const PAGE = 50;
 const VIEWS: ProductOverviewView[] = ["all", "live", "not_live", "attention", "out_of_stock", "discounted"];
@@ -103,12 +104,16 @@ export const ProductsWorkspace = () => {
             </Text>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button size="small" variant="secondary" asChild>
-              <Link to="attributes">{t("productWorkspace.attributesButton")}</Link>
-            </Button>
-            <Button size="small" asChild>
-              <Link to="create">{t("actions.create")}</Link>
-            </Button>
+            <Can permission="product:update">
+              <Button size="small" variant="secondary" asChild>
+                <Link to="attributes">{t("productWorkspace.attributesButton")}</Link>
+              </Button>
+            </Can>
+            <Can permission="product:create">
+              <Button size="small" asChild>
+                <Link to="create">{t("actions.create")}</Link>
+              </Button>
+            </Can>
           </div>
         </div>
 

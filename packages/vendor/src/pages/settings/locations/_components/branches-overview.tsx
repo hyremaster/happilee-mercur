@@ -22,6 +22,7 @@ import { BranchesTable } from "./branches-table";
 import { CoverageTab } from "./coverage-tab";
 import { DeliveryFeeTab } from "./delivery-fee-tab";
 import { RequestedAreasTab } from "./requested-areas-tab";
+import { Can } from "@components/common/can";
 
 type ListTab = "branches" | "coverage" | "fee" | "requests";
 const TABS: ListTab[] = ["branches", "coverage", "fee", "requests"];
@@ -106,9 +107,11 @@ export const BranchesOverview = () => {
               {t("branches.subtitle")}
             </Text>
           </div>
-          <Button size="small" onClick={() => setAdding(true)} data-testid="branches-add">
-            {t("branches.add.button")}
-          </Button>
+          <Can permission="location:create">
+            <Button size="small" onClick={() => setAdding(true)} data-testid="branches-add">
+              {t("branches.add.button")}
+            </Button>
+          </Can>
         </div>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3 px-6 pb-4">
           {kpis.map((k) => (

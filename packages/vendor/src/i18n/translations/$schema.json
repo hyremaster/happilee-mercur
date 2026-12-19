@@ -9091,9 +9091,12 @@
           },
           "required": ["title", "description"],
           "additionalProperties": false
+        },
+        "myBranches": {
+          "type": "string"
         }
       },
-      "required": ["domain", "editUser", "inviteUser", "inviteUserHint", "sendInvite", "selectRole", "pendingInvites", "deleteInviteWarning", "resendInvite", "copyInviteLink", "expiredOnDate", "validFromUntil", "acceptedOnDate", "inviteStatus", "roles", "list", "deleteUserWarning", "deleteUserSuccess", "invite", "inviteForm", "tabs", "columns", "allBranches", "owner", "you", "editAccess", "editAccessHint", "accessSaved", "roleHint", "roleNotAssignable", "manageRoles", "branchAccess", "branchNotes", "noAccess"],
+      "required": ["domain", "editUser", "inviteUser", "inviteUserHint", "sendInvite", "selectRole", "pendingInvites", "deleteInviteWarning", "resendInvite", "copyInviteLink", "expiredOnDate", "validFromUntil", "acceptedOnDate", "inviteStatus", "roles", "list", "deleteUserWarning", "deleteUserSuccess", "invite", "inviteForm", "tabs", "columns", "allBranches", "owner", "you", "editAccess", "editAccessHint", "accessSaved", "roleHint", "roleNotAssignable", "manageRoles", "branchAccess", "branchNotes", "noAccess", "myBranches"],
       "additionalProperties": false
     },
     "translations": {
@@ -18239,9 +18242,12 @@
             },
             "legacy": {
               "type": "string"
+            },
+            "movedAway": {
+              "type": "string"
             }
           },
-          "required": ["back", "title", "subtitle", "call", "progress", "placed", "movedTo", "changeBranch", "moveTo", "alerts", "cancel", "items", "stock", "totals", "billing", "payment", "activity", "branch", "openMap", "customer", "legacy"],
+          "required": ["back", "title", "subtitle", "call", "progress", "placed", "movedTo", "changeBranch", "moveTo", "alerts", "cancel", "items", "stock", "totals", "billing", "payment", "activity", "branch", "openMap", "customer", "legacy", "movedAway"],
           "additionalProperties": false
         },
         "ful": {

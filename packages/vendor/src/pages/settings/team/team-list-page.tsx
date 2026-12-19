@@ -10,7 +10,7 @@ import {
   TeamListTitle,
 } from "./_components"
 import { UsersTabs } from "./_components/users-tabs"
-import { NoAccess } from "./_components/no-access"
+import { NoAccess } from "@components/common/no-access"
 import { useVendorAccess } from "@hooks/api"
 
 const Root = ({ children }: { children?: ReactNode }) => {

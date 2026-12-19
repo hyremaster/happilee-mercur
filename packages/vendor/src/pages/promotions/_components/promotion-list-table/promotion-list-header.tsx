@@ -2,6 +2,7 @@ import { Children, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Button, Heading } from "@medusajs/ui";
+import { Can } from "@components/common/can";
 
 export const PromotionListTitle = () => {
   const { t } = useTranslation();
@@ -11,9 +12,11 @@ export const PromotionListTitle = () => {
 export const PromotionListCreateButton = () => {
   const { t } = useTranslation();
   return (
-    <Button size="small" variant="secondary" asChild>
-      <Link to="create">{t("actions.create")}</Link>
-    </Button>
+    <Can permission="promotion:create">
+      <Button size="small" variant="secondary" asChild>
+        <Link to="create">{t("actions.create")}</Link>
+      </Button>
+    </Can>
   );
 };
 
