@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { ChevronDownMini, MagnifyingGlass } from "@medusajs/icons";
+import { ChevronDownMini } from "@medusajs/icons";
 import {
   Alert,
   Badge,
@@ -251,12 +251,10 @@ export const RoleEditor = (props: Props) => {
           )}
 
           <div className="sticky top-0 z-[1] flex flex-wrap items-center justify-between gap-3 border-b border-ui-border-base bg-ui-bg-base py-2">
-            <div className="relative w-full max-w-xs">
-              <MagnifyingGlass className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-ui-fg-muted" />
+            <div className="w-full sm:w-80">
               <Input
                 type="search"
                 size="small"
-                className="pl-8"
                 aria-label={t("general.search")}
                 placeholder={t("roles.form.searchPlaceholder")}
                 value={search}

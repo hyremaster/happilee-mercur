@@ -16,6 +16,7 @@ import {
 
 import { UsersTabs } from "../_components/users-tabs";
 import { DeleteRoleDialog } from "./_components/delete-role-dialog";
+import { NoAccess } from "../_components/no-access";
 
 const RoleRow = ({
   role,
@@ -91,8 +92,16 @@ export const RolesListPage = () => {
   const { t } = useTranslation();
   const { roles = [], isPending, isError, error } = useVendorRoles();
   const { total = 0 } = useVendorPermissions();
-  const { can } = useVendorAccess();
+  const { access, can } = useVendorAccess();
   const canCreate = can("seller_member:create");
+
+  if (access && !can("seller_member:read")) {
+    return (
+      <SingleColumnPage hasOutlet={false}>
+        <NoAccess />
+      </SingleColumnPage>
+    );
+  }
 
   if (isError) {
     throw error;

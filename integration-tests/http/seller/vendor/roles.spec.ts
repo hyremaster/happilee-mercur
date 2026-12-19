@@ -17,6 +17,7 @@ type ResponseData = {
   access: { permissions: string[]; role_id: string; location_access: string; location_ids: string[] }
   stock_location: { id: string }
   member_invite: { location_ids: string[] }
+  seller_members: { id: string; location_access: string; location_ids: string[] | null }[]
 }
 type Response = { status: number; data: ResponseData }
 
@@ -217,6 +218,11 @@ medusaIntegrationTestRunner({
           { location_access: "selected", location_ids: [locationId] }
         )
         expect(ok.status).toBe(200)
+
+        const listed = await call("get", `/vendor/sellers/${sellerId}/members`, owner)
+        const row = listed.data.seller_members.find((m) => m.id === counter.sellerMemberId)
+        expect(row?.location_access).toBe("selected")
+        expect(row?.location_ids).toEqual([locationId])
 
         const me = await call("get", "/vendor/members/me", counter.headers)
         expect(me.data.access.location_access).toBe("selected")

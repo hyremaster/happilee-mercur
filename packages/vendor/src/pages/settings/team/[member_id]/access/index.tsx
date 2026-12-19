@@ -50,8 +50,8 @@ const EditAccessForm = ({
   };
 
   return (
-    <>
-      <RouteDrawer.Body className="flex flex-col gap-y-8">
+    <div className="flex flex-1 flex-col overflow-hidden">
+      <RouteDrawer.Body className="flex flex-1 flex-col gap-y-8 overflow-y-auto">
         <div className="flex flex-col gap-y-2">
           <div>
             <Label weight="plus">{t("fields.role")}</Label>
@@ -83,7 +83,7 @@ const EditAccessForm = ({
           </Button>
         </div>
       </RouteDrawer.Footer>
-    </>
+    </div>
   );
 };
 

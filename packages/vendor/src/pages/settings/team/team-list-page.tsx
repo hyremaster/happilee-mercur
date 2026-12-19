@@ -10,8 +10,18 @@ import {
   TeamListTitle,
 } from "./_components"
 import { UsersTabs } from "./_components/users-tabs"
+import { NoAccess } from "./_components/no-access"
+import { useVendorAccess } from "@hooks/api"
 
 const Root = ({ children }: { children?: ReactNode }) => {
+  const { access, can } = useVendorAccess()
+  if (access && !can("seller_member:read")) {
+    return (
+      <SingleColumnPage hasOutlet={false}>
+        <NoAccess />
+      </SingleColumnPage>
+    )
+  }
   return (
     <SingleColumnPage hasOutlet>
       <UsersTabs />

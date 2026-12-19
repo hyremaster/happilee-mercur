@@ -44,6 +44,9 @@ export const listVendorMembersQueryConfig = {
   defaults: [
     "id",
     "is_owner",
+    "role_id",
+    "location_access",
+    "location_ids",
     "member.*",
     "rbac_role.*",
     "created_at"
@@ -56,6 +59,9 @@ export const retrieveVendorMemberQueryConfig = {
   defaults: [
     "id",
     "is_owner",
+    "role_id",
+    "location_access",
+    "location_ids",
     "member.*",
     "rbac_role.*",
     "created_at"
@@ -68,6 +74,8 @@ export const listVendorMemberInvitesQueryConfig = {
     "email",
     "accepted",
     "role_id",
+    "location_access",
+    "location_ids",
     "expires_at",
     "created_at",
   ],
