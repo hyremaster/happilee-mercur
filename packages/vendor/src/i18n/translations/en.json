@@ -5987,17 +5987,6 @@
       "manySizes": "This product has several sizes. Set each size’s price on its page.",
       "openPrice": "Open prices"
     },
-    "matchPhotos": {
-      "button": "Match photos by SKU",
-      "title": "Match photos by SKU",
-      "hint": "Name each photo after the product’s SKU, for example AMX500.jpg, or AMX500-2.jpg for a second photo. Photos are added to matching products; their existing photos stay.",
-      "choose": "Choose photos",
-      "noMatch": "No product with this SKU",
-      "goLive": "Put products on the store when this gives them everything they need",
-      "apply_one": "Add photos to {{count}} product",
-      "apply_other": "Add photos to {{count}} products",
-      "done": "{{files}} photos added to {{count}} products · {{live}} now on the store"
-    },
     "photoRules": "JPEG, PNG or WebP · square works best",
     "descriptionHint": "Shoppers see the first 160 characters in search results.",
     "descriptionCount_one": "{{count}} character",

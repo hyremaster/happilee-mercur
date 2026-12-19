@@ -8,7 +8,6 @@ import { fetchQuery } from "@lib/client";
 
 import { money, readinessOf, trendPct } from "../../_lib/readiness";
 import { useBrandOptions, useCategoryOptions, useProductBatch, useProductOverview, type OverviewParams } from "../../_lib/workspace-api";
-import { MatchPhotosModal } from "./match-photos-modal";
 import { ProductThumb } from "./product-thumb";
 import { QuickPrice } from "./quick-price";
 import { StockCell } from "./stock-cell";
@@ -28,7 +27,6 @@ export const ProductsWorkspace = () => {
   const [search, setSearch] = useState("");
   const [layout, setLayout] = useState<"table" | "grid">(() => (localStorage.getItem("products-layout") === "grid" ? "grid" : "table"));
   const [selected, setSelected] = useState<string[]>([]);
-  const [matchOpen, setMatchOpen] = useState(false);
   const { data, isLoading, isError, error } = useProductOverview(params);
   const { data: categories = [] } = useCategoryOptions();
   const { data: brands = [] } = useBrandOptions();
@@ -107,9 +105,6 @@ export const ProductsWorkspace = () => {
           <div className="flex flex-wrap gap-2">
             <Button size="small" variant="secondary" asChild>
               <Link to="attributes">{t("productWorkspace.attributesButton")}</Link>
-            </Button>
-            <Button size="small" variant="secondary" onClick={() => setMatchOpen(true)}>
-              {t("productWorkspace.matchPhotos.button")}
             </Button>
             <Button size="small" variant="secondary" asChild>
               <Link to="/products?legacy=1">{t("productWorkspace.classicList")}</Link>
@@ -354,7 +349,6 @@ export const ProductsWorkspace = () => {
         </div>
       </Container>
 
-      <MatchPhotosModal open={matchOpen} onClose={() => setMatchOpen(false)} />
       <Outlet />
     </div>
   );

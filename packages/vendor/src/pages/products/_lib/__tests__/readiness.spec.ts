@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { checksOf, lowBranches, matchPhotoFiles, readinessOf, shortBranchNames, stockStatus, trendPct } from "../readiness";
+import { checksOf, lowBranches, readinessOf, shortBranchNames, stockStatus, trendPct } from "../readiness";
 
 describe("product readiness", () => {
   it("marks each check and scores the product", () => {
@@ -23,15 +23,6 @@ describe("product readiness", () => {
     expect(lowBranches(stock)).toEqual(["Central"]);
     expect(trendPct(12, 10)).toBe(20);
     expect(trendPct(5, 0)).toBeNull();
-  });
-
-  it("matches photo files to products by SKU", () => {
-    const rows = [
-      { id: "p1", title: "Amoxicillin", skus: ["AMX500"] },
-      { id: "p2", title: "Eye drops", skus: ["EYE10"] },
-    ];
-    const out = matchPhotoFiles([{ name: "AMX500.jpg" }, { name: "eye10-2.PNG" }, { name: "IMG_1.jpg" }], rows);
-    expect(out.map((m) => m.product?.id ?? null)).toEqual(["p1", "p2", null]);
   });
 
   it("shortens branch names and sums up stock", () => {

@@ -62,18 +62,6 @@ export const initials = (title: string) =>
     .map((w) => w[0]!.toUpperCase())
     .join("");
 
-/** Match photo files named after SKUs, e.g. AMX500.jpg or AMX500-2.jpg. */
-export const matchPhotoFiles = <F extends { name: string }>(files: F[], rows: Pick<ProductOverviewRow, "id" | "title" | "skus">[]) => {
-  const bySku = new Map<string, { id: string; title: string }>();
-  for (const r of rows) for (const s of r.skus) bySku.set(s.toLowerCase(), { id: r.id, title: r.title });
-  return files.map((file) => {
-    const base = file.name.replace(/\.[^.]+$/, "").toLowerCase();
-    const sku = base.replace(/-\d+$/, "");
-    const hit = bySku.get(base) ?? bySku.get(sku) ?? null;
-    return { file, product: hit };
-  });
-};
-
 /** Branch names without the words every branch shares at the start, e.g. "KX Central" → "Central". */
 export const shortBranchNames = (names: string[]): string[] => {
   if (names.length < 2) return names;
