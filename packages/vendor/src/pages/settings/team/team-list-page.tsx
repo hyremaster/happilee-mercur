@@ -9,10 +9,12 @@ import {
   TeamListActions,
   TeamListTitle,
 } from "./_components"
+import { UsersTabs } from "./_components/users-tabs"
 
 const Root = ({ children }: { children?: ReactNode }) => {
   return (
     <SingleColumnPage hasOutlet>
+      <UsersTabs />
       {Children.count(children) > 0 ? children : <TeamListTable />}
     </SingleColumnPage>
   )

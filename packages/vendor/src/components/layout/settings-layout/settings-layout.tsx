@@ -7,6 +7,8 @@ import { Link, useLocation } from "react-router-dom";
 
 import { StoreFeatureKey } from "@mercurjs/types";
 import { useStoreFeatures } from "@hooks/api/store-features";
+import { useVendorAccess } from "@hooks/api/roles";
+import { isRouteAllowed } from "@lib/route-permissions";
 import { INavItem, NavItem } from "../nav-item";
 import { Shell } from "../shell";
 import { UserMenu } from "../user-menu";
@@ -39,6 +41,7 @@ const extensionNavItems: INavItem[] = customSettingsItems
 const useSettingRoutes = (): INavItem[] => {
   const { t } = useTranslation();
   const { isEnabled } = useStoreFeatures();
+  const { access } = useVendorAccess();
 
   return useMemo(() => {
     const items: INavItem[] = [
@@ -111,8 +114,8 @@ const useSettingRoutes = (): INavItem[] => {
       ...extensionNavItems,
     );
 
-    return items;
-  }, [t, isEnabled]);
+    return items.filter((item) => isRouteAllowed(item.to, access));
+  }, [t, isEnabled, access]);
 };
 
 /**
