@@ -16,9 +16,17 @@ import {
 
 import MarketplaceProfileModuleService from "../../../modules/marketplace-profile/service"
 import {
+  getOrderBranches,
+  locationIdsInBody,
+  resolveOrderId,
+  scrubResponseForBranches,
+} from "./branch-scope"
+import {
+  HttpMethod,
   matchVendorRoute,
   MEMBER,
   PUBLIC,
+  VendorRouteMatch,
   VendorRoutePermission,
 } from "./route-permissions"
 
@@ -38,7 +46,13 @@ export const getVendorPermissionsMode = (): VendorPermissionsMode => {
   return "log"
 }
 
-type Membership = { sellerId: string; roleId: string | null; isOwner: boolean }
+type Membership = {
+  sellerId: string
+  roleId: string | null
+  isOwner: boolean
+  /** Branches the member is limited to; null = all. */
+  allowedLocations: string[] | null
+}
 
 const requestPath = (req: AuthenticatedMedusaRequest): string =>
   (req.originalUrl || req.url || "").split("?")[0]
@@ -54,14 +68,85 @@ const loadMembership = async (
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "seller_member",
-    fields: ["role_id", "is_owner"],
+    fields: ["role_id", "is_owner", "location_access", "location_ids"],
     filters: { seller_id: sellerId, member_id: memberId },
   })
-  const row = data[0] as { role_id?: string | null; is_owner?: boolean } | undefined
+  const row = data[0] as
+    | {
+        role_id?: string | null
+        is_owner?: boolean
+        location_access?: string | null
+        location_ids?: string[] | null
+      }
+    | undefined
   if (!row) {
     return null
   }
-  return { sellerId, roleId: row.role_id ?? null, isOwner: !!row.is_owner }
+  const limited = !row.is_owner && row.location_access === "selected"
+  return {
+    sellerId,
+    roleId: row.role_id ?? null,
+    isOwner: !!row.is_owner,
+    allowedLocations: limited ? (row.location_ids ?? []) : null,
+  }
+}
+
+/**
+ * Branch isolation for members limited to some branches: the record in the
+ * path must be at one of their branches (an order moved away stays readable),
+ * a body may only name their branches, adding/removing branches needs all of
+ * them, and other branches' rows are dropped from responses.
+ */
+const checkBranchScope = async (
+  req: AuthenticatedMedusaRequest,
+  res: MedusaResponse,
+  match: VendorRouteMatch,
+  membership: Membership,
+  method: string
+): Promise<MedusaError | null> => {
+  const allowed = membership.allowedLocations
+  if (!allowed) {
+    return null
+  }
+  const notFound = new MedusaError(MedusaError.Types.NOT_FOUND, "Not found.")
+  const allowedSet = new Set(allowed)
+
+  if (match.rule.allBranchesOnly?.includes(method as HttpMethod)) {
+    return new MedusaError(
+      MedusaError.Types.FORBIDDEN,
+      "Only people with access to all branches can add or remove branches."
+    )
+  }
+
+  const branch = match.rule.branch
+  if (branch) {
+    const id = match.params[branch.param]
+    if (branch.kind === "location") {
+      if (!allowedSet.has(id)) {
+        return notFound
+      }
+    } else {
+      const orderId = await resolveOrderId(req.scope, branch.kind, id)
+      if (!orderId) {
+        return notFound
+      }
+      const { current, past } = await getOrderBranches(req.scope, membership.sellerId, orderId)
+      const atBranch = !!current && allowedSet.has(current)
+      const wasAtBranch = past.some((location) => allowedSet.has(location))
+      if (!atBranch && !(method === "GET" && wasAtBranch)) {
+        return notFound
+      }
+    }
+  }
+
+  if (method !== "GET" && locationIdsInBody(req.body).some((id) => !allowedSet.has(id))) {
+    return notFound
+  }
+
+  if (method === "GET") {
+    scrubResponseForBranches(res, allowed)
+  }
+  return null
 }
 
 const isFeatureEnabled = async (
@@ -106,14 +191,18 @@ export async function vendorAccessMiddleware(
   const method = req.method.toUpperCase()
   const path = requestPath(req)
 
-  const refuse = (error: MedusaError, reason: string) => {
-    if (mode === "enforce") {
-      return next(error)
-    }
+  const logRefusal = (reason: string) => {
     const logger = req.scope.resolve(ContainerRegistrationKeys.LOGGER)
     logger.warn(
       `[vendor-access] would refuse ${method} ${path}: ${reason} (member ${req.auth_context?.actor_id ?? "none"})`
     )
+  }
+
+  const refuse = (error: MedusaError, reason: string) => {
+    if (mode === "enforce") {
+      return next(error)
+    }
+    logRefusal(reason)
     return next()
   }
 
@@ -166,16 +255,27 @@ export async function vendorAccessMiddleware(
         sellerId: context.seller_id,
         roleId: context.seller_member?.role_id ?? null,
         isOwner: !!(context.seller_member as { is_owner?: boolean } | undefined)?.is_owner,
+        allowedLocations: context.allowed_location_ids ?? null,
       }
     }
 
-    if (access === MEMBER) {
-      return next()
+    // Branch limits are set per member by an admin, so they apply in log mode too.
+    const passBranches = async () => {
+      const error = await checkBranchScope(req, res, match, membership as Membership, method)
+      return error ? next(error) : next()
     }
+
+    if (access === MEMBER) {
+      return passBranches()
+    }
+
+    // In log mode a would-be refusal still goes through the branch check.
+    const refuseThenBranches = (error: MedusaError, reason: string) =>
+      mode === "enforce" ? next(error) : (logRefusal(reason), passBranches())
 
     const permission: VendorRoutePermission = access
     if (!(await isFeatureEnabled(req, membership.sellerId, permission.resource))) {
-      return refuse(
+      return refuseThenBranches(
         new MedusaError(MedusaError.Types.NOT_FOUND, "Not found."),
         `store feature for ${permission.resource} is off`
       )
@@ -194,7 +294,7 @@ export async function vendorAccessMiddleware(
       }))
 
     if (!allowed) {
-      return refuse(
+      return refuseThenBranches(
         new MedusaError(
           MedusaError.Types.FORBIDDEN,
           "You don't have permission to do this. Ask a store administrator."
@@ -203,7 +303,7 @@ export async function vendorAccessMiddleware(
       )
     }
 
-    return next()
+    return passBranches()
   } catch (error) {
     return next(error)
   }

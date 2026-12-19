@@ -4,6 +4,8 @@ export interface SellerContext {
   seller_id: string
   currency_code: string
   seller_member: SellerMemberDTO
+  /** Branches the member is limited to; null = all branches. */
+  allowed_location_ids?: string[] | null
 }
 
 declare module "express" {

@@ -19,6 +19,7 @@ import {
   loadStoreOrderSettings,
   resolveEffectiveStoreStatus,
 } from "./enrich-vendor-orders"
+import { allowedLocationIds, listReadableOrderIds } from "../../utils/vendor-access/branch-scope"
 
 const IN_PROGRESS_STATUSES = new Set<string>([
   StoreOrderStatusType.CONFIRMED,
@@ -118,6 +119,18 @@ export const GET = async (
       offset: req.queryConfig.pagination?.skip ?? 0,
       limit: req.queryConfig.pagination?.take ?? 50,
     })
+
+  // Branch-limited members only see orders at their branches, plus orders
+  // moved away from them.
+  const allowedLocations = allowedLocationIds(req)
+  if (allowedLocations && sellerId) {
+    const readable = await listReadableOrderIds(req.scope, sellerId, allowedLocations)
+    candidateIds = (candidateIds ?? Array.from(readable)).filter((id) => readable.has(id))
+    if (candidateIds.length === 0) {
+      return emptyResponse()
+    }
+    rawFilters.id = candidateIds
+  }
 
   // Apply stock_location_id filter by intersecting seller's order pool.
   if (requestedLocationIds.length > 0 && candidateIds !== null) {

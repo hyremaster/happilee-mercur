@@ -24,12 +24,22 @@ export type VendorRoutePermission = { resource: string; operation: string }
 export type VendorRouteAccess = VendorRoutePermission | typeof MEMBER | typeof PUBLIC
 export type HttpMethod = "GET" | "POST" | "DELETE"
 
+/** The record a route works on, for branch-limited members. */
+export type VendorRouteBranch = {
+  kind: "order" | "return" | "payment" | "location"
+  param: string
+}
+
 export type VendorRouteRule = {
   path: string
   methods: Partial<Record<HttpMethod, VendorRouteAccess>>
   sellerParam?: string
   sameSeller?: string
+  branch?: VendorRouteBranch
+  /** Methods only members with all branches may use (adding/removing branches). */
+  allBranchesOnly?: HttpMethod[]
 }
+
 
 const p = (resource: string, operation: string): VendorRoutePermission => ({
   resource,
@@ -126,38 +136,46 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
   // Orders
   { path: "/vendor/orders", methods: { GET: p("order", "read") } },
   { path: "/vendor/order-status-counts", methods: { GET: p("order", "read") } },
-  { path: "/vendor/orders/:id/branch-options", methods: { GET: p("order", "read") } },
-  { path: "/vendor/orders/:id/move-branch", methods: { POST: p("order", "move_branch") } },
-  { path: "/vendor/orders/:id", methods: { GET: p("order", "read") } },
-  { path: "/vendor/orders/:id/changes", methods: { GET: p("order", "read") } },
-  { path: "/vendor/orders/:id/preview", methods: { GET: p("order", "read") } },
+  { path: "/vendor/orders/:id/branch-options", methods: { GET: p("order", "read") }, branch: { kind: "order", param: "id" } },
+  { path: "/vendor/orders/:id/move-branch", methods: { POST: p("order", "move_branch") }, branch: { kind: "order", param: "id" } },
+  { path: "/vendor/orders/:id", methods: { GET: p("order", "read") }, branch: { kind: "order", param: "id" } },
+  { path: "/vendor/orders/:id/changes", methods: { GET: p("order", "read") }, branch: { kind: "order", param: "id" } },
+  { path: "/vendor/orders/:id/preview", methods: { GET: p("order", "read") }, branch: { kind: "order", param: "id" } },
   {
     path: "/vendor/orders/:id/store-status",
     methods: { GET: p("order", "read"), POST: p("order", "update") },
+    branch: { kind: "order", param: "id" },
   },
-  { path: "/vendor/orders/:id/complete", methods: { POST: p("order", "update") } },
-  { path: "/vendor/orders/:id/cancel", methods: { POST: p("order", "cancel") } },
-  { path: "/vendor/orders/:id/fulfillments", methods: { POST: p("order", "fulfill") } },
+  { path: "/vendor/orders/:id/complete", methods: { POST: p("order", "update") }, branch: { kind: "order", param: "id" } },
+  { path: "/vendor/orders/:id/cancel", methods: { POST: p("order", "cancel") }, branch: { kind: "order", param: "id" } },
+  { path: "/vendor/orders/:id/fulfillments", methods: { POST: p("order", "fulfill") }, branch: { kind: "order", param: "id" } },
   {
     path: "/vendor/orders/:id/fulfillments/:fulfillment_id/*",
     methods: { POST: p("order", "fulfill") },
+    branch: { kind: "order", param: "id" },
   },
   {
     path: "/vendor/orders/:id/payment/mark-as-paid",
     methods: { POST: p("order", "collect_payment") },
+    branch: { kind: "order", param: "id" },
   },
   { path: "/vendor/payments", methods: { GET: p("order", "read") } },
   { path: "/vendor/payments/payment-providers", methods: { GET: p("order", "read") } },
-  { path: "/vendor/payments/:id", methods: { GET: p("order", "read") } },
-  { path: "/vendor/payments/:id/capture", methods: { POST: p("order", "collect_payment") } },
-  { path: "/vendor/payments/:id/refund", methods: { POST: p("order", "refund") } },
+  { path: "/vendor/payments/:id", methods: { GET: p("order", "read") }, branch: { kind: "payment", param: "id" } },
+  { path: "/vendor/payments/:id/capture", methods: { POST: p("order", "collect_payment") }, branch: { kind: "payment", param: "id" } },
+  { path: "/vendor/payments/:id/refund", methods: { POST: p("order", "refund") }, branch: { kind: "payment", param: "id" } },
 
   // Returns
   { path: "/vendor/returns", methods: { GET: p("return", "read"), POST: p("return", "create") } },
-  { path: "/vendor/returns/:id", methods: { GET: p("return", "read"), POST: p("return", "update") } },
+  {
+    path: "/vendor/returns/:id",
+    methods: { GET: p("return", "read"), POST: p("return", "update") },
+    branch: { kind: "return", param: "id" },
+  },
   {
     path: "/vendor/returns/:id/*",
     methods: { POST: p("return", "update"), DELETE: p("return", "update") },
+    branch: { kind: "return", param: "id" },
   },
 
   // Customers
@@ -169,10 +187,15 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
     path: "/vendor/delivery-slots/charge-rules",
     methods: { GET: p("delivery_charge", "read"), POST: p("delivery_charge", "update") },
   },
-  { path: "/vendor/delivery-slots/locations/:location_id", methods: { GET: p("delivery_slot", "read") } },
+  {
+    path: "/vendor/delivery-slots/locations/:location_id",
+    methods: { GET: p("delivery_slot", "read") },
+    branch: { kind: "location", param: "location_id" },
+  },
   {
     path: "/vendor/delivery-slots/locations/:location_id/*",
     methods: { POST: p("delivery_slot", "update"), DELETE: p("delivery_slot", "update") },
+    branch: { kind: "location", param: "location_id" },
   },
 
   // Products
@@ -202,6 +225,10 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
   // Inventory
   { path: "/vendor/inventory-items/location-levels/batch", methods: { POST: p("inventory", "update") } },
   ...crud("/vendor/inventory-items", "inventory"),
+  {
+    ...nested("/vendor/inventory-items/:id/location-levels/:location_id", "inventory"),
+    branch: { kind: "location", param: "location_id" },
+  },
   nested("/vendor/inventory-items/:id/*", "inventory"),
 
   // Price lists
@@ -292,8 +319,16 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
   },
 
   // Locations and shipping
-  ...crud("/vendor/stock-locations", "location"),
-  { path: "/vendor/stock-locations/:id/*", methods: { POST: p("location", "update") } },
+  ...crud("/vendor/stock-locations", "location").map((rule) =>
+    rule.path.endsWith(":id")
+      ? { ...rule, branch: { kind: "location" as const, param: "id" }, allBranchesOnly: ["DELETE" as const] }
+      : { ...rule, allBranchesOnly: ["POST" as const] }
+  ),
+  {
+    path: "/vendor/stock-locations/:id/*",
+    methods: { POST: p("location", "update") },
+    branch: { kind: "location", param: "id" },
+  },
   { path: "/vendor/fulfillment-providers", methods: { GET: p("shipping", "read") } },
   { path: "/vendor/fulfillment-providers/:id/options", methods: { GET: p("shipping", "read") } },
   { path: "/vendor/fulfillment-sets/:id", methods: { DELETE: p("shipping", "delete") } },
@@ -331,11 +366,14 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
     path: `${STORE}/locations`,
     methods: { GET: p("location", "read"), POST: p("location", "create") },
     sellerParam: "id",
+    allBranchesOnly: ["POST"],
   },
   {
     path: `${STORE}/locations/:location_id`,
     methods: { POST: p("location", "update"), DELETE: p("location", "delete") },
     sellerParam: "id",
+    branch: { kind: "location", param: "location_id" },
+    allBranchesOnly: ["DELETE"],
   },
   {
     path: `${STORE}/delivery-areas`,

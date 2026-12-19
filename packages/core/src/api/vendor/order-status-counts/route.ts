@@ -5,6 +5,7 @@ import { DEFAULT_STORE_ORDER_STATUSES, MercurModules } from "@mercurjs/types"
 import type MarketplaceProfileModuleService from "../../../modules/marketplace-profile/service"
 import { resolveStoreStockMode } from "../../../workflows/marketplace-profile/utils/store-stock-mode"
 import { resolveEffectiveStoreStatus } from "../orders/enrich-vendor-orders"
+import { allowedLocationIds, listReadableOrderIds } from "../../utils/vendor-access/branch-scope"
 
 const FINISHED = new Set(["delivered", "cancelled"])
 
@@ -28,7 +29,12 @@ export const GET = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) 
     fields: ["order_id"],
     filters: { seller_id: sellerId },
   })
-  const ids = (links as { order_id: string }[]).map((l) => l.order_id)
+  let ids = (links as { order_id: string }[]).map((l) => l.order_id)
+  const allowedLocations = allowedLocationIds(req)
+  if (allowedLocations) {
+    const readable = await listReadableOrderIds(req.scope, sellerId, allowedLocations)
+    ids = ids.filter((id) => readable.has(id))
+  }
 
   const profile = req.scope.resolve<MarketplaceProfileModuleService>(MercurModules.MARKETPLACE_PROFILE)
   const [storeProfile] = await profile.listStoreProfiles({ seller_id: sellerId })
