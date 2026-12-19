@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Popover, Text } from "@medusajs/ui";
 import type { ProductOverviewRow } from "@mercurjs/types";
 
 import { LOW_STOCK, shortBranchNames, stockStatus } from "../../_lib/readiness";
+import { useHoverCard } from "./use-hover-card";
 
 const PILL = {
   in: { box: "bg-ui-tag-green-bg text-ui-tag-green-text", dot: "bg-ui-tag-green-icon" },
@@ -18,10 +19,7 @@ const PILL = {
  */
 export const StockCell = ({ row }: { row: Pick<ProductOverviewRow, "id" | "title" | "stock" | "available_total"> }) => {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [pinned, setPinned] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const { open, pinned, close, rootProps, triggerProps, contentProps } = useHoverCard();
 
   const status = stockStatus(row.stock);
   const names = useMemo(() => shortBranchNames(row.stock.map((s) => s.name)), [row.stock]);
@@ -39,19 +37,6 @@ export const StockCell = ({ row }: { row: Pick<ProductOverviewRow, "id" | "title
   const held = branches.reduce((a, s) => a + s.reserved, 0);
   const total = branches.length;
 
-  const show = () => {
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setOpen(true), 120);
-  };
-  const hide = () => {
-    window.clearTimeout(timer.current);
-    if (!pinned) timer.current = window.setTimeout(() => setOpen(false), 150);
-  };
-  const close = () => {
-    setPinned(false);
-    setOpen(false);
-  };
-
   const pill =
     status === "out"
       ? t("productWorkspace.stockCell.out")
@@ -62,24 +47,13 @@ export const StockCell = ({ row }: { row: Pick<ProductOverviewRow, "id" | "title
       : t("productWorkspace.stockCell.coverage", { count: stocked.length, total }) + (low.length ? ` · ${t("productWorkspace.stockCell.lowCount", { count: low.length })}` : "");
 
   return (
-    <Popover open={open} onOpenChange={(o) => (o ? setOpen(true) : close())}>
+    <Popover {...rootProps}>
       <Popover.Anchor asChild>
         <button
           type="button"
-          onMouseEnter={show}
-          onMouseLeave={hide}
-          onFocus={() => setOpen(true)}
-          onBlur={hide}
-          onClick={() => {
-            if (pinned) close();
-            else {
-              setPinned(true);
-              setOpen(true);
-            }
-          }}
-          aria-expanded={open}
+          {...triggerProps}
           aria-label={t("productWorkspace.stockCell.aria", { title: row.title, summary: `${pill}, ${coverage}` })}
-          className={`-mx-1.5 flex min-h-[44px] w-full flex-col items-start gap-y-1 rounded-md px-1.5 py-1 text-left transition-colors ${open ? "bg-ui-bg-base-pressed" : "hover:bg-ui-bg-base-hover"}`}
+          className={`-mx-1.5 flex min-h-[44px] w-full flex-col items-start gap-y-1 whitespace-nowrap rounded-md px-1.5 py-1 text-left transition-colors ${open ? "bg-ui-bg-base-pressed" : "hover:bg-ui-bg-base-hover"}`}
           data-testid={`stock-cell-${row.id}`}
         >
           <span className={`txt-compact-small-plus inline-flex items-center gap-x-1.5 rounded-full px-2 py-0.5 ${PILL[status].box}`}>
@@ -93,10 +67,7 @@ export const StockCell = ({ row }: { row: Pick<ProductOverviewRow, "id" | "title
         align="start"
         sideOffset={6}
         className="w-[420px] p-0"
-        onMouseEnter={() => window.clearTimeout(timer.current)}
-        onMouseLeave={hide}
-        onOpenAutoFocus={(e) => e.preventDefault()}
-        onCloseAutoFocus={(e) => e.preventDefault()}
+        {...contentProps}
         data-testid={`stock-card-${row.id}`}
       >
         <div className="border-ui-border-base border-b px-4 pb-3 pt-3">
