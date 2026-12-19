@@ -295,6 +295,11 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
     sameSeller: "id",
   },
   {
+    path: "/vendor/sellers/:id/members/invites/:invite_id/link",
+    methods: { POST: p("seller_member", "create") },
+    sameSeller: "id",
+  },
+  {
     path: "/vendor/sellers/:id/members",
     methods: { GET: p("seller_member", "read"), POST: p("seller_member", "create") },
     sameSeller: "id",
