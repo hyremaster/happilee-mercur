@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { checksOf, lowBranches, matchPhotoFiles, readinessOf, trendPct } from "../readiness";
+import { checksOf, lowBranches, matchPhotoFiles, readinessOf, shortBranchNames, stockStatus, trendPct } from "../readiness";
 
 describe("product readiness", () => {
   it("marks each check and scores the product", () => {
@@ -32,5 +32,15 @@ describe("product readiness", () => {
     ];
     const out = matchPhotoFiles([{ name: "AMX500.jpg" }, { name: "eye10-2.PNG" }, { name: "IMG_1.jpg" }], rows);
     expect(out.map((m) => m.product?.id ?? null)).toEqual(["p1", "p2", null]);
+  });
+
+  it("shortens branch names and sums up stock", () => {
+    expect(shortBranchNames(["KX Central", "KX North Market", "kx Harbour"])).toEqual(["Central", "North Market", "Harbour"]);
+    expect(shortBranchNames(["Central", "North"])).toEqual(["Central", "North"]);
+    expect(shortBranchNames(["KX", "KX Central"])).toEqual(["KX", "KX Central"]);
+    const b = (available: number) => ({ location_id: String(available), name: "x", stocked: available, reserved: 0, available });
+    expect(stockStatus([b(0), b(0)])).toBe("out");
+    expect(stockStatus([b(2), b(0), b(1)])).toBe("low");
+    expect(stockStatus([b(2), b(9)])).toBe("in");
   });
 });

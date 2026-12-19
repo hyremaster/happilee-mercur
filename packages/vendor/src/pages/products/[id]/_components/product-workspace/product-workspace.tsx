@@ -7,7 +7,7 @@ import type { ProductOverviewRow } from "@mercurjs/types";
 
 import { ProductThumb } from "../../../_components/workspace/product-thumb";
 import { useReadinessText } from "../../../_components/workspace/use-readiness-text";
-import { checksOf, lowBranches, money, readinessOf, trendPct, type CheckTab } from "../../../_lib/readiness";
+import { checksOf, lowBranches, money, readinessOf, shortBranchNames, trendPct, type CheckTab } from "../../../_lib/readiness";
 import { useProductBatch, useProductOverviewDetail } from "../../../_lib/workspace-api";
 import { useProductDetailContext } from "../../context";
 
@@ -152,7 +152,8 @@ const loadingText = (t: (k: string) => string) => t("productWorkspace.loading");
 
 const OverviewCards = ({ row, onTab }: { row: ProductOverviewRow; onTab: (t: WorkspaceTab) => void }) => {
   const { t } = useTranslation();
-  const low = lowBranches(row.stock);
+  const short = shortBranchNames(row.stock.map((s) => s.name));
+  const low = lowBranches(row.stock.map((s, i) => ({ ...s, name: short[i]! })));
   const trend = trendPct(row.sold_30d, row.sold_prev_30d);
   const Card = ({ title, tab, children }: { title: string; tab?: WorkspaceTab; children: ReactNode }) => (
     <Container className="flex flex-col gap-y-1 p-4">
@@ -172,9 +173,9 @@ const OverviewCards = ({ row, onTab }: { row: ProductOverviewRow; onTab: (t: Wor
       <Card title={t("productWorkspace.overview.stock")} tab="stock">
         <Text className={`txt-xlarge-plus ${row.available_total === 0 ? "text-ui-fg-error" : low.length ? "text-ui-tag-orange-text" : ""}`}>{row.available_total}</Text>
         <Text size="small" className="text-ui-fg-subtle">{row.available_total === 0 ? t("productWorkspace.stock.outEverywhere") : low.length ? t("productWorkspace.stock.canSellLow", { names: low.join(", ") }) : t("productWorkspace.stock.canSellShort")}</Text>
-        {row.stock.map((s) => (
+        {row.stock.map((s, i) => (
           <div key={s.location_id} className="txt-small flex justify-between">
-            <span className="text-ui-fg-subtle">{s.name}</span>
+            <span className="text-ui-fg-subtle">{short[i]}</span>
             <span className={s.available === 0 ? "text-ui-fg-error" : s.available <= 3 ? "text-ui-tag-orange-text" : ""}>{s.available}</span>
           </div>
         ))}
@@ -207,6 +208,7 @@ const OverviewCards = ({ row, onTab }: { row: ProductOverviewRow; onTab: (t: Wor
 
 const BranchStock = ({ row }: { row: ProductOverviewRow }) => {
   const { t } = useTranslation();
+  const short = shortBranchNames(row.stock.map((s) => s.name));
   return (
     <Container className="flex flex-col gap-y-3 p-0">
       <div className="px-6 pt-4">
@@ -223,9 +225,9 @@ const BranchStock = ({ row }: { row: ProductOverviewRow }) => {
           </tr>
         </thead>
         <tbody>
-          {row.stock.map((s) => (
+          {row.stock.map((s, i) => (
             <tr key={s.location_id}>
-              <th scope="row" className="border-ui-border-base txt-small border-t px-6 py-2.5 text-left font-normal">{s.name}</th>
+              <th scope="row" className="border-ui-border-base txt-small border-t px-6 py-2.5 text-left font-normal">{short[i]}</th>
               <td className="border-ui-border-base txt-small border-t px-2 py-2.5 text-right">{s.stocked}</td>
               <td className="border-ui-border-base txt-small text-ui-fg-subtle border-t px-2 py-2.5 text-right">{s.reserved}</td>
               <td className={`border-ui-border-base txt-small-plus border-t px-6 py-2.5 text-right ${s.available === 0 ? "text-ui-fg-error" : s.available <= 3 ? "text-ui-tag-orange-text" : ""}`}>{s.available}</td>
