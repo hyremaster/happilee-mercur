@@ -48,6 +48,27 @@ export interface VendorDeleteResponse {
   deleted: boolean
 }
 
+export interface VendorBatchProductUpdate {
+  id: string
+  title?: string
+  status?: "draft" | "published"
+  discountable?: boolean
+}
+
+export interface VendorBatchProductNotice {
+  id: string
+  title: string
+}
+
+export interface VendorBatchUpdateProductsResponse {
+  /** Products that were changed. */
+  updated: string[]
+  /** Products left unpublished because no variant has a price. */
+  without_price: VendorBatchProductNotice[]
+  /** Products that were published without any image. */
+  without_image: VendorBatchProductNotice[]
+}
+
 export interface VendorProduct extends ProductDTO {
   sales_channels?: SalesChannelDTO[];
   informational_attributes?: import("../attribute").InformationalAttributeDTO[];

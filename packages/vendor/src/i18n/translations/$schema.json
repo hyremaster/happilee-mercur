@@ -2945,9 +2945,46 @@
           },
           "required": ["title", "description", "noChanges", "success"],
           "additionalProperties": false
+        },
+        "statusChange": {
+          "type": "object",
+          "properties": {
+            "published_one": {
+              "type": "string"
+            },
+            "published_other": {
+              "type": "string"
+            },
+            "draft_one": {
+              "type": "string"
+            },
+            "draft_other": {
+              "type": "string"
+            },
+            "moveToDraft": {
+              "type": "string"
+            },
+            "withoutPrice_one": {
+              "type": "string"
+            },
+            "withoutPrice_other": {
+              "type": "string"
+            },
+            "withoutImage_one": {
+              "type": "string"
+            },
+            "withoutImage_other": {
+              "type": "string"
+            },
+            "namesAndMore": {
+              "type": "string"
+            }
+          },
+          "required": ["published_one", "published_other", "draft_one", "draft_other", "moveToDraft", "withoutPrice_one", "withoutPrice_other", "withoutImage_one", "withoutImage_other", "namesAndMore"],
+          "additionalProperties": false
         }
       },
-      "required": ["domain", "bulkDelete", "list", "edit", "create", "export", "import", "deleteWarning", "variants", "attributes", "attributesSection", "editAttributes", "editOptions", "editPrices", "media", "variantMedia", "discountableHint", "noSalesChannels", "variantCount_one", "variantCount_other", "deleteVariantWarning", "productStatus", "columns", "fields", "variant", "options", "organization", "stock", "saleRules", "shippingProfile", "toasts", "bulkEdit"],
+      "required": ["domain", "bulkDelete", "list", "edit", "create", "export", "import", "deleteWarning", "variants", "attributes", "attributesSection", "editAttributes", "editOptions", "editPrices", "media", "variantMedia", "discountableHint", "noSalesChannels", "variantCount_one", "variantCount_other", "deleteVariantWarning", "productStatus", "columns", "fields", "variant", "options", "organization", "stock", "saleRules", "shippingProfile", "toasts", "bulkEdit", "statusChange"],
       "additionalProperties": false
     },
     "collections": {
