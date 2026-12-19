@@ -18834,40 +18834,6 @@
           "required": ["trigger", "label", "enter", "aboveMrp", "aboveSynced", "offMrp", "sameAsMrp", "saved", "manySizes", "openPrice"],
           "additionalProperties": false
         },
-        "matchPhotos": {
-          "type": "object",
-          "properties": {
-            "button": {
-              "type": "string"
-            },
-            "title": {
-              "type": "string"
-            },
-            "hint": {
-              "type": "string"
-            },
-            "choose": {
-              "type": "string"
-            },
-            "noMatch": {
-              "type": "string"
-            },
-            "goLive": {
-              "type": "string"
-            },
-            "apply_one": {
-              "type": "string"
-            },
-            "apply_other": {
-              "type": "string"
-            },
-            "done": {
-              "type": "string"
-            }
-          },
-          "required": ["button", "title", "hint", "choose", "noMatch", "goLive", "apply_one", "apply_other", "done"],
-          "additionalProperties": false
-        },
         "photoRules": {
           "type": "string"
         },
@@ -19436,7 +19402,7 @@
           "type": "string"
         }
       },
-      "required": ["loading", "prevPage", "nextPage", "totalLine", "attributesButton", "classicList", "classicLayout", "health", "fixBanner", "viewsLabel", "views", "searchPlaceholder", "filters", "sort", "layout", "clearFilters", "bulk", "empty", "table", "noBrand", "noCategory", "noPhoto", "notSet", "tags", "mrp", "off", "stock", "live", "showsOutOfStock", "cantGoLive", "showing", "toast", "missing", "soft", "joinAnd", "ready", "quickPrice", "matchPhotos", "photoRules", "descriptionHint", "descriptionCount_one", "descriptionCount_other", "checks", "fix", "onStore", "notOnStore", "skuLine", "moreActions", "putOn", "takeOff", "doneOf", "tabsLabel", "tabs", "attributesMissing_one", "attributesMissing_other", "addAttributeValues", "overview", "stockTab", "preview", "attrs", "offStatus"],
+      "required": ["loading", "prevPage", "nextPage", "totalLine", "attributesButton", "classicList", "classicLayout", "health", "fixBanner", "viewsLabel", "views", "searchPlaceholder", "filters", "sort", "layout", "clearFilters", "bulk", "empty", "table", "noBrand", "noCategory", "noPhoto", "notSet", "tags", "mrp", "off", "stock", "live", "showsOutOfStock", "cantGoLive", "showing", "toast", "missing", "soft", "joinAnd", "ready", "quickPrice", "photoRules", "descriptionHint", "descriptionCount_one", "descriptionCount_other", "checks", "fix", "onStore", "notOnStore", "skuLine", "moreActions", "putOn", "takeOff", "doneOf", "tabsLabel", "tabs", "attributesMissing_one", "attributesMissing_other", "addAttributeValues", "overview", "stockTab", "preview", "attrs", "offStatus"],
       "additionalProperties": false
     }
   },
