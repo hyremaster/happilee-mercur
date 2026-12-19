@@ -141,9 +141,11 @@ export function inView(r: ProductSummary, view: ProductOverviewView): boolean {
     case "live": return r.is_live
     case "not_live": return !r.is_live
     case "ready": return !r.is_live && r.can_go_live
+    // Something stops it selling: it can't go live yet, or it's live but
+    // shoppers can't buy it (out everywhere) or it lacks something required.
+    // Missing description or brand alone doesn't count; those are tips.
     case "attention":
-      return (!r.is_live && !r.can_go_live) || (r.is_live && (r.available_total === 0 || r.missing_required.length > 0)) ||
-        r.missing_recommended.some((m) => m !== "stock")
+      return (!r.is_live && !r.can_go_live) || (r.is_live && (r.available_total === 0 || r.missing_required.length > 0))
     case "out_of_stock": return r.available_total === 0
     case "discounted": return r.discounted
     case "no_photo": return r.missing_required.includes("photo")
