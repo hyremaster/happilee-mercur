@@ -45,7 +45,7 @@ export const ReadinessChip = ({ row }: { row: Pick<ProductOverviewRow, "id" | "t
           {label}
         </button>
       </Popover.Anchor>
-      <Popover.Content align="end" sideOffset={6} className="w-[300px] p-0" {...contentProps}>
+      <Popover.Content align="end" sideOffset={6} collisionPadding={16} className="w-[300px] p-0" {...contentProps}>
         <div className="border-ui-border-base flex items-start justify-between gap-x-2 border-b px-4 py-3">
           <div>
             <Text size="small" weight="plus">{t("productWorkspace.readiness.title")}</Text>

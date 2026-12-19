@@ -18366,9 +18366,6 @@
         "attributesButton": {
           "type": "string"
         },
-        "classicList": {
-          "type": "string"
-        },
         "classicLayout": {
           "type": "string"
         },
@@ -18419,25 +18416,6 @@
             }
           },
           "required": ["live", "liveHint", "notLive", "notLiveHint_one", "notLiveHint_other", "ready", "readyHint", "readyAction_one", "readyAction_other", "needPhoto", "needPhotoHint", "needPhotoAction", "out", "outHint"],
-          "additionalProperties": false
-        },
-        "fixBanner": {
-          "type": "object",
-          "properties": {
-            "title_one": {
-              "type": "string"
-            },
-            "title_other": {
-              "type": "string"
-            },
-            "text": {
-              "type": "string"
-            },
-            "action": {
-              "type": "string"
-            }
-          },
-          "required": ["title_one", "title_other", "text", "action"],
           "additionalProperties": false
         },
         "viewsLabel": {
@@ -19522,7 +19500,7 @@
           "additionalProperties": false
         }
       },
-      "required": ["loading", "prevPage", "nextPage", "totalLine", "attributesButton", "classicList", "classicLayout", "health", "fixBanner", "viewsLabel", "views", "searchPlaceholder", "filters", "sort", "layout", "clearFilters", "bulk", "empty", "table", "noBrand", "noCategory", "noPhoto", "notSet", "tags", "mrp", "off", "stock", "live", "showsOutOfStock", "cantGoLive", "showing", "toast", "missing", "soft", "joinAnd", "ready", "quickPrice", "photoRules", "descriptionHint", "descriptionCount_one", "descriptionCount_other", "checks", "fix", "onStore", "notOnStore", "skuLine", "moreActions", "putOn", "takeOff", "doneOf", "tabsLabel", "tabs", "attributesMissing_one", "attributesMissing_other", "addAttributeValues", "overview", "stockTab", "preview", "attrs", "offStatus", "stockCell", "readiness"],
+      "required": ["loading", "prevPage", "nextPage", "totalLine", "attributesButton", "classicLayout", "health", "viewsLabel", "views", "searchPlaceholder", "filters", "sort", "layout", "clearFilters", "bulk", "empty", "table", "noBrand", "noCategory", "noPhoto", "notSet", "tags", "mrp", "off", "stock", "live", "showsOutOfStock", "cantGoLive", "showing", "toast", "missing", "soft", "joinAnd", "ready", "quickPrice", "photoRules", "descriptionHint", "descriptionCount_one", "descriptionCount_other", "checks", "fix", "onStore", "notOnStore", "skuLine", "moreActions", "putOn", "takeOff", "doneOf", "tabsLabel", "tabs", "attributesMissing_one", "attributesMissing_other", "addAttributeValues", "overview", "stockTab", "preview", "attrs", "offStatus", "stockCell", "readiness"],
       "additionalProperties": false
     }
   },

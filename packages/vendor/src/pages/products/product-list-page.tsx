@@ -1,7 +1,5 @@
 import { Children, ReactNode } from "react";
 
-import { useSearchParams } from "react-router-dom";
-
 import { SingleColumnPage } from "@components/layout/pages";
 
 import { ProductsWorkspace } from "./_components/workspace/products-workspace";
@@ -16,11 +14,9 @@ import {
 } from "./_components/product-list-table";
 
 const Root = ({ children }: { children?: ReactNode }) => {
-  const [params] = useSearchParams();
-  const legacy = params.get("legacy") === "1";
   return (
     <SingleColumnPage>
-      {Children.count(children) > 0 ? children : legacy ? <ProductListTable /> : <ProductsWorkspace />}
+      {Children.count(children) > 0 ? children : <ProductsWorkspace />}
     </SingleColumnPage>
   );
 };

@@ -106,9 +106,6 @@ export const ProductsWorkspace = () => {
             <Button size="small" variant="secondary" asChild>
               <Link to="attributes">{t("productWorkspace.attributesButton")}</Link>
             </Button>
-            <Button size="small" variant="secondary" asChild>
-              <Link to="/products?legacy=1">{t("productWorkspace.classicList")}</Link>
-            </Button>
             <Button size="small" asChild>
               <Link to="create">{t("actions.create")}</Link>
             </Button>
@@ -138,17 +135,6 @@ export const ProductsWorkspace = () => {
           })}
         </div>
 
-        {!!health?.need_photo_not_live && params.view !== "no_photo" && (
-          <div className="bg-ui-bg-highlight border-ui-border-interactive flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2">
-            <Text size="small">
-              <strong>{t("productWorkspace.fixBanner.title", { count: health.need_photo_not_live })}</strong>{" "}
-              <span className="text-ui-fg-subtle">{t("productWorkspace.fixBanner.text")}</span>
-            </Text>
-            <Button size="small" onClick={() => navigate("fix?kind=photo")}>
-              {t("productWorkspace.fixBanner.action")}
-            </Button>
-          </div>
-        )}
       </Container>
 
       <Container className="divide-y p-0">
