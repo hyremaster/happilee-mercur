@@ -1,9 +1,6 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework"
 
-import {
-  enabledSignInMethods,
-  passwordResetAvailable,
-} from "../../mobile/_lib/app-config"
+import { enabledSignInMethods, passwordResetFlow } from "../../mobile/_lib/app-config"
 
 /**
  * GET /vendor/auth/methods (public)
@@ -16,7 +13,7 @@ export const GET = async (_req: MedusaRequest, res: MedusaResponse) => {
   res.setHeader("Cache-Control", "public, max-age=300")
   res.json({
     methods: enabledSignInMethods(),
-    password_reset: { available: passwordResetAvailable() },
+    password_reset: passwordResetFlow(),
     session: { create_path: "/vendor/mobile/sessions", refresh_path: "/vendor/mobile/sessions/refresh" },
   })
 }

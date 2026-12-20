@@ -17,7 +17,12 @@ GET /vendor/auth/methods
       "sign_in": { "method": "POST", "path": "/auth/member/emailpass", "fields": ["email", "password"] }
     }
   ],
-  "password_reset": { "available": false },
+  "password_reset": {
+    "available": false,
+    "request": { "method": "POST", "path": "/auth/member/emailpass/reset-password", "fields": ["identifier"], "metadata": { "client": "mobile" } },
+    "update": { "method": "POST", "path": "/auth/member/emailpass/update", "fields": ["password"], "auth": "Bearer <token from the reset link>" },
+    "link_minutes": 15
+  },
   "session": { "create_path": "/vendor/mobile/sessions", "refresh_path": "/vendor/mobile/sessions/refresh" }
 }
 ```
@@ -27,7 +32,36 @@ sign-in token, which the app trades for a device session at `session.create_path
 (see `vendor-mobile-auth.md`). Later methods (`type` `otp`, `oauth` or `sso`) will follow
 the same pattern, so ignore any `type` the app doesn't support yet rather than failing.
 
-Hide "Forgot password?" while `password_reset.available` is `false`.
+Hide "Forgot password?" while `password_reset.available` is `false` (it turns on once
+email is set up on the server).
+
+## Password reset
+
+1. Ask for the email:
+
+   ```http
+   POST /auth/member/emailpass/reset-password
+   { "identifier": "staff@example.com", "metadata": { "client": "mobile" } }
+   → 201 (always, whether or not the address exists)
+   ```
+
+   With `client: "mobile"` the link points at the app's reset address
+   (`MEMBER_RESET_PASSWORD_URL_MOBILE`, e.g. an app link) when the server has one, else
+   the vendor panel's reset page. 3 requests per address per 15 minutes (then 429).
+
+2. The email links to `<reset page>?token=<token>`. The link works **once**, for
+   **15 minutes**. Read `token` from the link and send the new password:
+
+   ```http
+   POST /auth/member/emailpass/update
+   Authorization: Bearer <token>
+   { "password": "<new password>" }
+   → 200 { "success": true }
+   → 401 "This reset link was already used. Ask for a new one." / "Invalid token" (expired)
+   ```
+
+3. The reset signs the person out of the app on **every phone** (refresh answers 401
+   "Sign in again."). Send them to the sign-in screen.
 
 ## App config
 
@@ -62,7 +96,9 @@ Call it on launch and when the app returns to the foreground.
 | Env | Meaning |
 |---|---|
 | `VENDOR_AUTH_METHODS` | Comma list of method ids to offer. Default `emailpass`; unknown ids are ignored. |
-| `MEMBER_PASSWORD_RESET_ENABLED` | `true` once password reset works for staff. Default off. |
+| `MEMBER_PASSWORD_RESET_ENABLED` | `true` once reset emails can be delivered (an email notification provider is set up). Default off. |
+| `MEMBER_RESET_PASSWORD_URL` | Reset page that takes `?token=`. Default: `MERCUR_VENDOR_URL` + `/reset-password`. |
+| `MEMBER_RESET_PASSWORD_URL_MOBILE` | Reset address for requests from the app (`metadata.client = "mobile"`). Optional. |
 | `MOBILE_MIN_VERSION_IOS` / `_ANDROID` | Oldest version allowed to run. |
 | `MOBILE_LATEST_VERSION_IOS` / `_ANDROID` | Newest released version. |
 | `MOBILE_STORE_URL_IOS` / `_ANDROID` | App store links. |

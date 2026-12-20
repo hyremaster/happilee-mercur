@@ -26,7 +26,11 @@ medusaIntegrationTestRunner({
               sign_in: { method: "POST", path: "/auth/member/emailpass", fields: ["email", "password"] },
             }),
           ],
-          password_reset: { available: false },
+          password_reset: expect.objectContaining({
+            available: false,
+            request: expect.objectContaining({ path: "/auth/member/emailpass/reset-password" }),
+            update: expect.objectContaining({ path: "/auth/member/emailpass/update" }),
+          }),
           session: { create_path: "/vendor/mobile/sessions", refresh_path: "/vendor/mobile/sessions/refresh" },
         })
         expect(res.headers["cache-control"]).toBe("public, max-age=300")
