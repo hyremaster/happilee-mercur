@@ -10,6 +10,7 @@ import {
   TeamListTitle,
 } from "./_components"
 import { UsersTabs } from "./_components/users-tabs"
+import { TransferOwnership } from "./_components/transfer-ownership"
 import { NoAccess } from "@components/common/no-access"
 import { useVendorAccess } from "@hooks/api"
 
@@ -26,6 +27,7 @@ const Root = ({ children }: { children?: ReactNode }) => {
     <SingleColumnPage hasOutlet>
       <UsersTabs />
       {Children.count(children) > 0 ? children : <TeamListTable />}
+      <TransferOwnership />
     </SingleColumnPage>
   )
 }

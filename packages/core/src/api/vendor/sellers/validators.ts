@@ -96,12 +96,34 @@ export const VendorUpdateSeller = WithAdditionalData(UpdateSeller)
 export type VendorInviteMemberType = z.infer<typeof VendorInviteMember>
 const LocationAccess = z.enum(["all", "selected"])
 
-export const VendorInviteMember = z.object({
-  email: z.string().email(),
-  /** A built-in role id or one of the store's own roles. */
-  role_id: z.string().min(1),
-  location_access: LocationAccess.optional(),
-  location_ids: z.array(z.string()).nullable().optional(),
+export const VendorInviteMember = z
+  .object({
+    /** One person to invite. */
+    email: z.string().email().optional(),
+    /** Several people at once, all with the same role and branches. */
+    emails: z.array(z.string().email()).min(1).max(25).optional(),
+    /** A built-in role id or one of the store's own roles. */
+    role_id: z.string().min(1),
+    location_access: LocationAccess.optional(),
+    location_ids: z.array(z.string()).nullable().optional(),
+  })
+  .refine((body) => !!body.email || !!body.emails?.length, {
+    message: "Add at least one email address.",
+    path: ["email"],
+  })
+
+export type VendorTransferOwnershipType = z.infer<typeof VendorTransferOwnership>
+export const VendorTransferOwnership = z.object({
+  /** The store member (seller_member id) who becomes the owner. */
+  seller_member_id: z.string().min(1),
+  /** The store's name, typed again to confirm. */
+  confirm_name: z.string().min(1),
+})
+
+export type VendorTeamActivityParamsType = z.infer<typeof VendorTeamActivityParams>
+export const VendorTeamActivityParams = z.object({
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
 })
 
 export type VendorUpdateMemberRoleType = z.infer<typeof VendorUpdateMemberRole>

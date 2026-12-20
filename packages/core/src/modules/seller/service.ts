@@ -21,6 +21,7 @@ import {
   SellerMember,
   MemberInvite,
   OrderGroup,
+  MemberActivity,
 } from "./models"
 import { OrderGroupRepository } from "./repositories"
 import { MemberDTO, MemberInviteDTO, OrderGroupDTO, SellerDTO, SellerModuleOptions } from "@mercurjs/types"
@@ -41,6 +42,7 @@ class SellerModuleService extends MedusaService({
   SellerMember,
   MemberInvite,
   OrderGroup,
+  MemberActivity,
 }) {
   protected readonly orderGroupRepository_: OrderGroupRepository
   protected readonly baseRepository_: DAL.RepositoryService

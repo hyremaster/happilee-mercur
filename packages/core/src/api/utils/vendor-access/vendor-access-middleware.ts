@@ -14,6 +14,7 @@ import {
   resolveStoreFeatures,
 } from "@mercurjs/types"
 
+import { touchMemberLastSeen } from "./team-activity"
 import MarketplaceProfileModuleService from "../../../modules/marketplace-profile/service"
 import {
   getOrderBranches,
@@ -258,6 +259,8 @@ export async function vendorAccessMiddleware(
         allowedLocations: context.allowed_location_ids ?? null,
       }
     }
+
+    touchMemberLastSeen(req.scope, membership.sellerId, req.auth_context?.actor_id)
 
     // Branch limits are set per member by an admin, so they apply in log mode too.
     const passBranches = async () => {

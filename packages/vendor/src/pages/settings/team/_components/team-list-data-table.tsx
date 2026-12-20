@@ -1,186 +1,195 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { PencilSquare, Trash } from "@medusajs/icons";
-import { keepPreviousData } from "@tanstack/react-query";
-import { createColumnHelper } from "@tanstack/react-table";
+import { Badge, Input, Select, Table, Text, Tooltip, clx, toast, usePrompt } from "@medusajs/ui";
+import { SellerMemberDTO } from "@mercurjs/types";
 import { useTranslation } from "react-i18next";
-import { Badge, toast } from "@medusajs/ui";
+import { Link } from "react-router-dom";
 
 import { ActionMenu } from "@components/common/action-menu";
-import { _DataTable } from "@components/table/data-table";
-import { DateCell } from "@components/table/table-cells/common/date-cell";
 import {
   useMe,
-  useSellerMembers,
   useRemoveSellerMember,
+  useSellerMembers,
   useStockLocations,
   useVendorAccess,
   useVendorRoles,
 } from "@hooks/api";
-import { useMemberTableQuery } from "@hooks/table/query";
-import { useDataTable } from "@hooks/use-data-table";
-import { SellerMemberDTO } from "@mercurjs/types";
 
-const PAGE_SIZE = 20;
+import { avatarTone, initialsOf, isInactive, lastSeenText, memberName } from "./team-format";
 
+type MemberRow = SellerMemberDTO & { last_seen_at?: string | null };
+
+/** Everyone in the store: search, filter by role, see branches and last activity. */
 export const TeamListDataTable = () => {
   const { t } = useTranslation();
   const { seller_member } = useMe();
   const sellerId = seller_member?.seller?.id;
+  const [q, setQ] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
 
-  const { searchParams, raw } = useMemberTableQuery({ pageSize: PAGE_SIZE });
-  const { seller_members, count, isPending, isError, error } = useSellerMembers(
+  const { seller_members = [], isPending, isError, error } = useSellerMembers(
     sellerId!,
-    searchParams,
-    {
-      placeholderData: keepPreviousData,
-      enabled: !!sellerId,
-    },
+    { limit: 500 });
+  const { roles = [] } = useVendorRoles();
+  const { stock_locations = [] } = useStockLocations({ limit: 500, fields: "id,name" });
+
+  const roleById = useMemo(() => new Map(roles.map((role) => [role.id, role])), [roles]);
+  const branchNames = useMemo(
+    () => new Map((stock_locations as { id: string; name: string }[]).map((l) => [l.id, l.name])),
+    [stock_locations]
   );
-
-  const columns = useColumns(sellerId!, seller_member?.id);
-
-  const { table } = useDataTable({
-    data: (seller_members as SellerMemberDTO[]) ?? [],
-    columns,
-    enablePagination: true,
-    count,
-    pageSize: PAGE_SIZE,
-    getRowId: (row) => row.id,
-  });
 
   if (isError) {
     throw error;
   }
 
+  const query = q.trim().toLowerCase();
+  const rows = (seller_members as MemberRow[])
+    .filter((row) => roleFilter === "all" || row.role_id === roleFilter || (roleFilter === "owner" && row.is_owner))
+    .filter((row) => {
+      if (!query) return true;
+      const text = `${memberName(row.member)} ${row.member?.email ?? ""}`.toLowerCase();
+      return text.includes(query);
+    })
+    .sort((a, b) => Number(b.is_owner) - Number(a.is_owner));
+
   return (
-    <_DataTable
-      table={table}
-      columns={columns}
-      count={count}
-      pageSize={PAGE_SIZE}
-      pagination
-      isLoading={isPending}
-      queryObject={raw}
-      orderBy={[
-        { key: "created_at", label: t("fields.createdAt") },
-        { key: "updated_at", label: t("fields.updatedAt") },
-      ]}
-      noRecords={{
-        message: t("users.list.empty.description"),
-      }}
-    />
-  );
-};
-
-const columnHelper = createColumnHelper<SellerMemberDTO>();
-
-const useColumns = (sellerId: string, mySellerMemberId?: string) => {
-  const { t } = useTranslation();
-  const { roles = [] } = useVendorRoles();
-  const { stock_locations = [] } = useStockLocations({ limit: 500, fields: "id,name" });
-
-  const roleNames = useMemo(
-    () => new Map(roles.map((role) => [role.id, role.name])),
-    [roles]
-  );
-  const branchNames = useMemo(
-    () =>
-      new Map(
-        (stock_locations as { id: string; name: string }[]).map((l) => [l.id, l.name])
-      ),
-    [stock_locations]
-  );
-
-  return useMemo(
-    () => [
-      columnHelper.accessor("member.email", {
-        header: () => (
-          <div className="flex h-full w-full items-center">
-            <span>{t("users.columns.user")}</span>
-          </div>
-        ),
-        cell: ({ row }) => {
-          const isYou = row.original.id === mySellerMemberId;
-          return (
-            <div className="flex size-full items-center gap-x-2 overflow-hidden">
-              <span className="truncate">{row.original.member?.email}</span>
-              {row.original.is_owner && (
-                <Badge size="2xsmall" color="grey">
-                  {t("users.owner")}
-                </Badge>
-              )}
-              {isYou && (
-                <Badge size="2xsmall" color="blue">
-                  {t("users.you")}
-                </Badge>
-              )}
-            </div>
-          );
-        },
-      }),
-      columnHelper.accessor("role_id", {
-        header: () => (
-          <div className="flex h-full w-full items-center">
-            <span>{t("users.columns.role")}</span>
-          </div>
-        ),
-        cell: ({ row }) => (
-          <div className="flex size-full items-center overflow-hidden">
-            <span className="truncate">{roleNames.get(row.original.role_id) ?? "-"}</span>
-          </div>
-        ),
-      }),
-      columnHelper.display({
-        id: "branches",
-        header: () => (
-          <div className="flex h-full w-full items-center">
-            <span>{t("users.columns.branches")}</span>
-          </div>
-        ),
-        cell: ({ row }) => {
-          const member = row.original;
-          if (member.is_owner || member.location_access !== "selected") {
-            return (
-              <Badge size="2xsmall" color="blue">
-                {t("users.allBranches")}
-              </Badge>
-            );
-          }
-          const names = (member.location_ids ?? []).map((id) => branchNames.get(id) ?? id);
-          return (
-            <div className="flex size-full items-center overflow-hidden">
-              <span className="truncate" title={names.join(", ")}>
-                {names.slice(0, 2).join(", ")}
-                {names.length > 2 ? ` +${names.length - 2}` : ""}
-              </span>
-            </div>
-          );
-        },
-      }),
-      columnHelper.accessor("created_at", {
-        header: () => (
-          <div className="flex h-full w-full items-center">
-            <span>{t("fields.createdAt")}</span>
-          </div>
-        ),
-        cell: ({ getValue }) => {
-          const date = getValue();
-          return <DateCell date={date ? new Date(date) : null} />;
-        },
-      }),
-      columnHelper.display({
-        id: "actions",
-        cell: ({ row }) => (
-          <MemberActions
-            member={row.original}
-            sellerId={sellerId}
-            isYou={row.original.id === mySellerMemberId}
+    <div className="flex flex-col">
+      <div className="flex flex-wrap items-center gap-2 px-6 py-3">
+        <div className="min-w-[220px] flex-1">
+          <Input
+            type="search"
+            size="small"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={t("team.searchPeople")}
+            aria-label={t("team.searchPeople")}
           />
-        ),
-      }),
-    ],
-    [t, sellerId, mySellerMemberId, roleNames, branchNames]
+        </div>
+        <div className="w-48">
+          <Select size="small" value={roleFilter} onValueChange={setRoleFilter}>
+            <Select.Trigger aria-label={t("fields.role")}>
+              <Select.Value />
+            </Select.Trigger>
+            <Select.Content>
+              <Select.Item value="all">{t("team.allRoles")}</Select.Item>
+              {roles.map((role) => (
+                <Select.Item key={role.id} value={role.id}>
+                  {role.name}
+                </Select.Item>
+              ))}
+            </Select.Content>
+          </Select>
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <Table>
+          <Table.Header>
+            <Table.Row>
+              <Table.HeaderCell className="w-[36%]">{t("users.columns.user")}</Table.HeaderCell>
+              <Table.HeaderCell className="w-[18%]">{t("users.columns.role")}</Table.HeaderCell>
+              <Table.HeaderCell className="w-[22%]">{t("users.columns.branches")}</Table.HeaderCell>
+              <Table.HeaderCell className="w-[16%]">{t("team.lastActive")}</Table.HeaderCell>
+              <Table.HeaderCell className="w-[8%]">
+                <span className="sr-only">{t("actions.edit")}</span>
+              </Table.HeaderCell>
+            </Table.Row>
+          </Table.Header>
+          <Table.Body>
+            {rows.map((row) => {
+              const role = row.role_id ? roleById.get(row.role_id) : undefined;
+              const name = memberName(row.member);
+              const isYou = row.id === seller_member?.id;
+              const seen = lastSeenText(t, row.last_seen_at);
+              const branchList = (row.location_ids ?? []).map((id) => branchNames.get(id) ?? id);
+              return (
+                <Table.Row key={row.id}>
+                  <Table.Cell>
+                    <div className="flex items-center gap-x-3 py-1.5">
+                      <span
+                        aria-hidden
+                        className={clx(
+                          "flex size-8 shrink-0 items-center justify-center rounded-full txt-compact-xsmall-plus",
+                          avatarTone(row.member?.email ?? row.id)
+                        )}
+                      >
+                        {initialsOf(name)}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-x-1.5">
+                          <Text size="small" weight="plus" className="truncate">
+                            {name}
+                          </Text>
+                          {row.is_owner && (
+                            <Badge size="2xsmall" color="grey">
+                              {t("users.owner")}
+                            </Badge>
+                          )}
+                          {isYou && (
+                            <Badge size="2xsmall" color="blue">
+                              {t("users.you")}
+                            </Badge>
+                          )}
+                        </div>
+                        {name !== row.member?.email && (
+                          <Text size="xsmall" className="truncate text-ui-fg-subtle">
+                            {row.member?.email}
+                          </Text>
+                        )}
+                      </div>
+                    </div>
+                  </Table.Cell>
+                  <Table.Cell>
+                    <Badge size="2xsmall" color={role && !role.is_system ? "purple" : "grey"}>
+                      {row.is_owner ? t("users.owner") : role?.name ?? "-"}
+                    </Badge>
+                  </Table.Cell>
+                  <Table.Cell>
+                    {row.is_owner || row.location_access !== "selected" ? (
+                      <Text size="small" className="text-ui-fg-subtle">
+                        {t("users.allBranches")}
+                      </Text>
+                    ) : (
+                      <Text size="small" className="truncate text-ui-fg-subtle" title={branchList.join(", ")}>
+                        {branchList.slice(0, 2).join(", ")}
+                        {branchList.length > 2 ? ` +${branchList.length - 2}` : ""}
+                      </Text>
+                    )}
+                  </Table.Cell>
+                  <Table.Cell>
+                    {seen ? (
+                      <Text
+                        size="small"
+                        className={isInactive(row.last_seen_at) ? "text-ui-fg-muted" : "text-ui-fg-base"}
+                      >
+                        {seen}
+                      </Text>
+                    ) : (
+                      <Tooltip content={t("team.lastSeen.unknownHint")}>
+                        <Text size="small" className="text-ui-fg-muted">
+                          {t("team.lastSeen.unknown")}
+                        </Text>
+                      </Tooltip>
+                    )}
+                  </Table.Cell>
+                  <Table.Cell className="text-right">
+                    <MemberActions member={row} sellerId={sellerId!} isYou={isYou} />
+                  </Table.Cell>
+                </Table.Row>
+              );
+            })}
+          </Table.Body>
+        </Table>
+        {!isPending && rows.length === 0 && (
+          <div className="px-6 py-10 text-center">
+            <Text size="small" className="text-ui-fg-subtle">
+              {query || roleFilter !== "all" ? t("team.noMatches") : t("users.list.empty.description")}
+            </Text>
+          </div>
+        )}
+      </div>
+    </div>
   );
 };
 
@@ -189,26 +198,31 @@ const MemberActions = ({
   sellerId,
   isYou,
 }: {
-  member: SellerMemberDTO;
+  member: MemberRow;
   sellerId: string;
   isYou: boolean;
 }) => {
   const { t } = useTranslation();
+  const prompt = usePrompt();
   const { can } = useVendorAccess();
   const { mutateAsync: removeMember } = useRemoveSellerMember(sellerId, member.id);
+  const name = memberName(member.member);
 
   if (member.is_owner || isYou) {
     return null;
   }
 
   const handleRemove = async () => {
+    const confirmed = await prompt({
+      title: t("team.remove.title", { name }),
+      description: t("team.remove.description"),
+      confirmText: t("actions.remove"),
+      cancelText: t("actions.cancel"),
+    });
+    if (!confirmed) return;
     try {
       await removeMember();
-      toast.success(
-        t("users.deleteUserSuccess", {
-          name: member.member?.email,
-        })
-      );
+      toast.success(t("users.deleteUserSuccess", { name }));
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -219,12 +233,20 @@ const MemberActions = ({
       ? [{ icon: <PencilSquare />, label: t("users.editAccess"), to: `${member.id}/access` }]
       : []),
     ...(can("seller_member:delete")
-      ? [{ icon: <Trash />, label: t("actions.remove"), onClick: handleRemove }]
+      ? [{ icon: <Trash />, label: t("team.remove.action"), onClick: handleRemove }]
       : []),
   ];
 
   if (!actions.length) {
     return null;
+  }
+
+  if (actions.length === 1 && actions[0].to) {
+    return (
+      <Link to={actions[0].to} className="txt-compact-small-plus text-ui-fg-interactive">
+        {t("team.manage")}
+      </Link>
+    );
   }
 
   return <ActionMenu groups={[{ actions }]} />;
