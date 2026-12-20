@@ -1,0 +1,1259 @@
+{
+  "info": {
+    "name": "Vendor mobile app API",
+    "description": "Store staff app: sign in with a device session, pick a store, run orders, switch products on and off, push notifications, password reset.\n\nSelect an environment with base_url, email and password, then run 2. Sign in \u2192 3. Store \u2192 the rest. See docs/api/vendor-mobile-README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Sends x-seller-id and refreshes the access token shortly before it expires.",
+          "// Tokens stay in the environment's current values (local) and are never logged.",
+          "const read = (key) => pm.variables.get(key);",
+          "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+          "const path = \"/\" + pm.request.url.path.join(\"/\");",
+          "const publicPaths = [\"/vendor/auth/methods\", \"/vendor/mobile/config\", \"/vendor/sellers\"];",
+          "if (read(\"seller_id\") && path.startsWith(\"/vendor/\") && !path.startsWith(\"/vendor/mobile/sessions\") && !publicPaths.includes(path)) {",
+          "  pm.request.headers.upsert({ key: \"x-seller-id\", value: read(\"seller_id\") });",
+          "}",
+          "const needsAccess = !path.startsWith(\"/auth/\") && !publicPaths.slice(0, 2).includes(path) &&",
+          "  !(path === \"/vendor/mobile/sessions\" && pm.request.method === \"POST\") && path !== \"/vendor/mobile/sessions/refresh\";",
+          "const expiresAt = Date.parse(read(\"access_token_expires_at\") || \"\");",
+          "if (needsAccess && read(\"refresh_token\") && expiresAt && expiresAt - Date.now() < 60 * 1000) {",
+          "  pm.sendRequest({",
+          "    url: read(\"base_url\") + \"/vendor/mobile/sessions/refresh\",",
+          "    method: \"POST\",",
+          "    header: { \"Content-Type\": \"application/json\" },",
+          "    body: { mode: \"raw\", raw: JSON.stringify({ refresh_token: read(\"refresh_token\") }) },",
+          "  }, (error, response) => {",
+          "    if (!error && response.code === 200) {",
+          "      const body = response.json();",
+          "      save(\"access_token\", body.access_token);",
+          "      save(\"access_token_expires_at\", body.access_token_expires_at);",
+          "      save(\"refresh_token\", body.refresh_token);",
+          "      pm.request.headers.upsert({ key: \"Authorization\", value: \"Bearer \" + body.access_token });",
+          "    } else {",
+          "      [\"access_token\", \"refresh_token\", \"access_token_expires_at\"].forEach((key) => save(key, \"\"));",
+          "      console.warn(\"Session ended: run 2. Sign in again.\");",
+          "    }",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:9000"
+    },
+    {
+      "key": "platform",
+      "value": "android"
+    },
+    {
+      "key": "app_version",
+      "value": "1.0.0"
+    },
+    {
+      "key": "device_name",
+      "value": "Postman"
+    },
+    {
+      "key": "seller_id",
+      "value": ""
+    },
+    {
+      "key": "order_id",
+      "value": ""
+    },
+    {
+      "key": "next_status",
+      "value": ""
+    },
+    {
+      "key": "target_location_id",
+      "value": ""
+    },
+    {
+      "key": "product_id",
+      "value": ""
+    },
+    {
+      "key": "variant_id",
+      "value": ""
+    },
+    {
+      "key": "product_search",
+      "value": ""
+    },
+    {
+      "key": "scan_code",
+      "value": ""
+    },
+    {
+      "key": "fcm_token",
+      "value": ""
+    },
+    {
+      "key": "reset_token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Before sign-in",
+      "item": [
+        {
+          "name": "Sign-in options",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/auth/methods",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "auth",
+                "methods"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"lists email and password\", () => pm.expect(pm.response.json().methods.map((m) => m.id)).to.include(\"emailpass\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "App config and update check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/mobile/config?platform={{platform}}&app_version={{app_version}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "mobile",
+                "config"
+              ],
+              "query": [
+                {
+                  "key": "platform",
+                  "value": "{{platform}}"
+                },
+                {
+                  "key": "app_version",
+                  "value": "{{app_version}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has an update answer\", () => pm.expect(pm.response.json().update).to.be.oneOf([\"none\", \"recommended\", \"required\"]));"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Public: no token, no store."
+    },
+    {
+      "name": "2. Sign in",
+      "item": [
+        {
+          "name": "Sign in (email and password)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/member/emailpass",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "member",
+                "emailpass"
+              ]
+            },
+            "description": "Returns a sign-in token, valid 10 minutes for the next request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"signed in\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) save(\"sign_in_token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start device session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vendor/mobile/sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "mobile",
+                "sessions"
+              ]
+            },
+            "description": "Trades the sign-in token for a 15-minute access token and a 60-day refresh token. The collection refreshes the access token by itself before it expires.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_name\": \"{{device_name}}\",\n  \"platform\": \"{{platform}}\",\n  \"app_version\": \"{{app_version}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{sign_in_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "",
+                  "pm.test(\"session started\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  save(\"session_id\", body.session_id);",
+                  "  save(\"access_token\", body.access_token);",
+                  "  save(\"access_token_expires_at\", body.access_token_expires_at);",
+                  "  save(\"refresh_token\", body.refresh_token);",
+                  "}",
+                  "save(\"sign_in_token\", \"\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vendor/mobile/sessions/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "mobile",
+                "sessions",
+                "refresh"
+              ]
+            },
+            "description": "Each refresh token works once; using an old one ends the session.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "",
+                  "pm.test(\"session started\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  save(\"session_id\", body.session_id);",
+                  "  save(\"access_token\", body.access_token);",
+                  "  save(\"access_token_expires_at\", body.access_token_expires_at);",
+                  "  save(\"refresh_token\", body.refresh_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My signed-in devices",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/mobile/sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "mobile",
+                "sessions"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out this device",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/mobile/sessions/current",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "mobile",
+                "sessions",
+                "current"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"signed out\", () => pm.response.to.have.status(200));",
+                  "[\"access_token\", \"refresh_token\", \"session_id\", \"access_token_expires_at\"].forEach((key) => save(key, \"\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Store",
+      "item": [
+        {
+          "name": "My stores",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/sellers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "sellers"
+              ]
+            },
+            "description": "Stores this person works for. Sets seller_id to the first one if empty; the collection sends it as x-seller-id."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const stores = pm.response.json().seller_members || [];",
+                  "if (!pm.variables.get(\"seller_id\") && stores.length) save(\"seller_id\", stores[0].seller_id || (stores[0].seller && stores[0].seller.id));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My access in this store",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/members/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "members",
+                "me"
+              ]
+            },
+            "description": "access.permissions decides which buttons the app shows; location_access/location_ids are the person's branches."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has permissions\", () => pm.expect(pm.response.json().access.permissions).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Orders",
+      "item": [
+        {
+          "name": "Order list (compact)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/orders?view=compact&status_group=pending&limit=20&offset=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "view",
+                  "value": "compact"
+                },
+                {
+                  "key": "status_group",
+                  "value": "pending"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const orders = pm.response.json().orders;",
+                  "if (orders.length) save(\"order_id\", orders[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/orders/{{order_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "orders",
+                "{{order_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Next steps for an order",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/orders/{{order_id}}/store-status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "orders",
+                "{{order_id}}",
+                "store-status"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const next = pm.response.json().allowed_next || [];",
+                  "save(\"next_status\", next.find((s) => s !== \"cancelled\") || next[0] || \"\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Move order to its next step",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vendor/orders/{{order_id}}/store-status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "orders",
+                "{{order_id}}",
+                "store-status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"{{next_status}}\",\n  \"note\": \"From the mobile app\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"updated\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Branches it can move to",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/orders/{{order_id}}/branch-options",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "orders",
+                "{{order_id}}",
+                "branch-options"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Move to another branch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vendor/orders/{{order_id}}/move-branch",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "orders",
+                "{{order_id}}",
+                "move-branch"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"location_id\": \"{{target_location_id}}\",\n  \"reason\": \"Out of stock here\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Mark as paid (cash/UPI on delivery)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vendor/orders/{{order_id}}/payment/mark-as-paid",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "orders",
+                "{{order_id}}",
+                "payment",
+                "mark-as-paid"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cancel order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vendor/orders/{{order_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "orders",
+                "{{order_id}}",
+                "cancel"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "description": "Role and branch rules apply: 403 = role can't, 404 = not this store's or not the person's branch."
+    },
+    {
+      "name": "5. Products",
+      "item": [
+        {
+          "name": "Product list",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/products?q={{product_search}}&limit=20&fields=id,title,status,thumbnail,variants.id,variants.title,variants.sku",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{product_search}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "fields",
+                  "value": "id,title,status,thumbnail,variants.id,variants.title,variants.sku"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const products = pm.response.json().products;",
+                  "if (products.length) {",
+                  "  save(\"product_id\", products[0].id);",
+                  "  if (products[0].variants && products[0].variants.length) save(\"variant_id\", products[0].variants[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Scan a barcode or SKU",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/mobile/product-lookup?code={{scan_code}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "mobile",
+                "product-lookup"
+              ],
+              "query": [
+                {
+                  "key": "code",
+                  "value": "{{scan_code}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const match = pm.response.json().matches[0];",
+                  "if (match) { save(\"product_id\", match.product.id); save(\"variant_id\", match.variant.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Whole product out of stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vendor/products/{{product_id}}/availability",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "products",
+                "{{product_id}}",
+                "availability"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_available\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Whole product back on sale",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vendor/products/{{product_id}}/availability",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "products",
+                "{{product_id}}",
+                "availability"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_available\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "One variant out of stock until a time",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vendor/products/{{product_id}}/variants/{{variant_id}}/availability",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "products",
+                "{{product_id}}",
+                "variants",
+                "{{variant_id}}",
+                "availability"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_available\": false,\n  \"unavailable_until\": \"2030-01-01T09:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Publish or hide products",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vendor/products/batch",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "products",
+                "batch"
+              ]
+            },
+            "description": "status: published (on the store) or draft (hidden).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"update\": [\n    {\n      \"id\": \"{{product_id}}\",\n      \"status\": \"published\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Notifications",
+      "item": [
+        {
+          "name": "Register this phone for push",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vendor/mobile/sessions/current/push-token",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "mobile",
+                "sessions",
+                "current",
+                "push-token"
+              ]
+            },
+            "description": "FCM registration token from Firebase on the phone.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{fcm_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Stop push on this phone",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/mobile/sessions/current/push-token",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "mobile",
+                "sessions",
+                "current",
+                "push-token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "My notification settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/mobile/notification-settings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "mobile",
+                "notification-settings"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change notification settings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/vendor/mobile/notification-settings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "mobile",
+                "notification-settings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"new_orders\": true,\n  \"order_updates\": true,\n  \"quiet_hours_start\": \"22:00\",\n  \"quiet_hours_end\": \"07:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Password reset",
+      "item": [
+        {
+          "name": "Email me a reset link",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/member/emailpass/reset-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "member",
+                "emailpass",
+                "reset-password"
+              ]
+            },
+            "description": "Always 201. Only sends email once the server has an email provider.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{email}}\",\n  \"metadata\": {\n    \"client\": \"mobile\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Set new password (token from the link)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/member/emailpass/update",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "member",
+                "emailpass",
+                "update"
+              ]
+            },
+            "description": "Put the token from the emailed link into reset_token. Works once, for 15 minutes; signs out every phone.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{new_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reset_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
