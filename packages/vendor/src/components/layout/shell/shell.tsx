@@ -20,6 +20,16 @@ import { useGlobalShortcuts } from "../../../providers/keybind-provider/hooks"
 import { useSidebar } from "../../../providers/sidebar-provider"
 import { useMe } from "../../../hooks/api"
 import { ProgressBar } from "../../common/progress-bar"
+import { NoAccess } from "../../common/no-access"
+import { useVendorAccess } from "../../../hooks/api/roles"
+import { isRouteAllowed } from "../../../lib/route-permissions"
+
+/** The page, or "no access" when the member's role doesn't allow it. */
+const GuardedOutlet = () => {
+  const { pathname } = useLocation()
+  const { access } = useVendorAccess()
+  return isRouteAllowed(pathname, access) ? <Outlet /> : <NoAccess />
+}
 
 export const Shell = ({ children }: PropsWithChildren) => {
   const globalShortcuts = useGlobalShortcuts()
@@ -49,7 +59,7 @@ export const Shell = ({ children }: PropsWithChildren) => {
         >
           <Gutter>
             <StoreSetupWidget />
-            <Outlet />
+            <GuardedOutlet />
           </Gutter>
         </main>
       </DashboardLayout>
@@ -135,7 +145,6 @@ const Breadcrumbs = () => {
     >
       {crumbs.map((crumb, index) => {
         const isLast = index === crumbs.length - 1
-        const isSingle = crumbs.length === 1
 
         return (
           <li key={index} className={clx("flex items-center")}>
@@ -147,17 +156,9 @@ const Breadcrumbs = () => {
                 {crumb.label}
               </Link>
             ) : (
-              <div>
-                {!isSingle && <span className="block lg:hidden">...</span>}
-                <span
-                  key={index}
-                  className={clx({
-                    "hidden lg:block": !isSingle,
-                  })}
-                >
-                  {crumb.label}
-                </span>
-              </div>
+              <span key={index} className="block max-w-[40vw] truncate">
+                {crumb.label}
+              </span>
             )}
             {!isLast && (
               <span className="mx-2">

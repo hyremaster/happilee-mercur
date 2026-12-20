@@ -2825,6 +2825,55 @@
         "emailInvalid": "Please enter a valid email",
         "roleRequired": "Please select a role"
       }
+    },
+    "tabs": {
+      "users": "Users",
+      "roles": "Roles"
+    },
+    "columns": {
+      "user": "User",
+      "role": "Role",
+      "branches": "Branches"
+    },
+    "allBranches": "All branches",
+    "owner": "Owner",
+    "you": "You",
+    "editAccess": "Edit access",
+    "editAccessHint": "Choose what {{name}} can do and which branches they work at.",
+    "accessSaved": "Access updated. It applies on their next click.",
+    "roleHint": "What they can do",
+    "roleNotAssignable": "Has permissions you don't have",
+    "manageRoles": "Manage roles",
+    "branchAccess": {
+      "label": "Branch access",
+      "hint": "Where they work",
+      "all": "All branches",
+      "allHint": "Including branches added later",
+      "selected": "Selected branches",
+      "selectedHint": "Only the branches you tick",
+      "allDisabled": "Only people with access to all branches can give this",
+      "notYourBranch": "Not one of your branches",
+      "selectAll": "Select all",
+      "clear": "Clear",
+      "required": "Pick at least one branch, or give access to all branches.",
+      "count": "{{count}} of {{total}} branches selected",
+      "noBranches": "This store has no branches yet."
+    },
+    "branchNotes": {
+      "customers": "Customers are shared across the store, so every branch sees all customers.",
+      "movedOrders": "If an order moves to another branch, the first branch can still open it, read-only."
+    },
+    "noAccess": {
+      "title": "You don't have access to this page",
+      "description": "Ask a store administrator to add it to your role."
+    },
+    "myBranches": "Your branches: {{names}}",
+    "inviteLink": {
+      "created": "Invite created for {{email}}. Email isn't set up yet, so send them this link:",
+      "copy": "Copy link",
+      "copied": "Invite link copied.",
+      "renewed": "The invite had expired, so it was renewed. New link copied.",
+      "hint": "Anyone with this link can join with the invite's role and branches. It works for 7 days."
     }
   },
   "translations": {
@@ -5622,6 +5671,675 @@
       "thu": "Thu",
       "fri": "Fri",
       "sat": "Sat"
+    }
+  },
+  "orderDesk": {
+    "title": "Orders",
+    "live": "Live",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "pickup": "Store pickup",
+    "delivery": "Home delivery",
+    "actions": {
+      "confirm": "Confirm order",
+      "start": "Start {{name}}",
+      "mark": "Mark {{name}}"
+    },
+    "pay": {
+      "paid": "Paid",
+      "collected": "Collected",
+      "onDelivery": "Pay on delivery",
+      "atPickup": "Pay at pickup"
+    },
+    "due": {
+      "slot": "Slot ends in {{time}}",
+      "pickup": "Customer due in {{time}}",
+      "late": "Late by {{time}}"
+    },
+    "list": {
+      "branch": "Branch",
+      "allBranches": "All branches",
+      "search": "Search order #, name or phone",
+      "chimeOn": "New-order chime: on",
+      "chimeOff": "New-order chime: off",
+      "byStatus": "Orders by status",
+      "oldestWaiting": "oldest waiting {{time}}",
+      "noneWaiting": "none waiting",
+      "today": "today",
+      "selected_one": "{{count}} selected",
+      "selected_other": "{{count}} selected",
+      "moveEach": "Move each to its next status",
+      "clear": "Clear",
+      "views": "Views",
+      "view": {
+        "action": "Needs action",
+        "all": "All orders",
+        "done": "Delivered & cancelled"
+      },
+      "selectAll": "Select all orders on this page",
+      "selectOrder": "Select order #{{no}}",
+      "cols": {
+        "order": "Order",
+        "customer": "Customer",
+        "items": "Items",
+        "total": "Total",
+        "status": "Status",
+        "deliveryBranch": "Delivery & branch",
+        "next": "Next step"
+      },
+      "waiting": "Waiting {{time}}",
+      "ago": "{{time}} ago",
+      "itemCount_one": "{{count}} item",
+      "itemCount_other": "{{count}} items",
+      "empty": "No orders here.",
+      "range": "{{from}}–{{to}} of {{count}}",
+      "prev": "Previous",
+      "next": "Next",
+      "moved_one": "{{count}} order moved to its next status",
+      "moved_other": "{{count}} orders moved to their next status",
+      "moveFailed_one": "{{count}} order couldn't move: {{reason}}",
+      "moveFailed_other": "{{count}} orders couldn't move: {{reason}}"
+    },
+    "detail": {
+      "back": "Orders",
+      "title": "Order #{{no}}",
+      "subtitle": "Placed at {{time}} ({{ago}} ago) · {{method}} from {{branch}}",
+      "call": "Call customer",
+      "progress": "Order progress",
+      "placed": "Order placed",
+      "movedTo": "Order is now {{status}}",
+      "changeBranch": "Change branch…",
+      "moveTo": "Move to {{branch}}…",
+      "alerts": {
+        "short_one": "{{count}} item isn't in stock at {{branch}}.",
+        "short_other": "{{count}} items aren't in stock at {{branch}}.",
+        "shortSuggest_one": "{{count}} item isn't in stock at {{branch}}. {{other}} has everything.",
+        "shortSuggest_other": "{{count}} items aren't in stock at {{branch}}. {{other}} has everything.",
+        "waiting": "Waiting {{time}} for the next step.",
+        "slotSoon": "The delivery slot ends in {{time}}.",
+        "pickupSoon": "The customer is due in {{time}}."
+      },
+      "cancel": {
+        "button": "Cancel order…",
+        "title": "Cancel order #{{no}}?",
+        "reason": "Reason",
+        "reasons": {
+          "stock": "Items out of stock",
+          "customer": "Customer asked to cancel",
+          "address": "Can't deliver to this address",
+          "prescription": "Prescription not valid",
+          "other": "Other"
+        },
+        "noRefund": "Nothing was paid, so there's nothing to refund.",
+        "refund": "{{amount}} is refunded to the customer.",
+        "stock": "Held stock is released and the delivery slot is freed.",
+        "keep": "Keep order",
+        "confirm": "Cancel order"
+      },
+      "items": "Items",
+      "stock": {
+        "free": "{{count}} free at {{branch}}",
+        "only": "Only {{count}} free at {{branch}}",
+        "none": "Not in stock at {{branch}}",
+        "fulfilled": "Fulfilled"
+      },
+      "totals": {
+        "subtotal": "Subtotal",
+        "delivery": "Delivery",
+        "discount": "Discount",
+        "total": "Total"
+      },
+      "billing": {
+        "title": "Billing",
+        "notConnected": "Not sent to POS yet",
+        "body": "Stock for this store comes from GoFrugal. Sending orders to GoFrugal isn't switched on yet, so bill this order at the {{branch}} POS as usual. The bill will complete the fulfilment once that's switched on."
+      },
+      "payment": {
+        "title": "Payment",
+        "toCollect": "To collect",
+        "online": "Paid online",
+        "cod": "Pay on delivery (cash or UPI)",
+        "codPickup": "Pay at pickup (cash or UPI)",
+        "collectDoor": "Collect {{amount}} at the door.",
+        "collectCounter": "Collect {{amount}} at the counter.",
+        "markCollected": "Mark as collected",
+        "collected": "Payment marked as collected"
+      },
+      "activity": "Activity",
+      "branch": {
+        "title": "Branch",
+        "held": "Stock is held here until it's fulfilled",
+        "fulfilled": "Fulfilled from here",
+        "locked": "Already fulfilled here. Cancel the fulfilment to move it."
+      },
+      "openMap": "Open in Maps",
+      "customer": "Customer",
+      "legacy": "Open the classic order view",
+      "movedAway": "This order is now at {{branch}}. You can see it, but only that branch can change it."
+    },
+    "ful": {
+      "title": "Fulfilment",
+      "summary": {
+        "none": "Not fulfilled",
+        "partly": "Partly fulfilled",
+        "fulfilled": "Fulfilled",
+        "completed": "Fulfilled · completed"
+      },
+      "fulfil": "Fulfil items…",
+      "notYet": "Not fulfilled yet",
+      "leftOf": "{{left}} of {{total}}",
+      "hint": "Fulfil when the items are packed. Moving the order to its packed status also fulfils everything left.",
+      "from": "From {{branch}}",
+      "branch": "its branch",
+      "state": {
+        "packed": "Packed",
+        "ready": "Waiting at counter",
+        "shipped": "With the rider",
+        "delivered": "Delivered",
+        "picked": "Picked up",
+        "cancelled": "Cancelled"
+      },
+      "handOver": "Hand to rider…",
+      "markDelivered": "Mark delivered",
+      "markPicked": "Mark picked up",
+      "delivered": "Marked delivered",
+      "pickedUp": "Marked picked up",
+      "cancel": "Cancel fulfilment",
+      "cancelTitle": "Cancel this fulfilment?",
+      "cancelBody": "The items go back into stock at {{branch}}.",
+      "cancelled": "Fulfilment cancelled. Stock is back at {{branch}}.",
+      "stockOff": "Stock taken off at {{branch}}",
+      "stockBack": "Cancelled · stock back at {{branch}}",
+      "tracking": "Tracking: {{tracking}}"
+    },
+    "branch": {
+      "title": "Move order #{{no}} to another branch",
+      "hint": "Now at {{branch}}. Pick a branch that has the items and serves this order.",
+      "cols": {
+        "branch": "Branch",
+        "stock": "Items in stock",
+        "delivers": "Delivers to the address",
+        "pickup": "Pickup",
+        "slot": "Slot"
+      },
+      "current": "Current branch",
+      "km": "{{km}} km from the customer",
+      "skipped": {
+        "paused": "Orders paused",
+        "online_off": "Not shown to shoppers",
+        "inactive": "Switched off"
+      },
+      "allStock": "All {{total}} in stock",
+      "someStock": "{{have}} of {{total}} in stock",
+      "missing": "Missing: {{items}}",
+      "collectsHere": "Customer collects here",
+      "anywhere": "No area limits",
+      "noRoom": "Slot full",
+      "room_one": "Same slot · {{count}} place left",
+      "room_other": "Same slot · {{count}} places left",
+      "sameSlot": "Same slot",
+      "choose": "Choose",
+      "chosen": "Chosen",
+      "reason": "Reason (for your team)",
+      "reasonPlaceholder": "For example: items not in stock",
+      "note": "Stock held at {{from}} is released and held at {{to}}. The order keeps its delivery slot.",
+      "notePickup": "Stock held at {{from}} is released and held at {{to}}. The customer collects from {{to}}: call them to let them know.",
+      "noteNone": "The order's held stock and delivery slot move with it.",
+      "shortToo": "This branch is short of some items too.",
+      "keep": "Keep at {{branch}}",
+      "move": "Move to {{branch}}",
+      "pick": "Choose a branch",
+      "moved": "Order moved to {{branch}}"
+    }
+  },
+  "productWorkspace": {
+    "loading": "Loading…",
+    "prevPage": "Previous",
+    "nextPage": "Next",
+    "totalLine": "{{total}} products · {{live}} on the store",
+    "attributesButton": "Attributes",
+    "classicLayout": "Classic layout",
+    "health": {
+      "live": "On the store",
+      "liveHint": "{{pct}}% of your catalogue",
+      "notLive": "Not on the store yet",
+      "notLiveHint_one": "{{count}} only needs a photo",
+      "notLiveHint_other": "{{count}} only need a photo",
+      "ready": "Ready to go live",
+      "readyHint": "Have everything they need",
+      "readyAction_one": "Put it on the store",
+      "readyAction_other": "Put all {{count}} on the store",
+      "needPhoto": "Need a photo",
+      "needPhotoHint": "Products without a photo can’t go live",
+      "needPhotoAction": "Fix in a queue",
+      "out": "Out of stock everywhere",
+      "outHint": "{{count}} still shown on the store"
+    },
+    "viewsLabel": "Views",
+    "views": {
+      "all": "All",
+      "live": "On the store",
+      "not_live": "Not on the store",
+      "attention": "Needs attention",
+      "out_of_stock": "Out of stock",
+      "discounted": "Discounted"
+    },
+    "searchPlaceholder": "Search name, SKU or brand",
+    "filters": {
+      "brand": "Brand",
+      "category": "Category",
+      "source": "Source",
+      "any": "Any {{label}}",
+      "noBrand": "No brand",
+      "noCategory": "No category",
+      "synced": "From catalogue sync",
+      "manual": "Added here"
+    },
+    "sort": {
+      "label": "Sort",
+      "best": "Best sellers first",
+      "low_stock": "Lowest stock first",
+      "ready": "Closest to ready first",
+      "name": "Name A–Z",
+      "updated": "Recently changed"
+    },
+    "layout": {
+      "label": "Layout",
+      "table": "Table",
+      "grid": "Photos"
+    },
+    "clearFilters": "Clear filters",
+    "bulk": {
+      "selected": "{{count}} selected",
+      "publish_one": "Put on the store ({{count}})",
+      "publish_other": "Put on the store ({{count}})",
+      "unpublish": "Take off the store",
+      "setCategory": "Set category…",
+      "setBrand": "Set brand…",
+      "blocked_one": "{{count}} can’t go live yet",
+      "blocked_other": "{{count}} can’t go live yet",
+      "clear": "Clear"
+    },
+    "empty": "No products match these filters.",
+    "table": {
+      "selectAll": "Select all on this page",
+      "select": "Select {{title}}",
+      "product": "Product",
+      "category": "Category",
+      "price": "Customers pay",
+      "stock": "Stock",
+      "sold": "Sold · 30 d",
+      "ready": "Ready to sell",
+      "onStore": "On the store",
+      "liveSwitch": "Show {{title}} on the store"
+    },
+    "noBrand": "No brand",
+    "noCategory": "No category",
+    "noPhoto": "No photo yet",
+    "notSet": "Not set",
+    "tags": {
+      "synced": "Catalogue sync",
+      "manual": "Added here",
+      "sizes": "{{count}} sizes",
+      "onSale": "On sale"
+    },
+    "mrp": "MRP {{amount}}",
+    "off": "{{pct}}% off",
+    "stock": {
+      "outEverywhere": "Out of stock everywhere",
+      "canSell": "{{count}} can be sold",
+      "canSellShort": "can be sold",
+      "canSellLow": "can be sold · low at {{names}}",
+      "branchTitle": "{{name}}: {{count}} can be sold"
+    },
+    "live": "Live",
+    "showsOutOfStock": "Shows “Out of stock”",
+    "cantGoLive": "Can’t go live yet",
+    "showing": "{{from}}–{{to}} of {{count}}",
+    "toast": {
+      "published_one": "{{count}} product is now on the store",
+      "published_other": "{{count}} products are now on the store",
+      "publishedSkipped": "{{count}} put on the store · {{skipped}} skipped (missing something they need)",
+      "offline": "{{title}} taken off the store",
+      "offlineMany_one": "{{count}} product taken off the store",
+      "offlineMany_other": "{{count}} products taken off the store",
+      "live": "{{title}} is now on the store",
+      "notReady": "It still needs something before it can go on the store",
+      "categorySet_one": "Category set for {{count}} product",
+      "categorySet_other": "Category set for {{count}} products",
+      "brandSet_one": "Brand set for {{count}} product",
+      "brandSet_other": "Brand set for {{count}} products"
+    },
+    "missing": {
+      "photo": "a photo",
+      "category": "a category",
+      "price": "a price",
+      "attributes": "required details"
+    },
+    "soft": {
+      "stock": "out of stock",
+      "description": "no description",
+      "brand": "no brand"
+    },
+    "joinAnd": "{{list}} and {{last}}",
+    "ready": {
+      "needs": "Needs {{list}} to go live",
+      "liveNeeds": "Live, but needs {{list}}",
+      "canGoLiveSoft": "Can go live · {{list}}",
+      "liveSoft": "Live · {{list}}",
+      "complete": "Complete",
+      "ready": "Ready to go live"
+    },
+    "quickPrice": {
+      "trigger": "Quick edit",
+      "label": "Selling price",
+      "enter": "Enter a price",
+      "aboveMrp": "Can’t be above MRP {{amount}}",
+      "aboveSynced": "Must be below the synced price {{amount}}",
+      "offMrp": "{{pct}}% off MRP {{amount}}",
+      "sameAsMrp": "Same as MRP",
+      "saved": "Price saved · customers pay {{amount}}",
+      "manySizes": "This product has several sizes. Set each size’s price on its page.",
+      "openPrice": "Open prices"
+    },
+    "photoRules": "JPEG, PNG or WebP · square works best",
+    "descriptionHint": "Shoppers see the first 160 characters in search results.",
+    "descriptionCount_one": "{{count}} character",
+    "descriptionCount_other": "{{count}} characters",
+    "checks": {
+      "photo": "Photo",
+      "category": "Category",
+      "price": "Price",
+      "attributes": "Required details",
+      "stock": "In stock",
+      "description": "Description",
+      "brand": "Brand",
+      "needed": "needed",
+      "recommended": "recommended"
+    },
+    "fix": {
+      "title": "Fix queue",
+      "kindsLabel": "What to fix",
+      "kinds": {
+        "photo": "Needs a photo",
+        "category": "Needs a category",
+        "description": "Needs a description"
+      },
+      "progress": "{{position}} of {{total}}",
+      "skipped_one": "{{count}} skipped",
+      "skipped_other": "{{count}} skipped",
+      "emptyTitle": "Nothing left in this queue",
+      "emptyDone": "You completed {{done}} and skipped {{skipped}}.",
+      "emptyNone": "Every product has this.",
+      "reviewSkipped": "Go back to skipped",
+      "reload": "Check again",
+      "back": "Back to products",
+      "needs": "What it has",
+      "stockLine": "{{count}} can be sold · {{price}}",
+      "hasPhoto_one": "Has {{count}} photo",
+      "hasPhoto_other": "Has {{count}} photos",
+      "photoDrop": "Choose a photo",
+      "photoChosen_one": "{{count}} photo chosen",
+      "photoChosen_other": "{{count}} photos chosen",
+      "chooseCategory": "Choose a category",
+      "chooseBrand": "Choose a brand",
+      "useTemplate": "Start from a template",
+      "template": "{{title}}: what it’s for, who it suits, how to use it, and anything shoppers should know before buying.",
+      "autoLive": "Put it on the store as soon as it has everything it needs",
+      "attributesNote": "This product also needs required details; open the full product page to fill them in.",
+      "openFull": "Open full product page",
+      "skip": "Skip",
+      "saveNext": "Save & next",
+      "saveLiveNext": "Save, go live & next",
+      "saved": "Saved {{title}}",
+      "savedLive": "Saved {{title}} · now on the store"
+    },
+    "onStore": "On the store",
+    "notOnStore": "Not on the store",
+    "skuLine": "SKU {{sku}}",
+    "moreActions": "More actions",
+    "putOn": "Put on the store",
+    "takeOff": "Take off the store",
+    "doneOf": "{{done}} of {{total}} done",
+    "tabsLabel": "Product sections",
+    "tabs": {
+      "overview": "Overview",
+      "content": "Photos & details",
+      "price": "Price",
+      "stock": "Stock",
+      "attributes": "Attributes",
+      "rules": "Limits & returns",
+      "more": "Shipping & channels"
+    },
+    "attributesMissing_one": "{{count}} required detail is missing",
+    "attributesMissing_other": "{{count}} required details are missing",
+    "addAttributeValues": "Fill them in",
+    "overview": {
+      "price": "Price",
+      "noMrp": "No MRP set",
+      "stock": "Stock",
+      "last30": "Last 30 days",
+      "unitsSold": "units sold",
+      "sales": "sales",
+      "listed": "Where it’s listed",
+      "photos": "Photos"
+    },
+    "stockTab": {
+      "title": "Stock at each branch",
+      "syncedNote": "Shelf stock comes from your catalogue sync, so change it there. “Held for orders” is stock in orders that aren’t packed yet.",
+      "manualNote": "“Held for orders” is stock in orders that aren’t packed yet. Change stock in Inventory.",
+      "branch": "Branch",
+      "shelf": "On the shelf",
+      "held": "Held for orders",
+      "canSell": "Can be sold",
+      "openInventory": "Open inventory"
+    },
+    "preview": {
+      "title": "What shoppers see",
+      "previewOnly": "Preview only",
+      "notVisible": "Not visible to shoppers yet",
+      "out": "Out of stock",
+      "few_one": "Only {{count}} left",
+      "few_other": "Only {{count}} left",
+      "inStock": "In stock",
+      "notify": "Notify me",
+      "add": "Add to cart"
+    },
+    "attrs": {
+      "title": "Attributes",
+      "intro": "The details every product in a category can have, such as strength or dosage form. They show as a table on the product page, can be required before a product goes live, and can become filters for shoppers.",
+      "new": "New attribute",
+      "sourceLabel": "Attribute source",
+      "tabs": {
+        "all": "All",
+        "marketplace": "From the marketplace",
+        "store": "Your store"
+      },
+      "empty": "No attributes yet.",
+      "cols": {
+        "name": "Name",
+        "type": "Type",
+        "values": "Choices",
+        "categories": "Categories",
+        "used": "Filled in",
+        "onStore": "On the store"
+      },
+      "source": {
+        "marketplace": "Marketplace",
+        "store": "Your store"
+      },
+      "types": {
+        "select": {
+          "label": "Dropdown",
+          "hint": "One choice from a list"
+        },
+        "multivalue": {
+          "label": "Multiple choice",
+          "hint": "Several from a list"
+        },
+        "unit": {
+          "label": "Number with unit",
+          "hint": "e.g. 650 mg"
+        },
+        "toggle": {
+          "label": "Yes / No",
+          "hint": "A simple yes or no"
+        },
+        "text_area": {
+          "label": "Text",
+          "hint": "Free text, e.g. a salt name"
+        },
+        "color_picker": {
+          "label": "Colour",
+          "hint": "Swatches for shoppers"
+        }
+      },
+      "noCategories": "No categories",
+      "usedOf": "{{used}} of {{total}}",
+      "required": "Required",
+      "filter": "Filter",
+      "pageOnly": "Product page only",
+      "readonlyNote": "Set by the marketplace and shared by every store, so it can’t be changed here. You fill in its values on each product.",
+      "namePlaceholder": "e.g. Flavour",
+      "kind": "What kind of answer?",
+      "kindLocked": "The kind of answer can’t change after an attribute is created.",
+      "choices": "Choices",
+      "removeChoice": "Remove {{value}}",
+      "addChoice": "Add a choice",
+      "unit": "Unit",
+      "usedIn": "Used in these categories",
+      "findCategory": "Find a category",
+      "requiredHint": "Products in these categories can’t go on the store without it.",
+      "filterLabel": "Shoppers can filter by it",
+      "filterHint": "Appears as a filter on search and category pages.",
+      "filterTextHint": "Free text can’t be a filter; use a dropdown instead.",
+      "preview": "How shoppers see it",
+      "filterPreview": "Filter:",
+      "addChoicesToSee": "add choices to see it",
+      "yes": "Yes",
+      "no": "No",
+      "sampleText": "Paracetamol",
+      "created": "Attribute created",
+      "saved": "Attribute saved",
+      "deleted": "{{name}} deleted",
+      "deleteWarning": "Deleting {{name}} removes its values from every product."
+    },
+    "offStatus": "Off",
+    "stockCell": {
+      "in": "In stock · {{count}}",
+      "low": "Low · {{count}}",
+      "out": "Out of stock",
+      "noBranch": "None at any branch",
+      "coverage": "{{count}}/{{total}} branches",
+      "lowCount": "{{count}} low",
+      "aria": "Stock for {{title}}: {{summary}}. Press to see every branch.",
+      "atBranches": "At {{count}} of {{total}} branches",
+      "close": "Close",
+      "shelf": "Shelf",
+      "held": "Held",
+      "canSell": "Can sell",
+      "lowTag": "low",
+      "emptyLine_one": "{{count}} branch has none: {{names}}",
+      "emptyLine_other": "{{count}} branches have none: {{names}}",
+      "noneAnywhere_one": "The {{count}} branch has none.",
+      "noneAnywhere_other": "None of the {{count}} branches have any.",
+      "pinned": "Kept open · click the stock again to close",
+      "clickToPin": "Click to keep this open",
+      "openTab": "Open stock tab"
+    },
+    "readiness": {
+      "needs": {
+        "photo": "Needs photo",
+        "category": "Needs category",
+        "price": "Needs price",
+        "attributes": "Needs details"
+      },
+      "needsMany": "Needs {{count}} things",
+      "tips_one": "{{count}} tip",
+      "tips_other": "{{count}} tips",
+      "complete": "Complete",
+      "aria": "{{title}}: {{label}}, {{done}} of {{total}} done. Press to see the checklist.",
+      "title": "Ready to sell",
+      "cantGoLive": "Can’t go on the store until the red items are done.",
+      "liveMissing": "On the store, but missing something it needs.",
+      "footer": "Click an item to fix it on the product page."
+    }
+  },
+  "roles": {
+    "domain": "Roles",
+    "description": "A role is a set of permissions. Built-in roles can't be changed: duplicate one to make your own. Branch access is set per user.",
+    "create": "Create role",
+    "edit": "Edit role",
+    "view": "View",
+    "editAction": "Edit",
+    "duplicate": "Duplicate",
+    "delete": "Delete",
+    "builtIn": "Built-in",
+    "custom": "Custom",
+    "columns": {
+      "name": "Role",
+      "type": "Type",
+      "users": "Users",
+      "permissions": "Access"
+    },
+    "permissionCount": "{{count}} of {{total}} permissions",
+    "allPermissions": "All {{total}} permissions",
+    "dormant": "{{count}} switched off for this store type",
+    "form": {
+      "name": "Name",
+      "namePlaceholder": "For example: Pharmacist",
+      "description": "Description",
+      "descriptionPlaceholder": "Who is this role for?",
+      "startFrom": "Start from",
+      "blank": "Blank",
+      "searchPlaceholder": "Search permissions, e.g. refund",
+      "selected": "{{count}} of {{total}} selected",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "selectAll": "Select all",
+      "clearAll": "Clear all",
+      "area": "Area",
+      "view": "View",
+      "createAction": "Create",
+      "editAction": "Edit",
+      "deleteAction": "Delete",
+      "more": "More actions",
+      "full": "Full access",
+      "notAvailable": "Not available for this area",
+      "impliedTip": "Needed for the other actions on this row",
+      "lacking": "You don't have this permission",
+      "unavailableNote": "Not available for your store type, so not shown: {{areas}}. Happilee can switch these on for your store.",
+      "readOnlySystem": "Built-in roles can't be changed. Duplicate this one to make your own version.",
+      "readOnlyLacking": "This role has permissions you don't have, so you can only view it.",
+      "duplicateToEdit": "Duplicate to edit",
+      "footCreate": "Branch access is chosen per user when you assign this role.",
+      "footEdit_one": "{{count}} user gets these changes on their next click.",
+      "footEdit_other": "{{count}} users get these changes on their next click.",
+      "footNoUsers": "No users have this role yet.",
+      "noMatch": "No permissions match your search.",
+      "nameRequired": "Give the role a name.",
+      "permissionsRequired": "Choose at least one permission.",
+      "copyName": "{{name}} (copy)"
+    },
+    "groups": {
+      "orders": "Orders",
+      "catalogue": "Catalogue",
+      "customers": "Customers",
+      "marketing": "Marketing",
+      "settings": "Settings"
+    },
+    "toast": {
+      "created": "Role \"{{name}}\" created.",
+      "saved": "Role saved.",
+      "deleted": "Role deleted."
+    },
+    "deleteDialog": {
+      "title": "Delete \"{{name}}\"?",
+      "noUsers": "No users have this role. This can't be undone.",
+      "withUsers_one": "{{count}} user has this role. Choose a role to move them to.",
+      "withUsers_other": "{{count}} users have this role. Choose a role to move them to.",
+      "moveTo": "Move them to",
+      "confirm": "Delete role"
     }
   }
 }

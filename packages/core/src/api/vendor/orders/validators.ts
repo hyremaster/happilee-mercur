@@ -77,3 +77,13 @@ export const VendorCreateShipment = z.object({
     )
     .optional(),
 })
+
+export type VendorMoveOrderBranchType = z.infer<typeof VendorMoveOrderBranch>
+export const VendorMoveOrderBranch = z
+  .object({
+    location_id: z.string().min(1),
+    reason: z.string().trim().max(200).optional(),
+    /** Move even though the branch is short of some items. */
+    allow_short: z.boolean().optional(),
+  })
+  .strict()

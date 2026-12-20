@@ -48,6 +48,8 @@ const loadInviteStep = createStep(
       email: invite.email,
       role_id: invite.role_id,
       seller_id: invite.seller_id,
+      location_access: invite.location_access === "selected" ? ("selected" as const) : ("all" as const),
+      location_ids: invite.location_ids ?? null,
     })
   }
 )
@@ -66,6 +68,9 @@ export const resendMemberInviteWorkflow = createWorkflow(
         seller_id: existing.seller_id,
         email: existing.email,
         role_id: existing.role_id,
+        // Keep the branch access the invite was sent with.
+        location_access: existing.location_access,
+        location_ids: existing.location_ids,
       },
     ])
 

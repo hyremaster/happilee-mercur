@@ -10,6 +10,7 @@ import { useSales } from "@hooks/api/store-pricing"
 import { formatMoney } from "@lib/store-pricing"
 
 import { discountValueText, relativeTime, shortDate } from "./_lib/sale-format"
+import { Can } from "@components/common/can"
 
 const STATES: SaleState[] = ["running", "upcoming", "draft", "ended"]
 const STATE_COLOR: Record<SaleState, "green" | "blue" | "grey"> = { running: "green", upcoming: "blue", draft: "grey", ended: "grey" }
@@ -61,11 +62,13 @@ const Root = ({ children }: { children?: ReactNode }) => {
                   {t("priceLists.subtitle")}
                 </Text>
               </div>
-              <Button size="small" asChild>
-                <Link to="create" data-testid="sales-new">
-                  {t("sales.list.new")}
-                </Link>
-              </Button>
+              <Can permission="sale:create">
+                <Button size="small" asChild>
+                  <Link to="create" data-testid="sales-new">
+                    {t("sales.list.new")}
+                  </Link>
+                </Button>
+              </Can>
             </div>
             <div className="bg-ui-bg-subtle flex items-start gap-2 rounded-lg px-3 py-2">
               <InformationCircleSolid className="text-ui-fg-subtle mt-0.5 shrink-0" />

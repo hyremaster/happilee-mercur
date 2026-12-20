@@ -1,47 +1,45 @@
 import { IRbacModuleService, RbacRoleDTO } from "@medusajs/types"
-import { SellerRole } from "@mercurjs/types"
+import { SELLER_ROLE_PERMISSIONS, SellerRole } from "@mercurjs/types"
 
 type SellerRoleDefinition = {
   id: SellerRole
   name: string
   description: string
-  policyKeys: "*" | string[]
 }
 
 export const SELLER_ROLES: SellerRoleDefinition[] = [
   {
     id: SellerRole.SELLER_ADMINISTRATION,
     name: "Seller Administration",
-    description:
-      "Full access to all seller account features and settings",
-    policyKeys: "*",
+    description: "Full access to all seller account features and settings",
   },
   {
     id: SellerRole.INVENTORY_MANAGEMENT,
     name: "Inventory Management",
-    description: "Manage offers and catalog",
-    policyKeys: [],
+    description: "Products, stock, prices and categories",
   },
   {
     id: SellerRole.ORDER_MANAGEMENT,
     name: "Order Management",
-    description: "View and process orders",
-    policyKeys: [],
+    description: "Orders, returns and delivery slots",
   },
   {
     id: SellerRole.ACCOUNTING,
     name: "Accounting",
-    description: "View billing and manage payment information",
-    policyKeys: [],
+    description: "Refunds, payments and payouts",
   },
   {
     id: SellerRole.SUPPORT,
     name: "Support",
-    description: "Handle customer messages and view orders",
-    policyKeys: [],
+    description: "Look up orders and customers, start returns",
   },
 ]
 
+/**
+ * Creates the built-in seller roles and keeps their permissions equal to
+ * `SELLER_ROLE_PERMISSIONS`: Seller Administration is bound to every policy,
+ * the others to exactly their listed permissions (extra bindings removed).
+ */
 export async function ensureSellerDefaultRoles(
   rbacService: IRbacModuleService
 ): Promise<RbacRoleDTO[]> {
@@ -79,6 +77,7 @@ export async function ensureSellerDefaultRoles(
   )
 
   const rolePoliciesToCreate: { role_id: string; policy_id: string }[] = []
+  const rolePoliciesToDelete: string[] = []
 
   for (const roleDefinition of SELLER_ROLES) {
     const role = roleById.get(roleDefinition.id)
@@ -87,10 +86,11 @@ export async function ensureSellerDefaultRoles(
       continue
     }
 
+    const permissions = SELLER_ROLE_PERMISSIONS[roleDefinition.id]
     const targetPolicies =
-      roleDefinition.policyKeys === "*"
+      permissions === "*"
         ? policies
-        : roleDefinition.policyKeys
+        : permissions
             .map((key) => policyByKey.get(key))
             .filter((policy): policy is NonNullable<typeof policy> => !!policy)
 
@@ -107,10 +107,23 @@ export async function ensureSellerDefaultRoles(
         policy_id: policy.id,
       })
     }
+
+    if (permissions !== "*") {
+      const targetIds = new Set(targetPolicies.map((policy) => policy.id))
+      for (const rolePolicy of existingRolePolicies) {
+        if (rolePolicy.role_id === role.id && !targetIds.has(rolePolicy.policy_id)) {
+          rolePoliciesToDelete.push(rolePolicy.id)
+        }
+      }
+    }
   }
 
   if (rolePoliciesToCreate.length) {
     await rbacService.createRbacRolePolicies(rolePoliciesToCreate)
+  }
+
+  if (rolePoliciesToDelete.length) {
+    await rbacService.deleteRbacRolePolicies(rolePoliciesToDelete)
   }
 
   return SELLER_ROLES.map((role) => roleById.get(role.id)).filter(

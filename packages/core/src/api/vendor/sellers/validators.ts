@@ -4,7 +4,6 @@ import {
   WithAdditionalData,
 } from "@medusajs/medusa/api/utils/validators"
 import { AdditionalData } from "@medusajs/framework/types"
-import { SellerRole } from "@mercurjs/types"
 import { z } from "zod"
 
 export type VendorGetSellersParamsType = z.infer<typeof VendorGetSellersParams>
@@ -95,15 +94,27 @@ export const UpdateSeller = z.object({
 export const VendorUpdateSeller = WithAdditionalData(UpdateSeller)
 
 export type VendorInviteMemberType = z.infer<typeof VendorInviteMember>
+const LocationAccess = z.enum(["all", "selected"])
+
 export const VendorInviteMember = z.object({
   email: z.string().email(),
-  role_id: z.nativeEnum(SellerRole),
+  /** A built-in role id or one of the store's own roles. */
+  role_id: z.string().min(1),
+  location_access: LocationAccess.optional(),
+  location_ids: z.array(z.string()).nullable().optional(),
 })
 
 export type VendorUpdateMemberRoleType = z.infer<typeof VendorUpdateMemberRole>
-export const VendorUpdateMemberRole = z.object({
-  role_id: z.nativeEnum(SellerRole),
-})
+export const VendorUpdateMemberRole = z
+  .object({
+    role_id: z.string().min(1).optional(),
+    location_access: LocationAccess.optional(),
+    location_ids: z.array(z.string()).nullable().optional(),
+  })
+  .refine((body) => body.role_id !== undefined || body.location_access !== undefined, {
+    message: "Send role_id, location_access or both.",
+    path: ["role_id"],
+  })
 
 export type VendorUpsertSellerAddressType = z.infer<typeof UpsertSellerAddress> & AdditionalData
 export const UpsertSellerAddress = z.object({

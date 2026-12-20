@@ -19,6 +19,7 @@ import {
   loadStoreOrderSettings,
   resolveEffectiveStoreStatus,
 } from "./enrich-vendor-orders"
+import { allowedLocationIds, listReadableOrderIds } from "../../utils/vendor-access/branch-scope"
 
 const IN_PROGRESS_STATUSES = new Set<string>([
   StoreOrderStatusType.CONFIRMED,
@@ -119,6 +120,18 @@ export const GET = async (
       limit: req.queryConfig.pagination?.take ?? 50,
     })
 
+  // Branch-limited members only see orders at their branches, plus orders
+  // moved away from them.
+  const allowedLocations = allowedLocationIds(req)
+  if (allowedLocations && sellerId) {
+    const readable = await listReadableOrderIds(req.scope, sellerId, allowedLocations)
+    candidateIds = (candidateIds ?? Array.from(readable)).filter((id) => readable.has(id))
+    if (candidateIds.length === 0) {
+      return emptyResponse()
+    }
+    rawFilters.id = candidateIds
+  }
+
   // Apply stock_location_id filter by intersecting seller's order pool.
   if (requestedLocationIds.length > 0 && candidateIds !== null) {
     if (candidateIds.length === 0) {
@@ -161,6 +174,14 @@ export const GET = async (
       }
     }
 
+    const branchExtensions = await req.scope
+      .resolve<MarketplaceProfileModuleService>(MercurModules.MARKETPLACE_PROFILE)
+      .listOrderExtensions(
+        { order_id: candidateIds, fulfilment_location_id: requestedLocationIds },
+        { select: ["order_id"], take: null }
+      )
+    const movedMatchOrderIds = new Set(branchExtensions.map((e) => e.order_id))
+
     let bookedMatchOrderIds = new Set<string>()
     try {
       const slotService = req.scope.resolve<DeliverySlotModuleService>(
@@ -187,7 +208,7 @@ export const GET = async (
       const optionMatch = (ord.shipping_methods ?? []).some(
         (m) => m?.shipping_option_id && matchingOptionIds.has(m.shipping_option_id)
       )
-      if (fulfillmentMatch || optionMatch || bookedMatchOrderIds.has(ord.id)) {
+      if (fulfillmentMatch || optionMatch || bookedMatchOrderIds.has(ord.id) || movedMatchOrderIds.has(ord.id)) {
         matchedIds.push(ord.id)
       }
     }

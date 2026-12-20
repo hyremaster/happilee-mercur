@@ -159,7 +159,12 @@ export interface SellerMemberDTO {
   created_at: Date
   updated_at: Date
   role_id: string
+  /** "all" branches, or only the stock locations in location_ids. */
+  location_access?: SellerMemberLocationAccess
+  location_ids?: string[] | null
 }
+
+export type SellerMemberLocationAccess = "all" | "selected"
 
 export interface MemberInviteDTO {
   id: string
@@ -169,6 +174,8 @@ export interface MemberInviteDTO {
   expires_at: Date
   role_id: string
   seller_id: string
+  location_access?: SellerMemberLocationAccess
+  location_ids?: string[] | null
   metadata: Record<string, unknown> | null
   created_at: Date
   updated_at: Date
@@ -178,6 +185,8 @@ export interface CreateMemberInviteDTO {
   email: string
   role_id: string
   seller_id: string
+  location_access?: SellerMemberLocationAccess
+  location_ids?: string[] | null
   metadata?: Record<string, unknown> | null
 }
 

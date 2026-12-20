@@ -5,18 +5,24 @@ import {
 
 import { VendorUpdateMemberRoleType } from "../../../validators"
 import {
-  updateMemberRoleWorkflow,
-  removeSellerMemberWorkflow,
-} from "../../../../../../workflows/seller"
+  removeSellerMemberAccessWorkflow,
+  updateSellerMemberAccessWorkflow,
+} from "../../../../../../workflows/seller-role"
+import { getActorAccess } from "../../../../../utils/vendor-access"
 
 export const POST = async (
   req: AuthenticatedMedusaRequest<VendorUpdateMemberRoleType>,
   res: MedusaResponse
 ) => {
-  await updateMemberRoleWorkflow(req.scope).run({
+  const actor = await getActorAccess(req)
+  await updateSellerMemberAccessWorkflow(req.scope).run({
     input: {
+      seller_id: actor.seller_id,
+      actor,
       seller_member_id: req.params.member_id,
       role_id: req.validatedBody.role_id,
+      location_access: req.validatedBody.location_access,
+      location_ids: req.validatedBody.location_ids,
     },
   })
 
@@ -27,10 +33,12 @@ export const DELETE = async (
   req: AuthenticatedMedusaRequest,
   res: MedusaResponse
 ) => {
-  await removeSellerMemberWorkflow(req.scope).run({
+  const actor = await getActorAccess(req)
+  await removeSellerMemberAccessWorkflow(req.scope).run({
     input: {
+      seller_id: actor.seller_id,
+      actor,
       seller_member_id: req.params.member_id,
-      seller_id: req.params.id,
     },
   })
 

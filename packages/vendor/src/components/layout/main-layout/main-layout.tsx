@@ -20,7 +20,7 @@ import { INavItem, NavItem } from "../../layout/nav-item";
 import { Shell } from "../../layout/shell";
 
 import { useLocation, useNavigate } from "react-router-dom";
-import { useMe, useSelectSeller, useSellers } from "../../../hooks/api";
+import { useMe, useSelectSeller, useSellers, useStockLocations } from "../../../hooks/api";
 import { useSearch } from "../../../providers/search-provider";
 import { UserMenu } from "../user-menu";
 import { useDocumentDirection } from "../../../hooks/use-document-direction";
@@ -28,6 +28,8 @@ import { getStoreSwitchTargetPath } from "../../../utils/store-switch";
 import components from "virtual:mercur/components";
 import menuItemsModule from "virtual:mercur/menu-items";
 import { getMenuItemsByType, getNestedMenuItems } from "../../../utils/routes";
+import { useVendorAccess } from "@hooks/api/roles";
+import { isRouteAllowed } from "@lib/route-permissions";
 
 export const MainLayout = () => {
   const Sidebar = components.MainSidebar ? components.MainSidebar : MainSidebar;
@@ -214,6 +216,31 @@ const StoreList = ({ currentSellerId }: { currentSellerId: string }) => {
   );
 };
 
+/** For staff limited to some branches: which ones, under the store name. */
+const MyBranches = () => {
+  const { t } = useTranslation();
+  const { access } = useVendorAccess();
+  const limited = access?.location_access === "selected";
+  const { stock_locations = [] } = useStockLocations({ limit: 500, fields: "id,name" });
+  if (!limited) {
+    return null;
+  }
+  const names = (stock_locations as { id: string; name: string }[])
+    .filter((location) => access.location_ids.includes(location.id))
+    .map((location) => location.name)
+    .join(", ");
+  return (
+    <Text
+      size="xsmall"
+      leading="compact"
+      className="text-ui-fg-subtle truncate px-1.5 pt-1.5"
+      title={names}
+    >
+      {t("users.myBranches", { names: names || "—" })}
+    </Text>
+  );
+};
+
 export const Header = () => {
   const { t } = useTranslation();
   const { seller_member, isPending, isError, error } = useMe();
@@ -287,14 +314,16 @@ export const Header = () => {
           </DropdownMenu.Content>
         )}
       </DropdownMenu>
+      <MyBranches />
     </div>
   );
 };
 
 export const useCoreRoutes = (): Omit<INavItem, "pathname">[] => {
   const { t } = useTranslation();
+  const { access } = useVendorAccess();
 
-  return [
+  const routes: Omit<INavItem, "pathname">[] = [
     {
       icon: <ShoppingCart />,
       label: t("orders.domain"),
@@ -352,6 +381,15 @@ export const useCoreRoutes = (): Omit<INavItem, "pathname">[] => {
       to: "/price-lists",
     },
   ];
+
+  // Hide what the member's role doesn't allow; a parent with an allowed
+  // child stays.
+  return routes
+    .map((route) => ({
+      ...route,
+      items: route.items?.filter((item) => isRouteAllowed(item.to, access)),
+    }))
+    .filter((route) => isRouteAllowed(route.to, access) || (route.items?.length ?? 0) > 0);
 };
 
 const Searchbar = () => {

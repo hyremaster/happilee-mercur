@@ -98,6 +98,14 @@ export function getRouteMap({
                     ],
                   },
                   {
+                    path: "fix",
+                    lazy: () => import("./pages/products/fix"),
+                  },
+                  {
+                    path: "attributes",
+                    lazy: () => import("./pages/products/attributes"),
+                  },
+                  {
                     path: ":id",
                     lazy: async () => {
                       const { loader } = await import("./pages/products/[id]");
@@ -1299,6 +1307,30 @@ export function getRouteMap({
 
                           return { Component: TeamInvite };
                         },
+                      },
+                      {
+                        path: ":member_id/access",
+                        lazy: async () => {
+                          const { TeamMemberAccess } = await import(
+                            "./pages/settings/team/[member_id]/access"
+                          );
+                          return { Component: TeamMemberAccess };
+                        },
+                      },
+                    ],
+                  },
+                  {
+                    path: "roles",
+                    lazy: () => import("./pages/settings/team/roles"),
+                    handle: { breadcrumb: () => t("roles.domain") },
+                    children: [
+                      {
+                        path: "create",
+                        lazy: () => import("./pages/settings/team/roles/create"),
+                      },
+                      {
+                        path: ":id",
+                        lazy: () => import("./pages/settings/team/roles/[id]"),
                       },
                     ],
                   },

@@ -1,5 +1,5 @@
 import { Children, ReactNode } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 
 import { StoreFeatureKey } from "@mercurjs/types";
 
@@ -22,11 +22,14 @@ import { ProductAdditionalAttributesSection } from "./_components/product-additi
 import { ProductShippingProfileSection } from "./_components/product-shipping-profile-section";
 import { ProductSalesChannelSection } from "./_components/product-sales-channel-section";
 import { ProductSaleRulesSection } from "./_components/product-sale-rules-section";
+import { ProductWorkspace } from "./_components/product-workspace/product-workspace";
 
 const Root = ({ children }: { children?: ReactNode }) => {
   const { id } = useParams();
   const { isEnabled } = useStoreFeatures();
   const { product, isLoading, isError, error } = useProduct(id!);
+  const [params] = useSearchParams();
+  const classic = params.get("layout") === "classic";
 
   if (isLoading || !product) {
     return <TwoColumnPageSkeleton mainSections={4} sidebarSections={3} />;
@@ -40,6 +43,38 @@ const Root = ({ children }: { children?: ReactNode }) => {
     <ProductDetailProvider product={product}>
       {Children.count(children) > 0 ? (
         children
+      ) : !classic ? (
+        <ProductWorkspace
+          sections={{
+            content: (
+              <>
+                <ProductGeneralSection />
+                <ProductMediaSection />
+                <ProductContentSections />
+                <ProductOrganizationSection />
+              </>
+            ),
+            price: (
+              <>
+                <ProductPricingSection />
+                <ProductVariantSection />
+              </>
+            ),
+            attributes: (
+              <>
+                <ProductAdditionalAttributesSection product={product} />
+                <ProductAttributeSection />
+              </>
+            ),
+            rules: isEnabled(StoreFeatureKey.PRODUCT_SALE_RULES) ? <ProductSaleRulesSection /> : null,
+            more: (
+              <>
+                <ProductShippingProfileSection />
+                <ProductSalesChannelSection />
+              </>
+            ),
+          }}
+        />
       ) : (
         <TwoColumnPage data={product}>
           <TwoColumnPage.Main>

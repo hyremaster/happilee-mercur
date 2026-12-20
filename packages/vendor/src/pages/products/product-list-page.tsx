@@ -2,6 +2,8 @@ import { Children, ReactNode } from "react";
 
 import { SingleColumnPage } from "@components/layout/pages";
 
+import { ProductsWorkspace } from "./_components/workspace/products-workspace";
+
 import {
   ProductListTable,
   ProductListDataTable,
@@ -14,7 +16,7 @@ import {
 const Root = ({ children }: { children?: ReactNode }) => {
   return (
     <SingleColumnPage>
-      {Children.count(children) > 0 ? children : <ProductListTable />}
+      {Children.count(children) > 0 ? children : <ProductsWorkspace />}
     </SingleColumnPage>
   );
 };
@@ -26,4 +28,5 @@ export const ProductListPage = Object.assign(Root, {
   HeaderActions: ProductListActions,
   HeaderCreateButton: ProductListCreateButton,
   DataTable: ProductListDataTable,
+  Workspace: ProductsWorkspace,
 });

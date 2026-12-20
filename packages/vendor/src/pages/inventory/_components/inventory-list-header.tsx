@@ -1,6 +1,7 @@
 import { Button, Heading, Text } from "@medusajs/ui";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
+import { Can } from "@components/common/can";
 
 export const InventoryListHeader = () => {
   const { t } = useTranslation();
@@ -22,8 +23,10 @@ export const InventoryListCreateButton = () => {
   const { t } = useTranslation();
 
   return (
-    <Button size="small" variant="secondary" asChild>
-      <Link to="create">{t("actions.create")}</Link>
-    </Button>
+    <Can permission="inventory:create">
+      <Button size="small" variant="secondary" asChild>
+        <Link to="create">{t("actions.create")}</Link>
+      </Button>
+    </Can>
   );
 };

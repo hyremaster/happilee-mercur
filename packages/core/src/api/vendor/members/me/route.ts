@@ -9,6 +9,7 @@ import {
 import { HttpTypes } from "@mercurjs/types"
 
 import { updateMemberWorkflow } from "../../../../workflows/seller/workflows"
+import { getActorAccess } from "../../../utils/vendor-access"
 import { VendorUpdateMemberType } from "../validators"
 
 export const GET = async (
@@ -36,8 +37,19 @@ export const GET = async (
   }
 
   const sellerMember = sellerMembers[0]
+  const access = await getActorAccess(req)
 
-  res.json({ seller_member: sellerMember })
+  res.json({
+    seller_member: sellerMember,
+    access: {
+      is_owner: access.is_owner,
+      role_id: access.role_id,
+      permissions: access.permissions,
+      location_access: access.location_access,
+      location_ids: access.location_ids,
+      features: access.features,
+    },
+  })
 }
 
 export const POST = async (

@@ -36,7 +36,16 @@ export async function ensureSellerMiddleware(
   const { data: sellerMembers } = await query.graph(
     {
       entity: "seller_member",
-      fields: ["id", "seller_id", "member_id", "role_id", "seller.*"],
+      fields: [
+        "id",
+        "seller_id",
+        "member_id",
+        "role_id",
+        "is_owner",
+        "location_access",
+        "location_ids",
+        "seller.*",
+      ],
       filters: {
         seller_id: sellerId,
         member_id: memberId,
@@ -56,10 +65,13 @@ export async function ensureSellerMiddleware(
 
   const sellerMember = sellerMembers[0]
 
+  const limited = !sellerMember.is_owner && sellerMember.location_access === "selected"
+
   req.seller_context = {
     seller_id: sellerId,
     seller_member: sellerMember,
     currency_code: sellerMember.seller.currency_code,
+    allowed_location_ids: limited ? (sellerMember.location_ids ?? []) : null,
   } as SellerContext
 
   if (sellerMember.role_id) {

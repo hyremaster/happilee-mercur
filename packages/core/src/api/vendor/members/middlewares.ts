@@ -12,6 +12,9 @@ const retrieveVendorMemberMeQueryConfig = {
   defaults: [
     "id",
     "is_owner",
+    "role_id",
+    "location_access",
+    "location_ids",
     "member.*",
     "rbac_role.*",
     "seller.*",

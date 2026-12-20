@@ -1,8 +1,8 @@
 import { Children, ReactNode } from "react";
-import { useLoaderData, useParams } from "react-router-dom";
+import { useLoaderData, useParams, useSearchParams } from "react-router-dom";
 
 import { TwoColumnPageSkeleton } from "@components/common/skeleton";
-import { TwoColumnPage } from "@components/layout/pages";
+import { SingleColumnPage, TwoColumnPage } from "@components/layout/pages";
 import { useOrder } from "@hooks/api/orders";
 
 import { OrderCustomerSection } from "./_components/order-customer-section";
@@ -12,6 +12,7 @@ import { OrderGeneralSection } from "./_components/order-general-section";
 import { OrderPaymentSection } from "./_components/order-payment-section";
 import { OrderStoreStatusSection } from "./_components/order-store-status-section";
 import { OrderSummarySection } from "./_components/order-summary-section";
+import { OrderWorkspace, type WorkspaceOrder } from "../_components/order-desk/order-workspace";
 import { DEFAULT_FIELDS } from "./constants";
 
 import type { loader } from "./loader";
@@ -19,6 +20,8 @@ import type { loader } from "./loader";
 const Root = ({ children }: { children?: ReactNode }) => {
   const initialData = useLoaderData() as Awaited<ReturnType<typeof loader>>;
   const { id } = useParams();
+  const [params] = useSearchParams();
+  const legacy = params.get("legacy") === "1";
 
   const { order, isLoading, isError, error } = useOrder(
     id!,
@@ -59,6 +62,11 @@ const Root = ({ children }: { children?: ReactNode }) => {
       {Children.count(children) > 0 ? (
         children
       ) : (
+        !legacy ? (
+          <SingleColumnPage hasOutlet>
+            <OrderWorkspace order={order as unknown as WorkspaceOrder} />
+          </SingleColumnPage>
+        ) : (
         <TwoColumnPage data={order} hasOutlet>
           <TwoColumnPage.Main>
             <OrderGeneralSection order={order} />
@@ -72,6 +80,7 @@ const Root = ({ children }: { children?: ReactNode }) => {
             <OrderCustomerSection order={order} />
           </TwoColumnPage.Sidebar>
         </TwoColumnPage>
+        )
       )}
     </>
   );

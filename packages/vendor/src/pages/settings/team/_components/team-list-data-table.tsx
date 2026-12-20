@@ -1,28 +1,27 @@
 import { useMemo } from "react";
 
-import { Trash } from "@medusajs/icons";
+import { PencilSquare, Trash } from "@medusajs/icons";
 import { keepPreviousData } from "@tanstack/react-query";
 import { createColumnHelper } from "@tanstack/react-table";
 import { useTranslation } from "react-i18next";
-import { toast } from "@medusajs/ui";
+import { Badge, toast } from "@medusajs/ui";
 
 import { ActionMenu } from "@components/common/action-menu";
 import { _DataTable } from "@components/table/data-table";
 import { DateCell } from "@components/table/table-cells/common/date-cell";
-import { useMe, useSellerMembers, useRemoveSellerMember } from "@hooks/api";
+import {
+  useMe,
+  useSellerMembers,
+  useRemoveSellerMember,
+  useStockLocations,
+  useVendorAccess,
+  useVendorRoles,
+} from "@hooks/api";
 import { useMemberTableQuery } from "@hooks/table/query";
 import { useDataTable } from "@hooks/use-data-table";
-import { SellerMemberDTO, SellerRole } from "@mercurjs/types";
+import { SellerMemberDTO } from "@mercurjs/types";
 
 const PAGE_SIZE = 20;
-
-const ROLE_TRANSLATION_MAP: Record<string, string> = {
-  [SellerRole.SELLER_ADMINISTRATION]: "users.roles.administration",
-  [SellerRole.INVENTORY_MANAGEMENT]: "users.roles.inventoryManagement",
-  [SellerRole.ORDER_MANAGEMENT]: "users.roles.orderManagement",
-  [SellerRole.ACCOUNTING]: "users.roles.accounting",
-  [SellerRole.SUPPORT]: "users.roles.support",
-};
 
 export const TeamListDataTable = () => {
   const { t } = useTranslation();
@@ -39,10 +38,10 @@ export const TeamListDataTable = () => {
     },
   );
 
-  const columns = useColumns(sellerId!);
+  const columns = useColumns(sellerId!, seller_member?.id);
 
   const { table } = useDataTable({
-    data: (seller_members as SellerMember[]) ?? [],
+    data: (seller_members as SellerMemberDTO[]) ?? [],
     columns,
     enablePagination: true,
     count,
@@ -76,21 +75,46 @@ export const TeamListDataTable = () => {
 
 const columnHelper = createColumnHelper<SellerMemberDTO>();
 
-const useColumns = (sellerId: string) => {
+const useColumns = (sellerId: string, mySellerMemberId?: string) => {
   const { t } = useTranslation();
+  const { roles = [] } = useVendorRoles();
+  const { stock_locations = [] } = useStockLocations({ limit: 500, fields: "id,name" });
+
+  const roleNames = useMemo(
+    () => new Map(roles.map((role) => [role.id, role.name])),
+    [roles]
+  );
+  const branchNames = useMemo(
+    () =>
+      new Map(
+        (stock_locations as { id: string; name: string }[]).map((l) => [l.id, l.name])
+      ),
+    [stock_locations]
+  );
 
   return useMemo(
     () => [
       columnHelper.accessor("member.email", {
         header: () => (
           <div className="flex h-full w-full items-center">
-            <span>{t("fields.email")}</span>
+            <span>{t("users.columns.user")}</span>
           </div>
         ),
         cell: ({ row }) => {
+          const isYou = row.original.id === mySellerMemberId;
           return (
-            <div className="flex size-full items-center overflow-hidden">
+            <div className="flex size-full items-center gap-x-2 overflow-hidden">
               <span className="truncate">{row.original.member?.email}</span>
+              {row.original.is_owner && (
+                <Badge size="2xsmall" color="grey">
+                  {t("users.owner")}
+                </Badge>
+              )}
+              {isYou && (
+                <Badge size="2xsmall" color="blue">
+                  {t("users.you")}
+                </Badge>
+              )}
             </div>
           );
         },
@@ -98,17 +122,38 @@ const useColumns = (sellerId: string) => {
       columnHelper.accessor("role_id", {
         header: () => (
           <div className="flex h-full w-full items-center">
-            <span>{t("fields.role")}</span>
+            <span>{t("users.columns.role")}</span>
+          </div>
+        ),
+        cell: ({ row }) => (
+          <div className="flex size-full items-center overflow-hidden">
+            <span className="truncate">{roleNames.get(row.original.role_id) ?? "-"}</span>
+          </div>
+        ),
+      }),
+      columnHelper.display({
+        id: "branches",
+        header: () => (
+          <div className="flex h-full w-full items-center">
+            <span>{t("users.columns.branches")}</span>
           </div>
         ),
         cell: ({ row }) => {
-          const roleId = row.original.role_id;
-          const translationKey = ROLE_TRANSLATION_MAP[roleId];
-          const label = translationKey ? t(translationKey) : "-";
-
+          const member = row.original;
+          if (member.is_owner || member.location_access !== "selected") {
+            return (
+              <Badge size="2xsmall" color="blue">
+                {t("users.allBranches")}
+              </Badge>
+            );
+          }
+          const names = (member.location_ids ?? []).map((id) => branchNames.get(id) ?? id);
           return (
             <div className="flex size-full items-center overflow-hidden">
-              <span className="truncate">{label}</span>
+              <span className="truncate" title={names.join(", ")}>
+                {names.slice(0, 2).join(", ")}
+                {names.length > 2 ? ` +${names.length - 2}` : ""}
+              </span>
             </div>
           );
         },
@@ -126,27 +171,35 @@ const useColumns = (sellerId: string) => {
       }),
       columnHelper.display({
         id: "actions",
-        cell: ({ row }) => {
-          return <MemberActions member={row.original} sellerId={sellerId} />;
-        },
+        cell: ({ row }) => (
+          <MemberActions
+            member={row.original}
+            sellerId={sellerId}
+            isYou={row.original.id === mySellerMemberId}
+          />
+        ),
       }),
     ],
-    [t, sellerId],
+    [t, sellerId, mySellerMemberId, roleNames, branchNames]
   );
 };
 
 const MemberActions = ({
   member,
   sellerId,
+  isYou,
 }: {
   member: SellerMemberDTO;
   sellerId: string;
+  isYou: boolean;
 }) => {
   const { t } = useTranslation();
-  const { mutateAsync: removeMember } = useRemoveSellerMember(
-    sellerId,
-    member.id,
-  );
+  const { can } = useVendorAccess();
+  const { mutateAsync: removeMember } = useRemoveSellerMember(sellerId, member.id);
+
+  if (member.is_owner || isYou) {
+    return null;
+  }
 
   const handleRemove = async () => {
     try {
@@ -154,26 +207,25 @@ const MemberActions = ({
       toast.success(
         t("users.deleteUserSuccess", {
           name: member.member?.email,
-        }),
+        })
       );
     } catch (e) {
       toast.error((e as Error).message);
     }
   };
 
-  return (
-    <ActionMenu
-      groups={[
-        {
-          actions: [
-            {
-              icon: <Trash />,
-              label: t("actions.remove"),
-              onClick: handleRemove,
-            },
-          ],
-        },
-      ]}
-    />
-  );
+  const actions = [
+    ...(can("seller_member:update")
+      ? [{ icon: <PencilSquare />, label: t("users.editAccess"), to: `${member.id}/access` }]
+      : []),
+    ...(can("seller_member:delete")
+      ? [{ icon: <Trash />, label: t("actions.remove"), onClick: handleRemove }]
+      : []),
+  ];
+
+  if (!actions.length) {
+    return null;
+  }
+
+  return <ActionMenu groups={[{ actions }]} />;
 };
