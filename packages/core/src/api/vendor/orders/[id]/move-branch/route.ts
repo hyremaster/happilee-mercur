@@ -13,6 +13,7 @@ import {
 import type MarketplaceProfileModuleService from "../../../../../modules/marketplace-profile/service"
 import { computeOrderBranchOptions } from "../../../../../workflows/marketplace-profile/utils/order-branch-options"
 import { resolveOrderStoreStatusContext } from "../../../../../workflows/marketplace-profile"
+import { MarketplaceOrderStatusWorkflowEvents } from "../../../../../workflows/events"
 import { validateSellerStockLocation } from "../../../stock-locations/helpers"
 import { validateSellerOrder } from "../../helpers"
 import { VendorMoveOrderBranchType } from "../../validators"
@@ -117,6 +118,18 @@ export const POST = async (
       metadata: { kind: "branch_move", from_location_id: from?.id ?? null, to_location_id: targetId },
     },
   ])
+
+  await req.scope.resolve(Modules.EVENT_BUS).emit({
+    name: MarketplaceOrderStatusWorkflowEvents.BRANCH_MOVED,
+    data: {
+      order_id: orderId,
+      seller_id: sellerId,
+      from_location_id: from?.id ?? null,
+      to_location_id: targetId,
+      changed_by: req.auth_context.actor_id,
+      reason: reason ?? null,
+    },
+  })
 
   res.json({ location_id: targetId, location_name: target.name })
 }

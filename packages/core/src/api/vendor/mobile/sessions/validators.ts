@@ -11,3 +11,9 @@ export type VendorRefreshMobileSessionType = z.infer<typeof VendorRefreshMobileS
 export const VendorRefreshMobileSession = z.object({
   refresh_token: z.string().min(10).max(200),
 })
+
+export type VendorSetPushTokenType = z.infer<typeof VendorSetPushToken>
+export const VendorSetPushToken = z.object({
+  token: z.string().min(20).max(4096),
+  provider: z.literal("fcm").optional(),
+})

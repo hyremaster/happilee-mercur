@@ -2,7 +2,11 @@ import { authenticate, validateAndTransformBody } from "@medusajs/framework"
 import { MiddlewareRoute } from "@medusajs/medusa"
 
 import { clientIp, memberSessionGuard, rateLimit } from "../../../utils"
-import { VendorCreateMobileSession, VendorRefreshMobileSession } from "./validators"
+import {
+  VendorCreateMobileSession,
+  VendorRefreshMobileSession,
+  VendorSetPushToken,
+} from "./validators"
 
 // These routes don't need a selected store (x-seller-id): they are about the
 // signed-in person's devices. /vendor/* skips its own auth for them.
@@ -34,6 +38,16 @@ export const vendorMobileSessionsMiddlewares: MiddlewareRoute[] = [
   {
     method: ["DELETE"],
     matcher: "/vendor/mobile/sessions/current",
+    middlewares: [member, memberSessionGuard],
+  },
+  {
+    method: ["POST"],
+    matcher: "/vendor/mobile/sessions/current/push-token",
+    middlewares: [member, memberSessionGuard, validateAndTransformBody(VendorSetPushToken)],
+  },
+  {
+    method: ["DELETE"],
+    matcher: "/vendor/mobile/sessions/current/push-token",
     middlewares: [member, memberSessionGuard],
   },
   {

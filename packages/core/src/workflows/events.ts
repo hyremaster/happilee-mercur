@@ -26,10 +26,20 @@ export const MarketplaceOrderStatusWorkflowEvents = {
    *   order_id, // The ID of the order
    *   seller_id, // The ID of the seller
    *   status, // The new StoreOrderStatusType
+   *   changed_by, // Member who changed it, if any
    * }
    * ```
    */
   UPDATED: "order.store_status.updated",
+  /**
+   * Emitted when a seller order moves to another branch.
+   *
+   * @eventPayload
+   * ```ts
+   * { order_id, seller_id, from_location_id, to_location_id, changed_by, reason }
+   * ```
+   */
+  BRANCH_MOVED: "order.branch_moved",
 }
 
 export const SellerWorkflowEvents = {
