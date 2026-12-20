@@ -316,6 +316,16 @@ export const VendorSetVariantAvailability = z
   })
   .strict()
 
+export type VendorSetProductAvailabilityType = z.infer<typeof VendorSetProductAvailability>
+export const VendorSetProductAvailability = z
+  .object({
+    is_available: z.boolean(),
+    unavailable_until: z.coerce.date().nullish(),
+    // Only these variants; left out: every variant of the product.
+    variant_ids: z.array(z.string()).min(1).max(200).optional(),
+  })
+  .strict()
+
 /** Store overrides of a product's sale rules. Left out: unchanged; null: use the synced value. */
 export type VendorSetProductSaleRulesType = z.infer<typeof VendorSetProductSaleRules>
 export const VendorSetProductSaleRules = z

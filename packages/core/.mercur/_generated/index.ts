@@ -720,6 +720,7 @@ export type Routes = {
                 attributes: typeof import("../../src/api/vendor/products/[id]/attributes/route") & {
                     $attributeId: typeof import("../../src/api/vendor/products/[id]/attributes/[attribute_id]/route");
                 };
+                availability: typeof import("../../src/api/vendor/products/[id]/availability/route");
                 pricing: typeof import("../../src/api/vendor/products/[id]/pricing/route");
                 saleRules: typeof import("../../src/api/vendor/products/[id]/sale-rules/route");
             };
@@ -884,6 +885,7 @@ export type Routes = {
         mobile: {
             config: typeof import("../../src/api/vendor/mobile/config/route");
             notificationSettings: typeof import("../../src/api/vendor/mobile/notification-settings/route");
+            productLookup: typeof import("../../src/api/vendor/mobile/product-lookup/route");
             sessions: typeof import("../../src/api/vendor/mobile/sessions/route") & {
                 $id: typeof import("../../src/api/vendor/mobile/sessions/[id]/route");
                 current: typeof import("../../src/api/vendor/mobile/sessions/current/route") & {

@@ -218,6 +218,7 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
   },
   nested("/vendor/products/:id/*", "product"),
   { path: "/vendor/product-variants", methods: { GET: p("product", "read") } },
+  { path: "/vendor/mobile/product-lookup", methods: { GET: p("product", "read") } },
   { path: "/vendor/product-overview", methods: { GET: p("product", "read") } },
   { path: "/vendor/product-overview/:id", methods: { GET: p("product", "read") } },
   { path: "/vendor/product-batch", methods: { POST: p("product", "update") } },
