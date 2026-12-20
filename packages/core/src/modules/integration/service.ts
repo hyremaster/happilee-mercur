@@ -113,6 +113,7 @@ import {
 } from "./utils/catalog-staging"
 import {
   maskCredentialValues,
+  assertSecretsFollowAddress,
   mergeFieldValues,
   validateFieldValues,
 } from "./utils/fields"
@@ -301,6 +302,16 @@ class IntegrationModuleService extends MedusaService({
       input.settings,
       storedSettings
     )
+
+    if (existing && stored.readable) {
+      assertSecretsFollowAddress(
+        definition.credential_fields,
+        definition.setting_fields ?? [],
+        input.credentials,
+        { credentials: storedCredentials, settings: storedSettings },
+        { credentials, settings }
+      )
+    }
 
     validateFieldValues(definition.credential_fields, credentials, "credentials")
     validateFieldValues(definition.setting_fields ?? [], settings, "settings")
