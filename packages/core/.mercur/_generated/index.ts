@@ -723,6 +723,7 @@ export type Routes = {
                 pricing: typeof import("../../src/api/vendor/products/[id]/pricing/route");
                 saleRules: typeof import("../../src/api/vendor/products/[id]/sale-rules/route");
             };
+            batch: typeof import("../../src/api/vendor/products/batch/route");
         };
         promotions: typeof import("../../src/api/vendor/promotions/route") & {
             $id: typeof import("../../src/api/vendor/promotions/[id]/route") & {
@@ -824,6 +825,9 @@ export type Routes = {
         attributes: typeof import("../../src/api/vendor/attributes/route") & {
             $id: typeof import("../../src/api/vendor/attributes/[id]/route");
         };
+        auth: {
+            methods: typeof import("../../src/api/vendor/auth/methods/route");
+        };
         brands: typeof import("../../src/api/vendor/brands/route") & {
             $id: typeof import("../../src/api/vendor/brands/[id]/route") & {
                 products: typeof import("../../src/api/vendor/brands/[id]/products/route");
@@ -878,6 +882,7 @@ export type Routes = {
             me: typeof import("../../src/api/vendor/members/me/route");
         };
         mobile: {
+            config: typeof import("../../src/api/vendor/mobile/config/route");
             notificationSettings: typeof import("../../src/api/vendor/mobile/notification-settings/route");
             sessions: typeof import("../../src/api/vendor/mobile/sessions/route") & {
                 $id: typeof import("../../src/api/vendor/mobile/sessions/[id]/route");

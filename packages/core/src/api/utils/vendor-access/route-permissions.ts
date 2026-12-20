@@ -97,6 +97,8 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
   // Mobile device sessions authenticate themselves and need no store.
   { path: "/vendor/mobile/sessions", methods: { GET: PUBLIC, POST: PUBLIC } },
   { path: "/vendor/mobile/sessions/refresh", methods: { POST: PUBLIC } },
+  { path: "/vendor/auth/methods", methods: { GET: PUBLIC } },
+  { path: "/vendor/mobile/config", methods: { GET: PUBLIC } },
   { path: "/vendor/mobile/sessions/current", methods: { DELETE: PUBLIC } },
   {
     path: "/vendor/mobile/sessions/current/push-token",
