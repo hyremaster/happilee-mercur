@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest"
 
-import { listProductNames, nextProductStatus } from "../product-status"
+import { describeNotReady, nextProductStatus } from "../product-status"
 
 describe("nextProductStatus", () => {
   test("offers publish on a draft and draft on a published product", () => {
@@ -15,14 +15,30 @@ describe("nextProductStatus", () => {
   })
 })
 
-describe("listProductNames", () => {
-  const products = ["A", "B", "C", "D", "E"].map((title) => ({ id: title, title }))
+describe("describeNotReady", () => {
+  const label = (check: string) => check.toUpperCase()
 
-  test("names up to three products", () => {
-    expect(listProductNames(products.slice(0, 3))).toEqual({ names: "A, B, C", more: 0 })
+  test("names each product with what it still needs", () => {
+    expect(
+      describeNotReady(
+        [
+          { id: "1", title: "A", missing: ["photo", "price"] },
+          { id: "2", title: "B", missing: [] },
+        ],
+        label
+      )
+    ).toEqual({ names: "A (PHOTO, PRICE), B", more: 0 })
   })
 
-  test("counts the rest", () => {
-    expect(listProductNames(products)).toEqual({ names: "A, B, C", more: 2 })
+  test("names up to three products and counts the rest", () => {
+    const products = ["A", "B", "C", "D", "E"].map((title) => ({
+      id: title,
+      title,
+      missing: ["category" as const],
+    }))
+    expect(describeNotReady(products, label)).toEqual({
+      names: "A (CATEGORY), B (CATEGORY), C (CATEGORY)",
+      more: 2,
+    })
   })
 })

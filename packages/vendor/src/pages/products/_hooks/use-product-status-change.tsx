@@ -6,34 +6,30 @@ import { HttpTypes } from "@mercurjs/types"
 import type { Action } from "@components/common/action-menu"
 import { useBatchUpdateProducts } from "@hooks/api/products"
 import {
-  listProductNames,
+  describeNotReady,
   nextProductStatus,
   ProductStatusTarget,
 } from "../_lib/product-status"
 
-/** Tells the user which products stayed in draft, and which went live with no image. */
+/** Tells the user which products stayed off the store, and what each still needs. */
 export const useProductStatusNotices = () => {
   const { t } = useTranslation()
 
-  const describe = (products: HttpTypes.VendorBatchProductNotice[]) => {
-    const { names, more } = listProductNames(products)
-    return more ? t("products.statusChange.namesAndMore", { names, count: more }) : names
-  }
-
   return (result: HttpTypes.VendorBatchUpdateProductsResponse) => {
-    if (result.without_image.length) {
-      toast.warning(
-        t("products.statusChange.withoutImage", { count: result.without_image.length }),
-        { description: describe(result.without_image) }
-      )
+    if (!result.not_ready.length) {
+      return
     }
-    // Last, so it sits on top of the other messages.
-    if (result.without_price.length) {
-      toast.error(
-        t("products.statusChange.withoutPrice", { count: result.without_price.length }),
-        { description: describe(result.without_price) }
-      )
-    }
+    const { names, more } = describeNotReady(result.not_ready, (check) =>
+      t(`productWorkspace.checks.${check}`)
+    )
+    toast.error(
+      t("products.statusChange.notReady", { count: result.not_ready.length }),
+      {
+        description: more
+          ? t("products.statusChange.namesAndMore", { names, count: more })
+          : names,
+      }
+    )
   }
 }
 
@@ -53,7 +49,9 @@ export const useProductStatusChange = () => {
         onSuccess: (result) => {
           if (result.updated.length) {
             toast.success(
-              t(`products.statusChange.${status}`, { count: result.updated.length })
+              status === "published"
+                ? t("productWorkspace.toast.published", { count: result.updated.length })
+                : t("productWorkspace.toast.offlineMany", { count: result.updated.length })
             )
           }
           showNotices(result)
@@ -65,7 +63,7 @@ export const useProductStatusChange = () => {
     ).catch(() => undefined)
   }
 
-  /** The Publish or Move to draft entry for one product's menu. */
+  /** The Put on store or Take off store entry for one product's menu. */
   const statusActions = (product: { id: string; status?: string | null }): Action[] => {
     const target = nextProductStatus(product.status)
     if (!target) {
@@ -74,8 +72,7 @@ export const useProductStatusChange = () => {
     return [
       {
         icon: target === "published" ? <CheckCircle /> : <EyeSlash />,
-        label:
-          target === "published" ? t("actions.publish") : t("products.statusChange.moveToDraft"),
+        label: target === "published" ? t("productWorkspace.putOn") : t("productWorkspace.takeOff"),
         disabled: isPending,
         onClick: () => void changeStatus([product.id], target),
       },

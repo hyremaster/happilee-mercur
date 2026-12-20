@@ -6,7 +6,7 @@ import {
 import { createStep, StepResponse } from "@medusajs/framework/workflows-sdk"
 import type { HttpTypes } from "@mercurjs/types"
 
-import { loadVariantPricing } from "../../store-pricing"
+import { loadProductSummaries } from "../../product-overview"
 
 type Notice = HttpTypes.VendorBatchProductNotice
 type Update = HttpTypes.VendorBatchProductUpdate
@@ -18,23 +18,21 @@ export type PlanBatchProductUpdateInput = {
 
 export type BatchProductUpdatePlan = {
   updates: Update[]
-  /** Not published, because shoppers would see no price. */
-  without_price: Notice[]
-  /** Published, but with no picture to show. */
-  without_image: Notice[]
+  /** Not published: each still misses something it needs to go on the store. */
+  not_ready: Notice[]
 }
 
 type ProductRow = {
   id: string
   title: string
   status: string
-  thumbnail?: string | null
-  images?: { id: string }[] | null
 }
 
 /**
  * Checks the products belong to the seller and works out what to change. A
- * product with no price keeps its status; its other changes still apply.
+ * product publishes only when it passes the same readiness checks as the
+ * products workspace (photo, category, price, required details); otherwise it
+ * keeps its status and its other changes still apply.
  */
 export const planBatchProductUpdateStep = createStep(
   "plan-batch-product-update",
@@ -48,17 +46,17 @@ export const planBatchProductUpdateStep = createStep(
       filters: { seller_id: input.seller_id, product_id: ids },
     })
     const owned = new Set(links.map((l) => l.product_id))
-    const missing = ids.filter((id) => !owned.has(id))
-    if (missing.length) {
+    const foreign = ids.filter((id) => !owned.has(id))
+    if (foreign.length) {
       throw new MedusaError(
         MedusaError.Types.NOT_FOUND,
-        `Products with ids: ${missing.join(", ")} were not found`
+        `Products with ids: ${foreign.join(", ")} were not found`
       )
     }
 
     const { data } = await query.graph({
       entity: "product",
-      fields: ["id", "title", "status", "thumbnail", "images.id"],
+      fields: ["id", "title", "status"],
       filters: { id: ids },
     })
     const products = new Map((data as ProductRow[]).map((p) => [p.id, p]))
@@ -71,23 +69,15 @@ export const planBatchProductUpdateStep = createStep(
       )
       .map((u) => u.id)
 
-    const priced = new Set<string>()
-    if (publishing.length) {
-      const { variants } = await loadVariantPricing(container, input.seller_id, {
-        product_ids: publishing,
-      })
-      for (const variant of variants) {
-        if ((variant.effective_price ?? 0) > 0) {
-          priced.add(variant.product_id)
-        }
-      }
-    }
-
-    const notice = (id: string): Notice => ({
-      id,
-      title: products.get(id)?.title ?? "",
-    })
-    const blocked = new Set(publishing.filter((id) => !priced.has(id)))
+    // Same readiness checks as the products workspace.
+    const summaries = new Map(
+      (await loadProductSummaries(container, input.seller_id, publishing)).map(
+        (summary) => [summary.id, summary]
+      )
+    )
+    const blocked = new Set(
+      publishing.filter((id) => !summaries.get(id)?.can_go_live)
+    )
 
     const updates = input.update
       .map(({ status, ...rest }): Update =>
@@ -97,13 +87,11 @@ export const planBatchProductUpdateStep = createStep(
 
     return new StepResponse<BatchProductUpdatePlan>({
       updates,
-      without_price: [...blocked].map(notice),
-      without_image: publishing
-        .filter((id) => {
-          const product = products.get(id)
-          return !blocked.has(id) && !product?.thumbnail && !product?.images?.length
-        })
-        .map(notice),
+      not_ready: [...blocked].map((id) => ({
+        id,
+        title: products.get(id)?.title ?? "",
+        missing: summaries.get(id)?.missing_required ?? [],
+      })),
     })
   }
 )

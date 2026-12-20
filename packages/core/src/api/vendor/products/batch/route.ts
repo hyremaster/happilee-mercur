@@ -12,8 +12,8 @@ import { batchUpdateSellerProductsWorkflow } from "../../../../workflows/product
 import type { VendorBatchUpdateProductsType } from "../validators"
 
 // POST /vendor/products/batch: change the status, title or discountable flag of
-// several products. Products with no price are not published; they are listed in
-// `without_price`.
+// several products. Products that miss something they need to go on the store
+// stay as they are and come back in `not_ready`.
 export const POST = async (
   req: AuthenticatedMedusaRequest<VendorBatchUpdateProductsType>,
   res: MedusaResponse<HttpTypes.VendorBatchUpdateProductsResponse>
@@ -43,7 +43,6 @@ export const POST = async (
 
   res.json({
     updated: result.updates.map((u) => u.id),
-    without_price: result.without_price,
-    without_image: result.without_image,
+    not_ready: result.not_ready,
   })
 }

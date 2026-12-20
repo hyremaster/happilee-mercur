@@ -141,12 +141,12 @@ export const ProductListDataTable = () => {
         {
           action: (selection) =>
             changeStatus(Object.keys(selection), "published"),
-          label: t("actions.publish"),
+          label: t("productWorkspace.putOn"),
           shortcut: "p",
         },
         {
           action: (selection) => changeStatus(Object.keys(selection), "draft"),
-          label: t("products.statusChange.moveToDraft"),
+          label: t("productWorkspace.takeOff"),
           shortcut: "m",
         },
         {

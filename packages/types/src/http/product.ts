@@ -58,15 +58,15 @@ export interface VendorBatchProductUpdate {
 export interface VendorBatchProductNotice {
   id: string
   title: string
+  /** What the product still needs before it can go on the store. */
+  missing: import("../product-overview").ProductRequiredCheck[]
 }
 
 export interface VendorBatchUpdateProductsResponse {
   /** Products that were changed. */
   updated: string[]
-  /** Products left unpublished because no variant has a price. */
-  without_price: VendorBatchProductNotice[]
-  /** Products that were published without any image. */
-  without_image: VendorBatchProductNotice[]
+  /** Products left off the store because they miss something they need. */
+  not_ready: VendorBatchProductNotice[]
 }
 
 export interface VendorProduct extends ProductDTO {

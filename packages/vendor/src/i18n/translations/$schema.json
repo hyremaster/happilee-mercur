@@ -2949,38 +2949,17 @@
         "statusChange": {
           "type": "object",
           "properties": {
-            "published_one": {
+            "notReady_one": {
               "type": "string"
             },
-            "published_other": {
-              "type": "string"
-            },
-            "draft_one": {
-              "type": "string"
-            },
-            "draft_other": {
-              "type": "string"
-            },
-            "moveToDraft": {
-              "type": "string"
-            },
-            "withoutPrice_one": {
-              "type": "string"
-            },
-            "withoutPrice_other": {
-              "type": "string"
-            },
-            "withoutImage_one": {
-              "type": "string"
-            },
-            "withoutImage_other": {
+            "notReady_other": {
               "type": "string"
             },
             "namesAndMore": {
               "type": "string"
             }
           },
-          "required": ["published_one", "published_other", "draft_one", "draft_other", "moveToDraft", "withoutPrice_one", "withoutPrice_other", "withoutImage_one", "withoutImage_other", "namesAndMore"],
+          "required": ["notReady_one", "notReady_other", "namesAndMore"],
           "additionalProperties": false
         }
       },
