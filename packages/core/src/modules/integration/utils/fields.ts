@@ -49,6 +49,54 @@ export function mergeFieldValues(
   return result
 }
 
+/** Same address apart from case and trailing slashes. */
+const sameAddress = (a: IntegrationValue | undefined, b: IntegrationValue | undefined) =>
+  String(a ?? "").trim().replace(/\/+$/, "").toLowerCase() ===
+  String(b ?? "").trim().replace(/\/+$/, "").toLowerCase()
+
+/**
+ * Saved secrets are only ever sent to the address they were saved with. When a
+ * request changes an address (`url` field), every saved secret must be entered
+ * again in the same request: otherwise anyone allowed to edit the connection
+ * could point it at their own server and receive the key without seeing it.
+ */
+export function assertSecretsFollowAddress(
+  credentialFields: IntegrationFieldDefinition[],
+  settingFields: IntegrationFieldDefinition[],
+  incomingCredentials: IntegrationValues | undefined,
+  stored: { credentials: IntegrationValues; settings: IntegrationValues },
+  merged: { credentials: IntegrationValues; settings: IntegrationValues }
+): void {
+  const changedAddresses = [
+    ...credentialFields.filter(
+      (f) => f.type === "url" && f.key in stored.credentials &&
+        !sameAddress(merged.credentials[f.key], stored.credentials[f.key])
+    ),
+    ...settingFields.filter(
+      (f) => f.type === "url" && f.key in stored.settings &&
+        !sameAddress(merged.settings[f.key], stored.settings[f.key])
+    ),
+  ]
+  if (!changedAddresses.length) {
+    return
+  }
+  const reused = credentialFields.filter((f) => {
+    if (f.type !== "secret" || isBlank(stored.credentials[f.key])) {
+      return false
+    }
+    const sent = incomingCredentials?.[f.key]
+    return isBlank(sent) || isMaskedSecret(sent)
+  })
+  if (reused.length) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      `Re-enter ${reused.map((f) => f.label).join(", ")}: the ${changedAddresses
+        .map((f) => f.label)
+        .join(", ")} changed, and saved secrets are only sent to the address they were saved with.`
+    )
+  }
+}
+
 /** Generic checks driven by the field descriptors (required, type, options). */
 export function validateFieldValues(
   fields: IntegrationFieldDefinition[],

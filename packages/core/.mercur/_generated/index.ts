@@ -790,14 +790,19 @@ export type Routes = {
                 members: typeof import("../../src/api/vendor/sellers/[id]/members/route") & {
                     $memberId: typeof import("../../src/api/vendor/sellers/[id]/members/[member_id]/route");
                     invites: typeof import("../../src/api/vendor/sellers/[id]/members/invites/route") & {
-                        $inviteId: {
+                        $inviteId: typeof import("../../src/api/vendor/sellers/[id]/members/invites/[invite_id]/route") & {
                             link: typeof import("../../src/api/vendor/sellers/[id]/members/invites/[invite_id]/link/route");
+                            resend: typeof import("../../src/api/vendor/sellers/[id]/members/invites/[invite_id]/resend/route");
                         };
                     };
                     me: typeof import("../../src/api/vendor/sellers/[id]/members/me/route");
                 };
                 paymentDetails: typeof import("../../src/api/vendor/sellers/[id]/payment-details/route");
                 professionalDetails: typeof import("../../src/api/vendor/sellers/[id]/professional-details/route");
+                team: {
+                    activity: typeof import("../../src/api/vendor/sellers/[id]/team/activity/route");
+                    ownership: typeof import("../../src/api/vendor/sellers/[id]/team/ownership/route");
+                };
             };
             select: typeof import("../../src/api/vendor/sellers/select/route");
         };
