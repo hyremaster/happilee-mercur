@@ -929,6 +929,11 @@
       "description": "Edit multiple products at once.",
       "noChanges": "No changes to save.",
       "success": "Products updated successfully."
+    },
+    "statusChange": {
+      "notReady_one": "1 product wasn't put on the store",
+      "notReady_other": "{{count}} products weren't put on the store",
+      "namesAndMore": "{{names}} and {{count}} more"
     }
   },
   "collections": {

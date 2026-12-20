@@ -22,6 +22,7 @@ import { useProductTableColumns } from "@hooks/table/columns/use-product-table-c
 import { useProductTableFilters } from "@hooks/table/filters/use-product-table-filters";
 import { useProductTableQuery } from "@hooks/table/query/use-product-table-query";
 import { useDataTable } from "@hooks/use-data-table";
+import { useProductStatusChange } from "../../_hooks/use-product-status-change";
 
 export const PAGE_SIZE = 10;
 
@@ -68,6 +69,7 @@ export const ProductListDataTable = () => {
   });
 
   const { mutateAsync } = useBulkDeleteProducts();
+  const { changeStatus } = useProductStatusChange();
   const prompt = usePrompt();
 
   const handleDelete = async () => {
@@ -137,7 +139,18 @@ export const ProductListDataTable = () => {
       ]}
       commands={[
         {
-          action: () => {
+          action: (selection) =>
+            changeStatus(Object.keys(selection), "published"),
+          label: t("productWorkspace.putOn"),
+          shortcut: "p",
+        },
+        {
+          action: (selection) => changeStatus(Object.keys(selection), "draft"),
+          label: t("productWorkspace.takeOff"),
+          shortcut: "m",
+        },
+        {
+          action: async () => {
             const selectedIds = Object.keys(rowSelection)
             const selectedProducts = (products ?? []).filter((p: any) =>
               selectedIds.includes(p.id)
@@ -165,6 +178,7 @@ const ProductActions = ({ product }: { product: ExtendedAdminProduct }) => {
   const { t } = useTranslation();
   const prompt = usePrompt();
   const { mutateAsync } = useDeleteProduct(product.id);
+  const { statusActions } = useProductStatusChange();
 
   const handleDelete = async () => {
     const res = await prompt({
@@ -199,6 +213,7 @@ const ProductActions = ({ product }: { product: ExtendedAdminProduct }) => {
   return (
     <ActionMenu
       groups={[
+        { actions: statusActions(product) },
         {
           actions: [
             {

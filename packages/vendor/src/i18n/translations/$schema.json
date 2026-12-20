@@ -2945,9 +2945,25 @@
           },
           "required": ["title", "description", "noChanges", "success"],
           "additionalProperties": false
+        },
+        "statusChange": {
+          "type": "object",
+          "properties": {
+            "notReady_one": {
+              "type": "string"
+            },
+            "notReady_other": {
+              "type": "string"
+            },
+            "namesAndMore": {
+              "type": "string"
+            }
+          },
+          "required": ["notReady_one", "notReady_other", "namesAndMore"],
+          "additionalProperties": false
         }
       },
-      "required": ["domain", "bulkDelete", "list", "edit", "create", "export", "import", "deleteWarning", "variants", "attributes", "attributesSection", "editAttributes", "editOptions", "editPrices", "media", "variantMedia", "discountableHint", "noSalesChannels", "variantCount_one", "variantCount_other", "deleteVariantWarning", "productStatus", "columns", "fields", "variant", "options", "organization", "stock", "saleRules", "shippingProfile", "toasts", "bulkEdit"],
+      "required": ["domain", "bulkDelete", "list", "edit", "create", "export", "import", "deleteWarning", "variants", "attributes", "attributesSection", "editAttributes", "editOptions", "editPrices", "media", "variantMedia", "discountableHint", "noSalesChannels", "variantCount_one", "variantCount_other", "deleteVariantWarning", "productStatus", "columns", "fields", "variant", "options", "organization", "stock", "saleRules", "shippingProfile", "toasts", "bulkEdit", "statusChange"],
       "additionalProperties": false
     },
     "collections": {
