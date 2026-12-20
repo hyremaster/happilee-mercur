@@ -19,6 +19,7 @@ import {
   loadStoreOrderSettings,
   resolveEffectiveStoreStatus,
 } from "./enrich-vendor-orders"
+import { toCompactOrder } from "./query-config"
 import { allowedLocationIds, listReadableOrderIds } from "../../utils/vendor-access/branch-scope"
 
 const IN_PROGRESS_STATUSES = new Set<string>([
@@ -308,9 +309,11 @@ export const GET = async (
     await loadStoreOrderSettings(req.scope, sellerId)
   )
 
+  const compact = (req as AuthenticatedMedusaRequest & { orderListView?: "compact" }).orderListView === "compact"
   res.json({
-    orders:
-      enrichedOrders as unknown as HttpTypes.VendorOrderListResponse["orders"],
+    orders: (compact
+      ? enrichedOrders.map((order) => toCompactOrder(order as unknown as Parameters<typeof toCompactOrder>[0]))
+      : enrichedOrders) as unknown as HttpTypes.VendorOrderListResponse["orders"],
     count: metadata.count,
     offset: metadata.skip,
     limit: metadata.take,

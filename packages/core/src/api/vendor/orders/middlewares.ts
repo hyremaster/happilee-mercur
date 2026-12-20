@@ -2,9 +2,11 @@ import {
   AuthenticatedMedusaRequest,
   maybeApplyLinkFilter,
   MedusaNextFunction,
+  MedusaRequest,
   MedusaResponse,
   MiddlewareRoute,
 } from "@medusajs/framework/http"
+import { MedusaError } from "@medusajs/framework/utils"
 import {
   validateAndTransformBody,
   validateAndTransformQuery,
@@ -12,6 +14,7 @@ import {
 
 import {
   vendorOrderChangesQueryConfig,
+  vendorOrderCompactFields,
   vendorOrderQueryConfig,
 } from "./query-config"
 import {
@@ -23,6 +26,29 @@ import {
   VendorMoveOrderBranch,
   VendorUpdateOrderStoreStatus,
 } from "./validators"
+
+/**
+ * `view=compact` swaps the default fields for the slim phone list (unless the
+ * caller sends its own `fields`). `view=full` or none: unchanged.
+ */
+const applyOrderListView = (req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) => {
+  const view = req.query.view
+  if (view === undefined) {
+    return next()
+  }
+  delete req.query.view
+  if (view === "full") {
+    return next()
+  }
+  if (view !== "compact") {
+    return next(new MedusaError(MedusaError.Types.INVALID_DATA, "view must be compact or full."))
+  }
+  if (!req.query.fields) {
+    req.query.fields = vendorOrderCompactFields.join(",")
+    ;(req as MedusaRequest & { orderListView?: "compact" }).orderListView = "compact"
+  }
+  next()
+}
 
 const applySellerLinkFilter = (
   req: AuthenticatedMedusaRequest,
@@ -43,6 +69,7 @@ export const vendorOrdersMiddlewares: MiddlewareRoute[] = [
     method: ["GET"],
     matcher: "/vendor/orders",
     middlewares: [
+      applyOrderListView,
       validateAndTransformQuery(
         VendorGetOrdersParams,
         vendorOrderQueryConfig.list

@@ -30,6 +30,7 @@ import {
   VendorUpdateProductOption,
   VendorSetProductSaleRules,
   VendorSetVariantAvailability,
+  VendorSetProductAvailability,
   VendorUpdateProductVariant,
 } from "./validators"
 import { maybeApplyPriceListsFilter } from "@medusajs/medusa/api/admin/products/utils/maybe-apply-price-lists-filter"
@@ -245,6 +246,11 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
     method: ["POST"],
     matcher: "/vendor/products/:id/variants/:variant_id/availability",
     middlewares: [validateAndTransformBody(VendorSetVariantAvailability)],
+  },
+  {
+    method: ["POST"],
+    matcher: "/vendor/products/:id/availability",
+    middlewares: [validateAndTransformBody(VendorSetProductAvailability)],
   },
   {
     method: ["POST"],
