@@ -36,9 +36,27 @@ export const enabledSignInMethods = (): SignInMethod[] => {
   return methods.length ? methods : [KNOWN_METHODS.emailpass]
 }
 
-/** MEMBER_PASSWORD_RESET_ENABLED=true once reset emails (or another channel) work. */
+/** MEMBER_PASSWORD_RESET_ENABLED=true once reset emails can be delivered. */
 export const passwordResetAvailable = () =>
   (process.env.MEMBER_PASSWORD_RESET_ENABLED ?? "").trim().toLowerCase() === "true"
+
+/** How the app runs a reset; shown whether or not it's switched on yet. */
+export const passwordResetFlow = () => ({
+  available: passwordResetAvailable(),
+  request: {
+    method: "POST" as const,
+    path: "/auth/member/emailpass/reset-password",
+    fields: ["identifier"],
+    metadata: { client: "mobile" },
+  },
+  update: {
+    method: "POST" as const,
+    path: "/auth/member/emailpass/update",
+    fields: ["password"],
+    auth: "Bearer <token from the reset link>",
+  },
+  link_minutes: 15,
+})
 
 export type Platform = "ios" | "android"
 

@@ -11,11 +11,13 @@ import AdminUIModuleService from "../modules/admin-ui/services/admin-ui-module-s
 import { DashboardBase } from "../utils/dashboard/dashboard-base"
 import { safeErrorHandler } from "../utils/errors/safe-error-handler"
 import { clientIp, rateLimit } from "./utils/rate-limit"
+import { memberPasswordResetGuard } from "./utils/member-password-reset-guard"
 
-const signInEmail = (req: MedusaRequest) => {
-  const email = (req.body as { email?: unknown } | undefined)?.email
-  return typeof email === "string" ? email.trim().toLowerCase() : null
+const bodyText = (req: MedusaRequest, field: "email" | "identifier") => {
+  const value = (req.body as Record<string, unknown> | undefined)?.[field]
+  return typeof value === "string" ? value.trim().toLowerCase() : null
 }
+const signInEmail = (req: MedusaRequest) => bodyText(req, "email")
 
 function dashboardMiddleware(service: DashboardBase) {
   return (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
@@ -51,6 +53,32 @@ export default defineMiddlewares({
           },
         }),
         rateLimit({ name: "member-sign-in-ip", limit: 50, windowMs: 15 * 60_000, key: clientIp }),
+      ],
+    },
+    {
+      // Store staff asking for a password reset email: limit per address and per IP.
+      matcher: "/auth/member/emailpass/reset-password",
+      method: ["POST"],
+      middlewares: [
+        rateLimit({
+          name: "member-reset-request",
+          limit: 3,
+          windowMs: 15 * 60_000,
+          key: (req) => {
+            const identifier = bodyText(req, "identifier")
+            return identifier ? `${clientIp(req)}:${identifier}` : null
+          },
+        }),
+        rateLimit({ name: "member-reset-request-ip", limit: 20, windowMs: 15 * 60_000, key: clientIp }),
+      ],
+    },
+    {
+      // Setting the new password with a reset link: one use per link, signs out phones.
+      matcher: "/auth/member/emailpass/update",
+      method: ["POST"],
+      middlewares: [
+        rateLimit({ name: "member-reset-update-ip", limit: 10, windowMs: 15 * 60_000, key: clientIp }),
+        memberPasswordResetGuard,
       ],
     },
     {
