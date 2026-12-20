@@ -10,6 +10,12 @@ import VendorUIModuleService from "../modules/vendor-ui/services/vendor-ui-modul
 import AdminUIModuleService from "../modules/admin-ui/services/admin-ui-module-service"
 import { DashboardBase } from "../utils/dashboard/dashboard-base"
 import { safeErrorHandler } from "../utils/errors/safe-error-handler"
+import { clientIp, rateLimit } from "./utils/rate-limit"
+
+const signInEmail = (req: MedusaRequest) => {
+  const email = (req.body as { email?: unknown } | undefined)?.email
+  return typeof email === "string" ? email.trim().toLowerCase() : null
+}
 
 function dashboardMiddleware(service: DashboardBase) {
   return (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
@@ -30,6 +36,23 @@ export default defineMiddlewares({
     ...storeMiddlewares,
     ...vendorMiddlewares,
     ...hooksRoutesMiddlewares,
+    {
+      // Store staff sign-in (web panel and mobile app): slow down password guessing.
+      matcher: "/auth/member/emailpass",
+      method: ["POST"],
+      middlewares: [
+        rateLimit({
+          name: "member-sign-in",
+          limit: 10,
+          windowMs: 15 * 60_000,
+          key: (req) => {
+            const email = signInEmail(req)
+            return email ? `${clientIp(req)}:${email}` : null
+          },
+        }),
+        rateLimit({ name: "member-sign-in-ip", limit: 50, windowMs: 15 * 60_000, key: clientIp }),
+      ],
+    },
     {
       // Happilee SSO entry point — public; auth is the signed Happilee JWT
       matcher: "/sso",

@@ -19,4 +19,5 @@ export enum MercurModules {
     SEARCH = "search",
     UPI_PAYMENT = "upi_payment",
     STORE_PRICING = "store_pricing",
+    MEMBER_SESSION = "member_session",
 }

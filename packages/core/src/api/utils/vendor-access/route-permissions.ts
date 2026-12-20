@@ -94,6 +94,11 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
   { path: "/vendor/stores", methods: { GET: PUBLIC } },
   { path: "/vendor/storefront-templates", methods: { GET: PUBLIC } },
   { path: "/vendor/members/invites/accept", methods: { POST: PUBLIC } },
+  // Mobile device sessions authenticate themselves and need no store.
+  { path: "/vendor/mobile/sessions", methods: { GET: PUBLIC, POST: PUBLIC } },
+  { path: "/vendor/mobile/sessions/refresh", methods: { POST: PUBLIC } },
+  { path: "/vendor/mobile/sessions/current", methods: { DELETE: PUBLIC } },
+  { path: "/vendor/mobile/sessions/:id", methods: { DELETE: PUBLIC } },
   { path: "/vendor/store-onboarding", methods: { GET: PUBLIC, POST: PUBLIC } },
   { path: "/vendor/store-onboarding/check-handle", methods: { GET: PUBLIC } },
   { path: "/vendor/store-onboarding/default-statuses", methods: { GET: PUBLIC } },
