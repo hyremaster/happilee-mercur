@@ -40,7 +40,8 @@ import { vendorStoreOnboardingMiddlewares } from "./store-onboarding/middlewares
 import { vendorStorefrontTemplatesMiddlewares } from "./storefront-templates/middlewares"
 import { vendorSubscriptionMiddlewares } from "./subscription/middlewares"
 import { vendorUploadsMiddlewares } from "./uploads/middlewares"
-import { ensureSellerMiddleware, scanUnauthenticatedRoutes, unlessBaseUrl, vendorAccessMiddleware, vendorCorsMiddleware } from "../utils"
+import { ensureSellerMiddleware, memberSessionGuard, scanUnauthenticatedRoutes, unlessBaseUrl, vendorAccessMiddleware, vendorCorsMiddleware } from "../utils"
+import { vendorMobileSessionsMiddlewares } from "./mobile/sessions/middlewares"
 import { vendorProductTagsMiddlewares } from "./product-tags/middlewares"
 import { vendorAttributesMiddlewares } from "./attributes/middlewares"
 import { vendorProductOverviewMiddlewares } from "./product-overview/middlewares"
@@ -61,6 +62,8 @@ const unauthenticatedRoutes = [
   /^\/vendor\/store-onboarding/,
   /^\/vendor\/storefront-templates$/,
   /^\/vendor\/members\/invites\/accept$/,
+  // Device sessions of the mobile app: their own auth, no selected store.
+  /^\/vendor\/mobile\/sessions/,
   ...scanUnauthenticatedRoutes(process.cwd()),
 ]
 
@@ -119,6 +122,7 @@ export const vendorMiddlewares: MiddlewareRoute[] = [
           allowUnregistered: false,
         })
       ),
+      unlessBaseUrl(unauthenticatedRoutes, memberSessionGuard),
       unlessBaseUrl(
         unauthenticatedRoutes,
         ensureSellerMiddleware
@@ -134,6 +138,7 @@ export const vendorMiddlewares: MiddlewareRoute[] = [
   },
   ...vendorMembersMiddlewares,
   ...vendorRolesMiddlewares,
+  ...vendorMobileSessionsMiddlewares,
   ...vendorCampaignsMiddlewares,
   ...vendorCollectionsMiddlewares,
   ...vendorCurrenciesMiddlewares,

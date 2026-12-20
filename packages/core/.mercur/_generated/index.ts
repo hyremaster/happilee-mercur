@@ -877,6 +877,13 @@ export type Routes = {
             };
             me: typeof import("../../src/api/vendor/members/me/route");
         };
+        mobile: {
+            sessions: typeof import("../../src/api/vendor/mobile/sessions/route") & {
+                $id: typeof import("../../src/api/vendor/mobile/sessions/[id]/route");
+                current: typeof import("../../src/api/vendor/mobile/sessions/current/route");
+                refresh: typeof import("../../src/api/vendor/mobile/sessions/refresh/route");
+            };
+        };
         navigation: typeof import("../../src/api/vendor/navigation/route") & {
             categories: {
                 $categoryId: typeof import("../../src/api/vendor/navigation/categories/[category_id]/route");
