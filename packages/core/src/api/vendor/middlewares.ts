@@ -65,6 +65,9 @@ const unauthenticatedRoutes = [
   /^\/vendor\/members\/invites\/accept$/,
   // Device sessions of the mobile app: their own auth, no selected store.
   /^\/vendor\/mobile\/sessions/,
+  // Read before signing in: sign-in options and app settings.
+  /^\/vendor\/auth\/methods$/,
+  /^\/vendor\/mobile\/config$/,
   ...scanUnauthenticatedRoutes(process.cwd()),
 ]
 
