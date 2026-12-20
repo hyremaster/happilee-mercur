@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import { RouteFocusModal, useRouteModal } from "@components/modals";
+import { MenuPreview, SimplePermissions } from "./simple-permissions";
 import {
   useCreateRole,
   useUpdateRole,
@@ -87,6 +88,7 @@ export const RoleEditor = (props: Props) => {
       )
   );
   const [search, setSearch] = useState("");
+  const [view, setView] = useState<"simple" | "detailed">("simple");
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
 
@@ -106,6 +108,17 @@ export const RoleEditor = (props: Props) => {
       next.add(key);
       if (area.operations.includes("read")) next.add(readKey);
     }
+    setPerms(next);
+    setError(null);
+  };
+
+  /** Simple view: give an area exactly these keys, keeping keys the user can't change. */
+  const setArea = (area: VendorPermissionArea, keys: string[]) => {
+    const next = new Set(perms);
+    areaKeys(area)
+      .filter((key) => !disabled(key))
+      .forEach((key) => next.delete(key));
+    keys.filter((key) => !disabled(key)).forEach((key) => next.add(key));
     setPerms(next);
     setError(null);
   };
@@ -250,6 +263,47 @@ export const RoleEditor = (props: Props) => {
             </div>
           )}
 
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div
+              aria-label={t("team.editorView")}
+              className="inline-flex rounded-md bg-ui-bg-subtle p-0.5 shadow-borders-base"
+            >
+              {(["simple", "detailed"] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={view === option}
+                  onClick={() => setView(option)}
+                  className={clx(
+                    "rounded px-3 py-1 txt-compact-small-plus outline-none focus-visible:shadow-borders-focus",
+                    view === option ? "bg-ui-bg-base text-ui-fg-base shadow-elevation-card-rest" : "text-ui-fg-subtle"
+                  )}
+                >
+                  {t(`team.view.${option}`)}
+                </button>
+              ))}
+            </div>
+            <Text size="small" className="text-ui-fg-subtle">
+              {t(view === "simple" ? "team.view.simpleHint" : "team.view.detailedHint")}
+            </Text>
+          </div>
+
+          {view === "simple" && (
+            <>
+              <SimplePermissions
+                areas={areas}
+                groups={GROUP_ORDER}
+                perms={perms}
+                readOnly={readOnly}
+                disabled={disabled}
+                onSetArea={setArea}
+              />
+              <MenuPreview permissions={[...perms]} />
+            </>
+          )}
+
+          {view === "detailed" && (
+          <>
           <div className="sticky top-0 z-[1] flex flex-wrap items-center justify-between gap-3 border-b border-ui-border-base bg-ui-bg-base py-2">
             <div className="w-full sm:w-80">
               <Input
@@ -447,6 +501,8 @@ export const RoleEditor = (props: Props) => {
             <Text size="small" className="py-6 text-center text-ui-fg-subtle">
               {t("roles.form.noMatch")}
             </Text>
+          )}
+          </>
           )}
 
           {unavailable.length > 0 && (

@@ -1,15 +1,8 @@
 import { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework"
-import { MedusaError } from "@medusajs/framework/utils"
-import { MercurModules } from "@mercurjs/types"
 
-import SellerModuleService from "../../../../../../../../modules/seller/service"
-import {
-  enabledPermissionKeys,
-  isPermissionSubset,
-  rolePermissionKeys,
-} from "../../../../../../../../modules/seller/utils/seller-roles"
 import { resendMemberInviteWorkflow } from "../../../../../../../../workflows/seller"
 import { getActorAccess } from "../../../../../../../utils/vendor-access"
+import { loadManageableInvite } from "../../helpers"
 
 /**
  * POST /vendor/sellers/:id/members/invites/:invite_id/link
@@ -20,36 +13,7 @@ import { getActorAccess } from "../../../../../../../utils/vendor-access"
  */
 export const POST = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) => {
   const actor = await getActorAccess(req)
-  const sellerService = req.scope.resolve<SellerModuleService>(MercurModules.SELLER)
-  const [invite] = await sellerService.listMemberInvites({
-    id: req.params.invite_id,
-    seller_id: actor.seller_id,
-  })
-
-  if (!invite) {
-    throw new MedusaError(MedusaError.Types.NOT_FOUND, "Invite not found.")
-  }
-  if (invite.accepted) {
-    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "This invite has already been accepted.")
-  }
-
-  if (!actor.is_owner) {
-    const enabled = new Set(enabledPermissionKeys(actor.features))
-    const roleKeys = (await rolePermissionKeys(req.scope, invite.role_id)).filter((key) =>
-      enabled.has(key)
-    )
-    const actorAllBranches = actor.location_access === "all"
-    const inviteBranches = invite.location_access === "selected" ? invite.location_ids ?? [] : null
-    const branchesOk = actorAllBranches
-      ? true
-      : !!inviteBranches && inviteBranches.every((id) => actor.location_ids.includes(id))
-    if (!isPermissionSubset(roleKeys, actor.permissions) || !branchesOk) {
-      throw new MedusaError(
-        MedusaError.Types.NOT_ALLOWED,
-        "This invite gives access you don't have, so you can't share its link."
-      )
-    }
-  }
+  const invite = await loadManageableInvite(req, actor, req.params.invite_id)
 
   if (new Date(invite.expires_at) > new Date()) {
     return res.json({ token: invite.token, expires_at: invite.expires_at })

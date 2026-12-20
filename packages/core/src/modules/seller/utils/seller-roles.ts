@@ -274,3 +274,20 @@ export async function listSellerLocationIds(
   })
   return (data as { stock_location_id: string }[]).map((row) => row.stock_location_id)
 }
+
+/** The name people see for a role (built-in or the store's own), or null. */
+export async function roleDisplayName(
+  container: MedusaContainer,
+  roleId: string | null | undefined
+): Promise<string | null> {
+  if (!roleId) {
+    return null
+  }
+  const system = SELLER_ROLES.find((definition) => definition.id === roleId)
+  if (system) {
+    return system.name
+  }
+  const rbac = container.resolve<IRbacModuleService>(Modules.RBAC)
+  const [role] = await rbac.listRbacRoles({ id: roleId })
+  return role ? asCustomMetadata(role)?.label ?? role.name : null
+}

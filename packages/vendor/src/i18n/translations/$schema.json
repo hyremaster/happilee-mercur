@@ -19911,8 +19911,435 @@
       },
       "required": ["domain", "description", "create", "edit", "view", "editAction", "duplicate", "delete", "builtIn", "custom", "columns", "permissionCount", "allPermissions", "dormant", "form", "groups", "toast", "deleteDialog"],
       "additionalProperties": false
+    },
+    "team": {
+      "type": "object",
+      "properties": {
+        "tabs": {
+          "type": "object",
+          "properties": {
+            "invites": {
+              "type": "string"
+            },
+            "activity": {
+              "type": "string"
+            }
+          },
+          "required": ["invites", "activity"],
+          "additionalProperties": false
+        },
+        "invitePeople": {
+          "type": "string"
+        },
+        "newRole": {
+          "type": "string"
+        },
+        "searchPeople": {
+          "type": "string"
+        },
+        "allRoles": {
+          "type": "string"
+        },
+        "lastActive": {
+          "type": "string"
+        },
+        "noMatches": {
+          "type": "string"
+        },
+        "manage": {
+          "type": "string"
+        },
+        "canDo": {
+          "type": "string"
+        },
+        "theyCan": {
+          "type": "string"
+        },
+        "can": {
+          "type": "object",
+          "properties": {
+            "everything": {
+              "type": "string"
+            },
+            "nothing": {
+              "type": "string"
+            },
+            "view": {
+              "type": "string"
+            },
+            "edit": {
+              "type": "string"
+            },
+            "full": {
+              "type": "string"
+            },
+            "custom": {
+              "type": "string"
+            },
+            "noAccess": {
+              "type": "string"
+            },
+            "noAccessMore_one": {
+              "type": "string"
+            },
+            "noAccessMore_other": {
+              "type": "string"
+            }
+          },
+          "required": ["everything", "nothing", "view", "edit", "full", "custom", "noAccess", "noAccessMore_one", "noAccessMore_other"],
+          "additionalProperties": false
+        },
+        "levels": {
+          "type": "object",
+          "properties": {
+            "none": {
+              "type": "string"
+            },
+            "view": {
+              "type": "string"
+            },
+            "edit": {
+              "type": "string"
+            },
+            "full": {
+              "type": "string"
+            },
+            "custom": {
+              "type": "string"
+            }
+          },
+          "required": ["none", "view", "edit", "full", "custom"],
+          "additionalProperties": false
+        },
+        "editorView": {
+          "type": "string"
+        },
+        "view": {
+          "type": "object",
+          "properties": {
+            "simple": {
+              "type": "string"
+            },
+            "detailed": {
+              "type": "string"
+            },
+            "simpleHint": {
+              "type": "string"
+            },
+            "detailedHint": {
+              "type": "string"
+            }
+          },
+          "required": ["simple", "detailed", "simpleHint", "detailedHint"],
+          "additionalProperties": false
+        },
+        "menuPreview": {
+          "type": "string"
+        },
+        "menu": {
+          "type": "object",
+          "properties": {
+            "storeSettings": {
+              "type": "string"
+            },
+            "locations": {
+              "type": "string"
+            }
+          },
+          "required": ["storeSettings", "locations"],
+          "additionalProperties": false
+        },
+        "lastSeen": {
+          "type": "object",
+          "properties": {
+            "now": {
+              "type": "string"
+            },
+            "minutes_one": {
+              "type": "string"
+            },
+            "minutes_other": {
+              "type": "string"
+            },
+            "hours_one": {
+              "type": "string"
+            },
+            "hours_other": {
+              "type": "string"
+            },
+            "yesterday": {
+              "type": "string"
+            },
+            "days_one": {
+              "type": "string"
+            },
+            "days_other": {
+              "type": "string"
+            },
+            "unknown": {
+              "type": "string"
+            },
+            "unknownHint": {
+              "type": "string"
+            }
+          },
+          "required": ["now", "minutes_one", "minutes_other", "hours_one", "hours_other", "yesterday", "days_one", "days_other", "unknown", "unknownHint"],
+          "additionalProperties": false
+        },
+        "stats": {
+          "type": "object",
+          "properties": {
+            "people": {
+              "type": "string"
+            },
+            "activeToday_one": {
+              "type": "string"
+            },
+            "activeToday_other": {
+              "type": "string"
+            },
+            "pending": {
+              "type": "string"
+            },
+            "expired_one": {
+              "type": "string"
+            },
+            "expired_other": {
+              "type": "string"
+            },
+            "admins": {
+              "type": "string"
+            },
+            "adminsHint": {
+              "type": "string"
+            },
+            "attention": {
+              "type": "string"
+            },
+            "attentionHint": {
+              "type": "string"
+            }
+          },
+          "required": ["people", "activeToday_one", "activeToday_other", "pending", "expired_one", "expired_other", "admins", "adminsHint", "attention", "attentionHint"],
+          "additionalProperties": false
+        },
+        "remove": {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            }
+          },
+          "required": ["action", "title", "description"],
+          "additionalProperties": false
+        },
+        "transfer": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "hint": {
+              "type": "string"
+            },
+            "start": {
+              "type": "string"
+            },
+            "warning": {
+              "type": "string"
+            },
+            "newOwner": {
+              "type": "string"
+            },
+            "choose": {
+              "type": "string"
+            },
+            "typeName": {
+              "type": "string"
+            },
+            "confirm": {
+              "type": "string"
+            },
+            "done": {
+              "type": "string"
+            }
+          },
+          "required": ["title", "hint", "start", "warning", "newOwner", "choose", "typeName", "confirm", "done"],
+          "additionalProperties": false
+        },
+        "invites": {
+          "type": "object",
+          "properties": {
+            "hint": {
+              "type": "string"
+            },
+            "invited": {
+              "type": "string"
+            },
+            "sent": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "expired": {
+              "type": "string"
+            },
+            "waitingUntil": {
+              "type": "string"
+            },
+            "resend": {
+              "type": "string"
+            },
+            "resent": {
+              "type": "string"
+            },
+            "cancel": {
+              "type": "string"
+            },
+            "cancelTitle": {
+              "type": "string"
+            },
+            "cancelDescription": {
+              "type": "string"
+            },
+            "cancelled": {
+              "type": "string"
+            },
+            "none": {
+              "type": "string"
+            }
+          },
+          "required": ["hint", "invited", "sent", "status", "expired", "waitingUntil", "resend", "resent", "cancel", "cancelTitle", "cancelDescription", "cancelled", "none"],
+          "additionalProperties": false
+        },
+        "inviteForm": {
+          "type": "object",
+          "properties": {
+            "hint": {
+              "type": "string"
+            },
+            "emails": {
+              "type": "string"
+            },
+            "emailsPlaceholder": {
+              "type": "string"
+            },
+            "emailsHint": {
+              "type": "string"
+            },
+            "count_one": {
+              "type": "string"
+            },
+            "count_other": {
+              "type": "string"
+            },
+            "invalid": {
+              "type": "string"
+            },
+            "needEmail": {
+              "type": "string"
+            },
+            "tooMany": {
+              "type": "string"
+            },
+            "sendMany": {
+              "type": "string"
+            },
+            "sent_one": {
+              "type": "string"
+            },
+            "sent_other": {
+              "type": "string"
+            },
+            "links_one": {
+              "type": "string"
+            },
+            "links_other": {
+              "type": "string"
+            },
+            "expiry": {
+              "type": "string"
+            },
+            "seePending": {
+              "type": "string"
+            }
+          },
+          "required": ["hint", "emails", "emailsPlaceholder", "emailsHint", "count_one", "count_other", "invalid", "needEmail", "tooMany", "sendMany", "sent_one", "sent_other", "links_one", "links_other", "expiry", "seePending"],
+          "additionalProperties": false
+        },
+        "activity": {
+          "type": "object",
+          "properties": {
+            "hint": {
+              "type": "string"
+            },
+            "system": {
+              "type": "string"
+            },
+            "someone": {
+              "type": "string"
+            },
+            "none": {
+              "type": "string"
+            },
+            "more": {
+              "type": "string"
+            },
+            "invite_sent": {
+              "type": "string"
+            },
+            "invite_sent_as": {
+              "type": "string"
+            },
+            "invite_resent": {
+              "type": "string"
+            },
+            "invite_cancelled": {
+              "type": "string"
+            },
+            "member_joined": {
+              "type": "string"
+            },
+            "access_changed": {
+              "type": "string"
+            },
+            "roleChanged": {
+              "type": "string"
+            },
+            "member_removed": {
+              "type": "string"
+            },
+            "role_created": {
+              "type": "string"
+            },
+            "role_updated": {
+              "type": "string"
+            },
+            "role_deleted": {
+              "type": "string"
+            },
+            "role_deleted_moved": {
+              "type": "string"
+            },
+            "ownership_transferred": {
+              "type": "string"
+            }
+          },
+          "required": ["hint", "system", "someone", "none", "more", "invite_sent", "invite_sent_as", "invite_resent", "invite_cancelled", "member_joined", "access_changed", "roleChanged", "member_removed", "role_created", "role_updated", "role_deleted", "role_deleted_moved", "ownership_transferred"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["tabs", "invitePeople", "newRole", "searchPeople", "allRoles", "lastActive", "noMatches", "manage", "canDo", "theyCan", "can", "levels", "editorView", "view", "menuPreview", "menu", "lastSeen", "stats", "remove", "transfer", "invites", "inviteForm", "activity"],
+      "additionalProperties": false
     }
   },
-  "required": ["$schema", "general", "json", "metadata", "validation", "actions", "operators", "app", "dataGrid", "filters", "errorBoundary", "addresses", "email", "transferOwnership", "sales_channels", "seller", "products", "collections", "categories", "inventory", "giftCards", "customers", "customerGroups", "orders", "draftOrders", "stockLocations", "shippingProfile", "taxRegions", "promotions", "campaigns", "priceLists", "payouts", "profile", "users", "translations", "store", "regions", "taxes", "locations", "reservations", "salesChannels", "apiKeyManagement", "returnReasons", "refundReasons", "storeSelect", "login", "register", "onboarding", "invite", "resetPassword", "workflowExecutions", "shippingOptionTypes", "productTypes", "productTags", "integrations", "notifications", "errors", "statuses", "labels", "fields", "dateTime", "views", "auth", "refillReminders", "brands", "storefrontNav", "storefrontPages", "searchSettings", "storefrontPreview", "storePricing", "sales", "branches", "orderDesk", "productWorkspace", "roles"],
+  "required": ["$schema", "general", "json", "metadata", "validation", "actions", "operators", "app", "dataGrid", "filters", "errorBoundary", "addresses", "email", "transferOwnership", "sales_channels", "seller", "products", "collections", "categories", "inventory", "giftCards", "customers", "customerGroups", "orders", "draftOrders", "stockLocations", "shippingProfile", "taxRegions", "promotions", "campaigns", "priceLists", "payouts", "profile", "users", "translations", "store", "regions", "taxes", "locations", "reservations", "salesChannels", "apiKeyManagement", "returnReasons", "refundReasons", "storeSelect", "login", "register", "onboarding", "invite", "resetPassword", "workflowExecutions", "shippingOptionTypes", "productTypes", "productTags", "integrations", "notifications", "errors", "statuses", "labels", "fields", "dateTime", "views", "auth", "refillReminders", "brands", "storefrontNav", "storefrontPages", "searchSettings", "storefrontPreview", "storePricing", "sales", "branches", "orderDesk", "productWorkspace", "roles", "team"],
   "additionalProperties": false
 }

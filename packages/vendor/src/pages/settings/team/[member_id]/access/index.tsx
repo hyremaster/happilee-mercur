@@ -6,7 +6,8 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 
 import { RouteDrawer, useRouteModal } from "@components/modals";
-import { useMe, useSellerMembers, useUpdateMemberAccess } from "@hooks/api";
+import { useMe, useSellerMembers, useUpdateMemberAccess, useVendorRoles } from "@hooks/api";
+import { AccessSummary } from "../../_components/access-summary";
 
 import {
   BranchAccessField,
@@ -29,6 +30,8 @@ const EditAccessForm = ({
     location_ids: member.location_ids ?? [],
   });
   const { mutateAsync, isPending } = useUpdateMemberAccess(sellerId, member.id);
+  const { roles = [] } = useVendorRoles();
+  const role = roles.find((r) => r.id === roleId);
 
   const save = async () => {
     if (branches.location_access === "selected" && !branches.location_ids.length) {
@@ -61,6 +64,7 @@ const EditAccessForm = ({
           </div>
           <RoleSelect value={roleId} onChange={setRoleId} />
         </div>
+        {role && <AccessSummary permissions={role.permissions} />}
         <BranchAccessField value={branches} onChange={setBranches} />
         <div className="flex flex-col gap-y-1 rounded-lg bg-ui-bg-subtle px-3 py-2">
           <Text size="small" className="text-ui-fg-subtle">

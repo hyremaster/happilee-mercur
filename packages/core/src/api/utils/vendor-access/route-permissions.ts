@@ -313,6 +313,23 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
     sameSeller: "id",
   },
   {
+    path: "/vendor/sellers/:id/members/invites/:invite_id/resend",
+    methods: { POST: p("seller_member", "create") },
+    sameSeller: "id",
+  },
+  {
+    path: "/vendor/sellers/:id/members/invites/:invite_id",
+    methods: { DELETE: p("seller_member", "create") },
+    sameSeller: "id",
+  },
+  {
+    path: "/vendor/sellers/:id/team/activity",
+    methods: { GET: p("seller_member", "read") },
+    sameSeller: "id",
+  },
+  // The handler allows only the store owner.
+  { path: "/vendor/sellers/:id/team/ownership", methods: { POST: MEMBER }, sameSeller: "id" },
+  {
     path: "/vendor/sellers/:id/members",
     methods: { GET: p("seller_member", "read"), POST: p("seller_member", "create") },
     sameSeller: "id",

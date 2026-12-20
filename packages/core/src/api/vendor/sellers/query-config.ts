@@ -47,6 +47,7 @@ export const listVendorMembersQueryConfig = {
     "role_id",
     "location_access",
     "location_ids",
+    "last_seen_at",
     "member.*",
     "rbac_role.*",
     "created_at"

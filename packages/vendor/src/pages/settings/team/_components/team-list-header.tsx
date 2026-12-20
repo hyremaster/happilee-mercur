@@ -29,11 +29,18 @@ export const TeamListActions = ({
       {Children.count(children) > 0 ? (
         children
       ) : can("seller_member:create") && (
-        <Link to="invite">
-          <Button size="small" variant="secondary">
-            {t("users.invite")}
-          </Button>
-        </Link>
+        <>
+          <Link to="/settings/users/roles/create">
+            <Button size="small" variant="secondary">
+              {t("team.newRole")}
+            </Button>
+          </Link>
+          <Link to="invite">
+            <Button size="small" variant="primary">
+              {t("team.invitePeople")}
+            </Button>
+          </Link>
+        </>
       )}
     </div>
   )

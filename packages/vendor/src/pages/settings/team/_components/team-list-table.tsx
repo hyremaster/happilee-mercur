@@ -3,6 +3,7 @@ import { Container } from "@medusajs/ui"
 
 import { TeamListHeader } from "./team-list-header"
 import { TeamListDataTable } from "./team-list-data-table"
+import { TeamStats } from "./team-stats"
 
 export { TeamListDataTable } from "./team-list-data-table"
 export {
@@ -19,6 +20,7 @@ export const TeamListTable = ({ children }: { children?: ReactNode }) => {
       ) : (
         <>
           <TeamListHeader />
+          <TeamStats />
           <TeamListDataTable />
         </>
       )}

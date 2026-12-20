@@ -13,6 +13,7 @@ import {
   VendorGetSellersParams,
   VendorInviteMember,
   VendorSelectSeller,
+  VendorTransferOwnership,
   VendorUpdateMemberRole,
   VendorUpdateSeller,
   VendorUpsertSellerAddress,
@@ -271,5 +272,11 @@ export const vendorSellersMiddlewares: MiddlewareRoute[] = [
         operation: PolicyOperation.delete,
       },
     ],
+  },
+  // POST /vendor/sellers/:id/team/ownership — owner hands the store over
+  {
+    method: ["POST"],
+    matcher: "/vendor/sellers/:id/team/ownership",
+    middlewares: [validateAndTransformBody(VendorTransferOwnership)],
   },
 ]

@@ -6334,5 +6334,143 @@
       "moveTo": "Move them to",
       "confirm": "Delete role"
     }
+  },
+  "team": {
+    "tabs": {
+      "invites": "Invites",
+      "activity": "Activity"
+    },
+    "invitePeople": "Invite people",
+    "newRole": "New role",
+    "searchPeople": "Search name or email",
+    "allRoles": "All roles",
+    "lastActive": "Last active",
+    "noMatches": "No one matches your search.",
+    "manage": "Manage",
+    "canDo": "Can do",
+    "theyCan": "They'll be able to",
+    "can": {
+      "everything": "Everything in this store",
+      "nothing": "Nothing yet: this role has no permissions",
+      "view": "See {{area}}",
+      "edit": "Add and edit {{area}}",
+      "full": "Fully manage {{area}}",
+      "custom": "Some actions on {{area}}",
+      "noAccess": "No access to {{areas}}",
+      "noAccessMore_one": "No access to {{areas}} and {{count}} more",
+      "noAccessMore_other": "No access to {{areas}} and {{count}} more"
+    },
+    "levels": {
+      "none": "No access",
+      "view": "View",
+      "edit": "Edit",
+      "full": "Full",
+      "custom": "Custom"
+    },
+    "editorView": "Permission view",
+    "view": {
+      "simple": "Simple",
+      "detailed": "Detailed",
+      "simpleHint": "One level per area. Full includes actions like refunds and cancelling.",
+      "detailedHint": "Every action, one by one."
+    },
+    "menuPreview": "What they'll see in the menu",
+    "menu": {
+      "storeSettings": "Store settings",
+      "locations": "Locations"
+    },
+    "lastSeen": {
+      "now": "Active now",
+      "minutes_one": "{{count}} minute ago",
+      "minutes_other": "{{count}} minutes ago",
+      "hours_one": "{{count}} hour ago",
+      "hours_other": "{{count}} hours ago",
+      "yesterday": "Yesterday",
+      "days_one": "{{count}} day ago",
+      "days_other": "{{count}} days ago",
+      "unknown": "Not yet",
+      "unknownHint": "Not seen since activity tracking started"
+    },
+    "stats": {
+      "people": "People",
+      "activeToday_one": "{{count}} active today",
+      "activeToday_other": "{{count}} active today",
+      "pending": "Pending invites",
+      "expired_one": "{{count}} expired",
+      "expired_other": "{{count}} expired",
+      "admins": "Administrators",
+      "adminsHint": "Full access, including the owner",
+      "attention": "Inactive",
+      "attentionHint": "Not seen for 7+ days"
+    },
+    "remove": {
+      "action": "Remove from store",
+      "title": "Remove {{name}}?",
+      "description": "They lose access to this store straight away. Their account and other stores are not affected."
+    },
+    "transfer": {
+      "title": "Store owner",
+      "hint": "The owner has every permission and can't be removed. You can hand the store to someone else.",
+      "start": "Transfer ownership…",
+      "warning": "The new owner gets every permission and all branches, and can remove you. You stay on as an Administrator.",
+      "newOwner": "New owner",
+      "choose": "Choose a person",
+      "typeName": "Type \"{{name}}\" to confirm",
+      "confirm": "Transfer ownership",
+      "done": "Ownership transferred. You're now an Administrator."
+    },
+    "invites": {
+      "hint": "Invites waiting to be accepted. Links last 7 days.",
+      "invited": "Invited",
+      "sent": "Sent",
+      "status": "Status",
+      "expired": "Expired",
+      "waitingUntil": "Waiting · until {{date}}",
+      "resend": "Resend",
+      "resent": "Invite sent again to {{email}}. New link copied.",
+      "cancel": "Cancel invite",
+      "cancelTitle": "Cancel this invite?",
+      "cancelDescription": "The link sent to {{email}} will stop working.",
+      "cancelled": "Invite cancelled",
+      "none": "No pending invites."
+    },
+    "inviteForm": {
+      "hint": "Add one or more people. Everyone gets the same role and branches.",
+      "emails": "Email addresses",
+      "emailsPlaceholder": "name@example.com, another@example.com",
+      "emailsHint": "Separate addresses with commas or new lines.",
+      "count_one": "{{count}} person will get an invite",
+      "count_other": "{{count}} people will get an invite",
+      "invalid": "Check these addresses: {{emails}}",
+      "needEmail": "Add at least one email address.",
+      "tooMany": "Invite up to {{count}} people at a time.",
+      "sendMany": "Send {{count}} invites",
+      "sent_one": "Invite sent",
+      "sent_other": "{{count}} invites sent",
+      "links_one": "Join link ready to share",
+      "links_other": "{{count}} join links ready to share",
+      "expiry": "Each link works for 7 days.",
+      "seePending": "See pending invites"
+    },
+    "activity": {
+      "hint": "Who invited, removed or changed whom, and when.",
+      "system": "System",
+      "someone": "someone",
+      "none": "Nothing yet. Changes to your team will show up here.",
+      "more": "Show more",
+      "invite_sent": "invited {{subject}}",
+      "invite_sent_as": "invited {{subject}} as {{role}}",
+      "invite_resent": "sent the invite to {{subject}} again",
+      "invite_cancelled": "cancelled the invite to {{subject}}",
+      "member_joined": "joined the store",
+      "access_changed": "changed what {{subject}} can access",
+      "roleChanged": "changed {{subject}} from {{from}} to {{to}}",
+      "member_removed": "removed {{subject}} from the store",
+      "role_created": "created the role {{subject}}",
+      "role_updated": "changed the role {{subject}}",
+      "role_deleted": "deleted the role {{subject}}",
+      "role_deleted_moved": "deleted the role {{subject}} and moved its people to {{to}}",
+      "ownership_transferred": "made {{subject}} the store owner"
+    }
   }
 }

@@ -5,7 +5,7 @@ import {
   toSellerRoleView,
 } from "../../../modules/seller/utils/seller-roles"
 import { createSellerRoleWorkflow } from "../../../workflows/seller-role"
-import { getActorAccess } from "../../utils/vendor-access"
+import { getActorAccess, recordTeamActivity } from "../../utils/vendor-access"
 import { withRoleFlags } from "./helpers"
 import { VendorCreateRoleType } from "./validators"
 
@@ -30,6 +30,11 @@ export const POST = async (
       description: req.validatedBody.description ?? null,
       permissions: req.validatedBody.permissions,
     },
+  })
+  await recordTeamActivity(req, {
+    seller_id: actor.seller_id,
+    action: "role_created",
+    subject: req.validatedBody.name,
   })
   const view = await toSellerRoleView(req.scope, result, actor.features)
   const [role] = await withRoleFlags(req, actor, [view])

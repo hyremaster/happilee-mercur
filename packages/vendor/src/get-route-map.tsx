@@ -1334,6 +1334,16 @@ export function getRouteMap({
                       },
                     ],
                   },
+                  {
+                    path: "invites",
+                    lazy: () => import("./pages/settings/team/invites"),
+                    handle: { breadcrumb: () => t("team.tabs.invites") },
+                  },
+                  {
+                    path: "activity",
+                    lazy: () => import("./pages/settings/team/activity"),
+                    handle: { breadcrumb: () => t("team.tabs.activity") },
+                  },
                 ],
               },
 
