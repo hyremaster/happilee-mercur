@@ -98,6 +98,10 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
   { path: "/vendor/mobile/sessions", methods: { GET: PUBLIC, POST: PUBLIC } },
   { path: "/vendor/mobile/sessions/refresh", methods: { POST: PUBLIC } },
   { path: "/vendor/mobile/sessions/current", methods: { DELETE: PUBLIC } },
+  {
+    path: "/vendor/mobile/sessions/current/push-token",
+    methods: { POST: PUBLIC, DELETE: PUBLIC },
+  },
   { path: "/vendor/mobile/sessions/:id", methods: { DELETE: PUBLIC } },
   { path: "/vendor/store-onboarding", methods: { GET: PUBLIC, POST: PUBLIC } },
   { path: "/vendor/store-onboarding/check-handle", methods: { GET: PUBLIC } },
@@ -110,6 +114,7 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
 
   // Any member of the store.
   member("/vendor/members/me", ["GET", "POST"]),
+  member("/vendor/mobile/notification-settings", ["GET", "POST"]),
   { path: "/vendor/sellers/me", methods: { GET: MEMBER, POST: p("seller", "update") } },
   { path: "/vendor/sellers/:id/members/me", methods: { GET: MEMBER }, sameSeller: "id" },
   member("/vendor/stores/features"),

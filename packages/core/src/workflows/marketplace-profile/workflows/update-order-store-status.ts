@@ -85,6 +85,7 @@ export const updateOrderStoreStatusWorkflow: ReturnType<typeof createWorkflow> =
           order_id: i.order_id,
           seller_id: i.seller_id,
           status: i.status,
+          changed_by: i.changed_by ?? null,
         })),
       })
 

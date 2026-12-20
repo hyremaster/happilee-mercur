@@ -42,6 +42,7 @@ import { vendorSubscriptionMiddlewares } from "./subscription/middlewares"
 import { vendorUploadsMiddlewares } from "./uploads/middlewares"
 import { ensureSellerMiddleware, memberSessionGuard, scanUnauthenticatedRoutes, unlessBaseUrl, vendorAccessMiddleware, vendorCorsMiddleware } from "../utils"
 import { vendorMobileSessionsMiddlewares } from "./mobile/sessions/middlewares"
+import { vendorMobileNotificationSettingsMiddlewares } from "./mobile/notification-settings/middlewares"
 import { vendorProductTagsMiddlewares } from "./product-tags/middlewares"
 import { vendorAttributesMiddlewares } from "./attributes/middlewares"
 import { vendorProductOverviewMiddlewares } from "./product-overview/middlewares"
@@ -139,6 +140,7 @@ export const vendorMiddlewares: MiddlewareRoute[] = [
   ...vendorMembersMiddlewares,
   ...vendorRolesMiddlewares,
   ...vendorMobileSessionsMiddlewares,
+  ...vendorMobileNotificationSettingsMiddlewares,
   ...vendorCampaignsMiddlewares,
   ...vendorCollectionsMiddlewares,
   ...vendorCurrenciesMiddlewares,

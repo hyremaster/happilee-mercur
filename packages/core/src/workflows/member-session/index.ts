@@ -246,3 +246,116 @@ export const revokeMemberDeviceSessionsWorkflow = createWorkflow(
     return new WorkflowResponse(revokeMemberDeviceSessionsStep(input))
   }
 )
+
+// ---------------------------------------------------------------------------
+// Push token and notification settings
+
+export type SetMemberPushTokenInput = { session_id: string; push_token: string | null }
+
+const setMemberPushTokenStep = createStep(
+  "set-member-push-token",
+  async (input: SetMemberPushTokenInput, { container }) => {
+    const service = sessions(container)
+    const now = new Date()
+    const [current] = await service.listMemberDeviceSessions({ id: input.session_id })
+    const previous = current?.push_token ?? null
+    // One phone, one session: drop the token from any older session of the device.
+    const holders = input.push_token
+      ? (await service.listMemberDeviceSessions({ push_token: input.push_token })).filter(
+          (row) => row.id !== input.session_id
+        )
+      : []
+    await service.updateMemberDeviceSessions([
+      { id: input.session_id, push_token: input.push_token, push_token_updated_at: now },
+      ...holders.map((row) => ({ id: row.id, push_token: null, push_token_updated_at: now })),
+    ])
+    return new StepResponse(input.session_id, {
+      session_id: input.session_id,
+      previous,
+      holders: holders.map((row) => row.id),
+      token: input.push_token,
+    })
+  },
+  async (
+    undo: { session_id: string; previous: string | null; holders: string[]; token: string | null } | undefined,
+    { container }
+  ) => {
+    if (!undo) {
+      return
+    }
+    await sessions(container).updateMemberDeviceSessions([
+      { id: undo.session_id, push_token: undo.previous },
+      ...undo.holders.map((id) => ({ id, push_token: undo.token })),
+    ])
+  }
+)
+
+export const setMemberPushTokenWorkflow = createWorkflow(
+  "set-member-push-token",
+  function (input: SetMemberPushTokenInput) {
+    return new WorkflowResponse(setMemberPushTokenStep(input))
+  }
+)
+
+export type UpsertMemberNotificationSettingInput = {
+  member_id: string
+  seller_id: string
+  new_orders?: boolean
+  order_updates?: boolean
+  quiet_hours_start?: string | null
+  quiet_hours_end?: string | null
+  timezone?: string
+}
+
+const upsertMemberNotificationSettingStep = createStep(
+  "upsert-member-notification-setting",
+  async (input: UpsertMemberNotificationSettingInput, { container }) => {
+    const service = sessions(container)
+    const [existing] = await service.listMemberNotificationSettings({
+      member_id: input.member_id,
+      seller_id: input.seller_id,
+    })
+    const { member_id, seller_id, ...changes } = input
+    const defined = Object.fromEntries(
+      Object.entries(changes).filter(([, value]) => value !== undefined)
+    )
+    if (existing) {
+      const updated = await service.updateMemberNotificationSettings({ id: existing.id, ...defined })
+      return new StepResponse(updated, { id: existing.id, before: existing, created: false })
+    }
+    const created = await service.createMemberNotificationSettings({ member_id, seller_id, ...defined })
+    return new StepResponse(created, { id: created.id, before: null, created: true })
+  },
+  async (
+    undo: { id: string; before: Record<string, unknown> | null; created: boolean } | undefined,
+    { container }
+  ) => {
+    if (!undo) {
+      return
+    }
+    const service = sessions(container)
+    if (undo.created) {
+      await service.deleteMemberNotificationSettings([undo.id])
+    } else if (undo.before) {
+      const { id, new_orders, order_updates, quiet_hours_start, quiet_hours_end, timezone } =
+        undo.before as Record<string, never>
+      await service.updateMemberNotificationSettings({
+        id,
+        new_orders,
+        order_updates,
+        quiet_hours_start,
+        quiet_hours_end,
+        timezone,
+      })
+    }
+  }
+)
+
+export const upsertMemberNotificationSettingWorkflow = createWorkflow(
+  "upsert-member-notification-setting",
+  function (input: UpsertMemberNotificationSettingInput) {
+    return new WorkflowResponse(upsertMemberNotificationSettingStep(input))
+  }
+)
+
+export * from "./push"

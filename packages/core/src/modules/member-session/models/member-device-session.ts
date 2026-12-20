@@ -20,6 +20,9 @@ const MemberDeviceSession = model
     expires_at: model.dateTime(),
     /** Hard limit, never moved. */
     absolute_expires_at: model.dateTime(),
+    /** Firebase Cloud Messaging token of the device, for push notifications. */
+    push_token: model.text().nullable(),
+    push_token_updated_at: model.dateTime().nullable(),
     revoked_at: model.dateTime().nullable(),
     revoked_reason: model.text().nullable(),
   })
