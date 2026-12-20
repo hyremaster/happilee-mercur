@@ -126,12 +126,12 @@ const InvitesPage = () => {
           <Table>
             <Table.Header>
               <Table.Row>
-                <Table.HeaderCell className="w-[34%]">{t("team.invites.invited")}</Table.HeaderCell>
+                <Table.HeaderCell className="w-[30%]">{t("team.invites.invited")}</Table.HeaderCell>
                 <Table.HeaderCell className="w-[18%]">{t("fields.role")}</Table.HeaderCell>
-                <Table.HeaderCell className="w-[18%]">{t("users.columns.branches")}</Table.HeaderCell>
-                <Table.HeaderCell className="w-[12%]">{t("team.invites.sent")}</Table.HeaderCell>
-                <Table.HeaderCell className="w-[12%]">{t("team.invites.status")}</Table.HeaderCell>
-                <Table.HeaderCell className="w-[6%]">
+                <Table.HeaderCell className="w-[16%]">{t("users.columns.branches")}</Table.HeaderCell>
+                <Table.HeaderCell className="w-[10%]">{t("team.invites.sent")}</Table.HeaderCell>
+                <Table.HeaderCell className="w-[14%]">{t("team.invites.status")}</Table.HeaderCell>
+                <Table.HeaderCell className="w-[12%]">
                   <span className="sr-only">{t("actions.edit")}</span>
                 </Table.HeaderCell>
               </Table.Row>
@@ -156,13 +156,18 @@ const InvitesPage = () => {
                         {branches}
                       </Text>
                     </Table.Cell>
-                    <Table.Cell>{dateText(invite.created_at)}</Table.Cell>
+                    <Table.Cell className="whitespace-nowrap">{dateText(invite.created_at)}</Table.Cell>
                     <Table.Cell>
-                      <Badge size="2xsmall" color={expired ? "red" : "blue"}>
-                        {expired
-                          ? t("team.invites.expired")
-                          : t("team.invites.waitingUntil", { date: dateText(invite.expires_at) })}
-                      </Badge>
+                      <div className="flex flex-col items-start gap-y-0.5 py-1.5">
+                        <Badge size="2xsmall" color={expired ? "red" : "blue"} className="whitespace-nowrap">
+                          {expired ? t("team.invites.expired") : t("team.invites.waiting")}
+                        </Badge>
+                        <Text size="xsmall" className="whitespace-nowrap text-ui-fg-subtle">
+                          {t(expired ? "team.invites.expiredOn" : "team.invites.until", {
+                            date: dateText(invite.expires_at),
+                          })}
+                        </Text>
+                      </div>
                     </Table.Cell>
                     <Table.Cell className="text-right">
                       {canManage && (

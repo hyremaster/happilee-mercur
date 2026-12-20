@@ -20191,7 +20191,13 @@
             "expired": {
               "type": "string"
             },
-            "waitingUntil": {
+            "expiredOn": {
+              "type": "string"
+            },
+            "waiting": {
+              "type": "string"
+            },
+            "until": {
               "type": "string"
             },
             "resend": {
@@ -20216,7 +20222,7 @@
               "type": "string"
             }
           },
-          "required": ["hint", "invited", "sent", "status", "expired", "waitingUntil", "resend", "resent", "cancel", "cancelTitle", "cancelDescription", "cancelled", "none"],
+          "required": ["hint", "invited", "sent", "status", "expired", "expiredOn", "waiting", "until", "resend", "resent", "cancel", "cancelTitle", "cancelDescription", "cancelled", "none"],
           "additionalProperties": false
         },
         "inviteForm": {
