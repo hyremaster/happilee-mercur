@@ -77,6 +77,10 @@
       "value": ""
     },
     {
+      "key": "branch_id",
+      "value": ""
+    },
+    {
       "key": "order_id",
       "value": ""
     },
@@ -501,6 +505,48 @@
               }
             }
           ]
+        },
+        {
+          "name": "My branches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/stock-locations?fields=id,name,address.city&limit=50",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "stock-locations"
+              ],
+              "query": [
+                {
+                  "key": "fields",
+                  "value": "id,name,address.city"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "Branches of the selected store this person may use (all for store-wide staff, only their own otherwise). Sets branch_id to the first. There is no select-branch call: pass the branch as stock_location_id on lists."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const branches = pm.response.json().stock_locations || [];",
+                  "if (branches.length) save(\"branch_id\", branches[0].id);"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -551,6 +597,55 @@
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const orders = pm.response.json().orders;",
                   "if (orders.length) save(\"order_id\", orders[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order list for one branch",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/orders?view=compact&stock_location_id={{branch_id}}&limit=20&offset=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "view",
+                  "value": "compact"
+                },
+                {
+                  "key": "stock_location_id",
+                  "value": "{{branch_id}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const save = (key, value) => (pm.environment.name ? pm.environment.set(key, value) : pm.collectionVariables.set(key, value));",
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const branchId = pm.variables.get(\"branch_id\");",
+                  "pm.test(\"only that branch\", () => pm.expect(pm.response.json().orders.every((o) => !o.stock_location || o.stock_location.id === branchId)).to.be.true);"
                 ]
               }
             }

@@ -20,6 +20,8 @@ panel. Roles, store-type features and branch limits apply exactly as in the pane
    Refresh with `POST /vendor/mobile/sessions/refresh`; each refresh token works once.
 3. **Pick a store**: `GET /vendor/sellers` lists the stores the person works for. Send
    the chosen one as `x-seller-id` on every store request.
+   **Pick a branch** (optional): `GET /vendor/stock-locations` lists the branches of that
+   store the person may use. See [Store and branch](#store-and-branch).
 4. **What they may do**: `GET /vendor/members/me` → `access.permissions` (hide buttons
    the role can't use), `access.location_access` / `location_ids` (their branches),
    `access.features` (what the store type has switched on).
@@ -44,11 +46,38 @@ panel. Roles, store-type features and branch limits apply exactly as in the pane
 | 404 | Not found, another store's, not the person's branch, or the store type doesn't have this feature | Show "not available" |
 | 429 | Too many attempts (`Retry-After` header, seconds) | Wait and retry |
 
+## Store and branch
+
+```http
+GET /vendor/sellers?fields=seller_id,seller.name,seller.handle
+Authorization: Bearer <access_token>
+```
+
+The person's stores (no `x-seller-id`). Send the chosen `seller_id` as `x-seller-id`
+from then on. `POST /vendor/sellers/select` is the web panel's cookie session: the app
+uses the header instead.
+
+```http
+GET /vendor/stock-locations?fields=id,name,address.city&limit=50
+Authorization: Bearer <access_token>
+x-seller-id: <seller_id>
+```
+
+The store's branches this person may use: every branch for store-wide staff, only their
+own for branch-limited staff (`access.location_ids` from `/vendor/members/me` holds the
+same set as ids). Skip the picker when there's one.
+
+There is no "select branch" call: the app keeps the choice and passes it as a filter,
+e.g. `GET /vendor/orders?view=compact&stock_location_id=<branch_id>`. Without it the
+person sees all of their branches; other branches' orders never come back either way.
+Products are store-wide.
+
 ## Orders
 
 | Action | Request | Permission |
 |---|---|---|
 | List (phone size) | `GET /vendor/orders?view=compact&status_group=pending&limit=20` | `order:read` |
+| List for one branch | `GET /vendor/orders?view=compact&stock_location_id=<branch_id>` | `order:read` |
 | Detail | `GET /vendor/orders/:id` | `order:read` |
 | Next steps | `GET /vendor/orders/:id/store-status` → `allowed_next` | `order:read` |
 | Move to next step | `POST /vendor/orders/:id/store-status` `{ "status": "<one of allowed_next>", "note"?: "…" }` | `order:update` |
