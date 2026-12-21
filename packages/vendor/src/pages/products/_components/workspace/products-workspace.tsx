@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Link, Outlet } from "react-router-dom";
 import { Badge, Button, Checkbox, Container, Heading, Input, Select, Switch, Text, toast } from "@medusajs/ui";
 import type { ProductOverviewRow, ProductOverviewSort, ProductOverviewView } from "@mercurjs/types";
 
-import { fetchQuery } from "@lib/client";
 
 import { money, readinessOf, trendPct } from "../../_lib/readiness";
 import { useBrandOptions, useCategoryOptions, useProductBatch, useProductOverview, type OverviewParams } from "../../_lib/workspace-api";
@@ -23,7 +22,6 @@ const toneText = { red: "text-ui-fg-error", orange: "text-ui-tag-orange-text", g
 
 export const ProductsWorkspace = () => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const [params, setParams] = useState<OverviewParams>({ view: "all", q: "", brand_id: "", category_id: "", source: "", sort: "best", limit: PAGE, offset: 0 });
   const [search, setSearch] = useState("");
   const [layout, setLayout] = useState<"table" | "grid">(() => (localStorage.getItem("products-layout") === "grid" ? "grid" : "table"));
@@ -63,29 +61,6 @@ export const ProductsWorkspace = () => {
     }
   };
 
-  const publishReady = async () => {
-    if (!health?.ready) return;
-    const res = (await fetchQuery("/vendor/product-overview", { method: "GET", query: { view: "ready", limit: 200 } })) as { rows: ProductOverviewRow[] };
-    const ids = res.rows.map((r) => r.id);
-    await runBatch({ action: "publish", product_ids: ids }, (n) => t("productWorkspace.toast.published", { count: n }));
-  };
-
-  const healthCards: { key: string; view: ProductOverviewView; count: number; hint: string; dot: string; action?: { label: string; run: () => void } }[] = health
-    ? [
-        { key: "live", view: "live", count: health.live, hint: t("productWorkspace.health.liveHint", { pct: health.total ? Math.round((health.live / health.total) * 100) : 0 }), dot: "bg-ui-tag-green-icon" },
-        { key: "notLive", view: "not_live", count: health.not_live, hint: t("productWorkspace.health.notLiveHint", { count: health.need_photo_not_live }), dot: "bg-ui-tag-neutral-icon" },
-        {
-          key: "ready", view: "ready", count: health.ready, hint: t("productWorkspace.health.readyHint"), dot: "bg-ui-tag-blue-icon",
-          action: health.ready ? { label: t("productWorkspace.health.readyAction", { count: health.ready }), run: () => void publishReady() } : undefined,
-        },
-        {
-          key: "needPhoto", view: "no_photo", count: health.need_photo, hint: t("productWorkspace.health.needPhotoHint"), dot: "bg-ui-tag-orange-icon",
-          action: health.need_photo ? { label: t("productWorkspace.health.needPhotoAction"), run: () => navigate("fix?kind=photo") } : undefined,
-        },
-        { key: "out", view: "out_of_stock", count: health.out_of_stock, hint: t("productWorkspace.health.outHint", { count: health.out_of_stock_live }), dot: "bg-ui-tag-red-icon" },
-      ]
-    : [];
-
   const toggleLive = (r: ProductOverviewRow) =>
     runBatch({ action: r.is_live ? "unpublish" : "publish", product_ids: [r.id] }, (n) =>
       n ? t(r.is_live ? "productWorkspace.toast.offline" : "productWorkspace.toast.live", { title: r.title }) : t("productWorkspace.toast.notReady")
@@ -116,30 +91,6 @@ export const ProductsWorkspace = () => {
             </Can>
           </div>
         </div>
-
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
-          {healthCards.map((h) => {
-            const on = params.view === h.view;
-            return (
-              <div key={h.key} className={`flex flex-col gap-y-1 rounded-lg border px-3 py-2 ${on ? "border-ui-border-interactive bg-ui-bg-highlight" : "border-ui-border-base"}`}>
-                <button type="button" aria-pressed={on} onClick={() => set({ view: on ? "all" : h.view })} className="text-left" data-testid={`products-health-${h.key}`}>
-                  <span className="txt-small text-ui-fg-subtle flex items-center gap-x-1.5">
-                    <span aria-hidden className={`size-2 rounded-full ${h.dot}`} />
-                    {t(`productWorkspace.health.${h.key}`)}
-                  </span>
-                  <span className="txt-xlarge-plus block">{h.count}</span>
-                  <span className="txt-compact-xsmall text-ui-fg-subtle">{h.hint}</span>
-                </button>
-                {h.action && (
-                  <button type="button" onClick={h.action.run} disabled={batch.isPending} className="txt-compact-small-plus text-ui-fg-interactive self-start">
-                    {h.action.label} →
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
       </Container>
 
       <Container className="divide-y p-0">
