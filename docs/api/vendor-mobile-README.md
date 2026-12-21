@@ -95,8 +95,9 @@ access to orders moved away from them.
 | Action | Request | Permission |
 |---|---|---|
 | List / search | `GET /vendor/products?q=&limit=20&fields=id,title,status,thumbnail,variants.id,variants.title,variants.sku` | `product:read` |
+| List with each variant's switch at a branch | `GET /vendor/products?…&stock_location_id=<branch_id>` → `variants[].branch` | `product:read` |
 | Scan barcode / SKU | `GET /vendor/mobile/product-lookup?code=&stock_location_id=` | `product:read` |
-| Availability (store-wide and per branch) | `GET /vendor/products/:id/availability` | `product:read` |
+| One product across branches (optional) | `GET /vendor/products/:id/availability` | `product:read` |
 | Whole product on/off sale | `POST /vendor/products/:id/availability` `{ "is_available", "unavailable_until"?, "variant_ids"?, "location_ids"? }` (with `location_ids`: only at those branches) | `product:update` |
 | One variant on/off sale | `POST /vendor/products/:id/variants/:variant_id/availability` (same body, `location_ids` optional) | `product:update` |
 | Publish / hide | `POST /vendor/products/batch` `{ "update": [{ "id", "status": "published" \| "draft" }] }` | `product:update` |

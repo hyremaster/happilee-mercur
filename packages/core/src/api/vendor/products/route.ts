@@ -14,6 +14,8 @@ import {
 } from "../../../workflows/marketplace-profile/utils/store-product-handles"
 import { resolveDefaultShippingProfileId } from "../../../workflows/marketplace-profile/utils/default-shipping-profile"
 import { resolveVariantTitleForCreate } from "../../../workflows/inventory-item/utils/inventory-item-naming"
+import { allowedLocationIds } from "../../utils/vendor-access/branch-scope"
+import { assertBranchVisible, attachBranchAvailability, BranchProduct } from "./helpers"
 import { VendorCreateProductType, VendorGetProductsParamsType } from "./validators"
 
 export const GET = async (
@@ -23,12 +25,22 @@ export const GET = async (
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const filters = await resolveStoreHandleFilter(req)
 
+  const branchId = (req as AuthenticatedMedusaRequest & { branchContext?: string }).branchContext
+  if (branchId !== undefined) {
+    // A branch of another store or outside this member's access looks absent.
+    await assertBranchVisible(req.scope, req.seller_context!.seller_id, allowedLocationIds(req), branchId)
+  }
+
   const { data: products, metadata } = await query.graph({
     entity: "product",
     fields: req.queryConfig.fields,
     filters,
     pagination: req.queryConfig.pagination,
   })
+
+  if (branchId) {
+    await attachBranchAvailability(req.scope, products as BranchProduct[], branchId)
+  }
 
   res.json({
     products,
