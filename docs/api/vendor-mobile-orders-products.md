@@ -30,20 +30,58 @@ Open an order with `GET /vendor/orders/:id` for the full detail. `view=full` (or
 `view`) gives the normal list; sending your own `fields` overrides `view`. Any other
 `view` → 400.
 
-## Mark a whole product available / out of stock
+## Product availability: store-wide or per branch
+
+A product (or one variant) can be switched off **for the whole store** or **only at some
+branches**. Both are separate from stock: a stock sync (e.g. GoFrugal) never overwrites
+them. A variant sells at a branch only when it's on store-wide, on at that branch, and
+has stock there.
+
+### Read it
+
+```http
+GET /vendor/products/:id/availability
+→ 200 {
+  "product_id": "prod_…",
+  "variants": [{
+    "variant_id": "variant_…", "title": "100ml", "sku": "SYR-100",
+    "is_available": true, "unavailable_until": null,
+    "branches": [
+      { "location_id": "sloc_A", "name": "Branch A", "is_available": false, "unavailable_until": null },
+      { "location_id": "sloc_B", "name": "Branch B", "is_available": true,  "unavailable_until": null }
+    ]
+  }]
+}
+```
+
+`is_available` / `unavailable_until` at the top are the store-wide switch; `branches`
+lists only the branches this person may see. Needs `product:read`.
+
+### Change it
 
 ```http
 POST /vendor/products/:id/availability
-{ "is_available": false }
-{ "is_available": false, "unavailable_until": "2026-12-21T09:00:00Z" }
-{ "is_available": true, "variant_ids": ["variant_…"] }
-→ 200 { "product_id": "prod_…", "variants": [{ "variant_id": "variant_…", "is_available": false, "unavailable_until": null }] }
+{ "is_available": false, "location_ids": ["sloc_A"] }                    ← off at one branch
+{ "is_available": false, "location_ids": ["sloc_A"], "unavailable_until": "2026-12-22T03:30:00Z" }
+{ "is_available": true,  "location_ids": ["sloc_A"] }                    ← back on there
+{ "is_available": false }                                                ← off everywhere (store-wide)
+{ "is_available": false, "variant_ids": ["variant_…"], "location_ids": ["sloc_A"] }
+→ 200 { "product_id": "prod_…", "location_ids": ["sloc_A"],
+        "variants": [{ "variant_id": "variant_…", "branches": [{ "location_id": "sloc_A", "is_available": false, "unavailable_until": null }] }] }
 ```
 
-Without `variant_ids` every variant of the product changes. With `unavailable_until`
-the variants come back on sale by themselves at that time. Independent of stock.
-404 for another store's product or a variant not on this product. Needs `product:update`.
-One variant: `POST /vendor/products/:id/variants/:variant_id/availability` (same body).
+- Without `location_ids` it's store-wide (`"location_ids": null` in the answer, `variants`
+  as `{ variant_id, is_available, unavailable_until }`).
+- With `unavailable_until` it comes back on sale by itself at that time.
+- One variant: `POST /vendor/products/:id/variants/:variant_id/availability`, same body
+  (with `location_ids` it answers `{ variant_id, branches: […] }`).
+- **Branch-limited staff** must send `location_ids` with their own branches: store-wide
+  → 403, another branch → 404 (other branches look like they don't exist).
+- 404 for another store's product, a variant not on this product, or a branch not in this
+  store. Needs `product:update`.
+
+Shoppers at that branch see the product as out of stock; it can't be added to a cart
+served from that branch, and orders are routed to another branch that has it.
 
 ## Scan a barcode or SKU
 
@@ -61,5 +99,12 @@ GET /vendor/mobile/product-lookup?code=8901234567890
 ```
 
 Exact match on SKU, barcode, EAN or UPC, only the store's own products (empty `matches`
-when nothing matches). Needs `product:read`. Typical scan-to-toggle: scan → lookup →
-`POST /vendor/products/:id/availability` with the `variant_ids` from the match.
+when nothing matches). Needs `product:read`.
+
+Add `&stock_location_id=<branch>` to also get, per match,
+`"branch": { "location_id": "sloc_A", "switched_off": true, "is_available": false }`
+(`is_available` = on store-wide and not switched off at that branch).
+
+Typical scan-to-toggle: scan → lookup (with the branch) →
+`POST /vendor/products/:id/availability` with the `variant_ids` from the match and
+`location_ids: [<branch>]`.

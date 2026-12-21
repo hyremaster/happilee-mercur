@@ -191,7 +191,7 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     query,
     [rawProduct],
     req.publishable_key_context?.sales_channel_ids ?? [],
-    { locationId, inventory: req.scope.resolve(Modules.INVENTORY) }
+    { locationId, inventory: req.scope.resolve(Modules.INVENTORY), container: req.scope }
   )
 
   const attributes = normalizeProductAttributes(rawProduct.attribute_values)

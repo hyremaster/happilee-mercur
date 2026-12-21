@@ -463,7 +463,7 @@ export const GET = async (req: MedusaStoreRequest, res: MedusaResponse) => {
     query,
     products,
     req.publishable_key_context?.sales_channel_ids ?? [],
-    { locationId, inventory: req.scope.resolve(Modules.INVENTORY) }
+    { locationId, inventory: req.scope.resolve(Modules.INVENTORY), container: req.scope }
   )
 
   // Only the rules that apply: metadata also holds sync and store internals.

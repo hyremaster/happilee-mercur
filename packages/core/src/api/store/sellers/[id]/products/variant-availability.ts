@@ -8,6 +8,8 @@ import {
   isVariantAvailable,
   VariantAvailabilityState,
 } from "../../../../../modules/variant-availability/utils/is-variant-available"
+import { MedusaContainer } from "@medusajs/framework/types"
+import { listVariantsOffAtBranch } from "../../../../../modules/variant-availability/utils/branch-availability"
 
 /** At or below this many units left, the storefront shows "only N left". */
 export const LOW_STOCK_THRESHOLD = 3
@@ -85,7 +87,8 @@ type ListedProduct = {
  * Resolve each variant's `variant_availability.is_available` to whether a
  * shopper can buy it right now: the vendor has not marked it unavailable (or
  * the mark has expired) AND, when its inventory is tracked without backorders,
- * it has stock left in the store's sales channel. The storefront reads only
+ * it has stock left in the store's sales channel, and the store hasn't switched
+ * it off at the shopper's branch (`locationId`, with `container`). The storefront reads only
  * this flag, so stock quantities are never sent to it.
  *
  * Variants with no availability record that are buyable keep
@@ -95,9 +98,19 @@ export async function resolveVariantAvailability(
   query: Omit<RemoteQueryFunction, symbol>,
   products: ListedProduct[],
   salesChannelIds: string[],
-  options: { locationId?: string | null; inventory?: IInventoryService } = {}
+  options: { locationId?: string | null; inventory?: IInventoryService; container?: MedusaContainer } = {}
 ): Promise<void> {
   const variants = products.flatMap((product) => product.variants ?? [])
+
+  // Switched off by the store at the shopper's branch: not buyable there.
+  const offAtBranch =
+    options.container && options.locationId
+      ? await listVariantsOffAtBranch(
+          options.container,
+          variants.map((variant) => variant.id),
+          options.locationId
+        )
+      : new Set<string>()
 
   const trackedIds = variants
     .filter((variant) => variant.manage_inventory && !variant.allow_backorder)
@@ -142,14 +155,16 @@ export async function resolveVariantAvailability(
   }
 
   for (const variant of variants) {
-    variant.availability = toStockAvailability(quantities.has(variant.id) ? (quantities.get(variant.id) ?? null) : null)
+    variant.availability = offAtBranch.has(variant.id)
+      ? { state: "out_of_stock" }
+      : toStockAvailability(quantities.has(variant.id) ? (quantities.get(variant.id) ?? null) : null)
   }
 
   const now = new Date()
   for (const variant of variants) {
     const record = variant.variant_availability ?? null
     const available =
-      isVariantAvailable(record, now) && inStock.has(variant.id)
+      isVariantAvailable(record, now) && inStock.has(variant.id) && !offAtBranch.has(variant.id)
 
     if (!record && available) {
       continue

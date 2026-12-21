@@ -25,6 +25,7 @@ import { listSellerBranchIds } from "../../marketplace-profile/utils/branch-serv
 import { toPublicCategoryHandle } from "../../marketplace-profile/utils/store-category-handles"
 import { applyStoreHandles } from "../../marketplace-profile/utils/store-product-handles"
 import { LOW_STOCK_THRESHOLD } from "../../../api/store/sellers/[id]/products/variant-availability"
+import { branchKey, listBranchUnavailable } from "../../../modules/variant-availability/utils/branch-availability"
 
 const PRODUCT_INDEX_FIELDS = [
   "id",
@@ -230,7 +231,8 @@ function computeProductBranchStock(
   sellerId: string,
   branchIds: string[],
   levelFreeByItemAndLoc: Map<string, number>,
-  nowSec: number
+  nowSec: number,
+  switchedOff: Set<string> = new Set()
 ): { docs: SearchBranchStockDocument[]; hasAnyStock: boolean } {
   const variants = product.variants ?? []
   if (!variants.length) {
@@ -254,6 +256,10 @@ function computeProductBranchStock(
 
     for (const variant of variants) {
       if (!isVariantAvailable(variant.variant_availability ?? null)) {
+        continue
+      }
+      // Switched off by the store at this branch.
+      if (switchedOff.has(branchKey(variant.id, locationId))) {
         continue
       }
       if (variant.manage_inventory === false || variant.allow_backorder === true) {
@@ -409,6 +415,11 @@ export async function loadAndTransformSearchProducts(
   ]
   const allBranchIds = [...new Set([...branchIdsBySeller.values()].flat())]
 
+  const switchedOff = await listBranchUnavailable(
+    container,
+    products.flatMap((p) => (p.variants ?? []).map((v) => v.id).filter((id): id is string => !!id)),
+    allBranchIds
+  )
   const levelFreeByItemAndLoc = new Map<string, number>()
   if (allInventoryItemIds.length && allBranchIds.length) {
     const levels = await inventory.listInventoryLevels(
@@ -490,7 +501,8 @@ export async function loadAndTransformSearchProducts(
       sellerId,
       branchIds,
       levelFreeByItemAndLoc,
-      nowSec
+      nowSec,
+      switchedOff
     )
     stockDocs.push(...prodStockDocs)
 
@@ -669,6 +681,11 @@ export async function loadBranchStockDocumentsForProducts(
   ]
   const allBranchIds = [...new Set([...branchIdsBySeller.values()].flat())]
 
+  const switchedOff = await listBranchUnavailable(
+    container,
+    products.flatMap((p) => (p.variants ?? []).map((v) => v.id).filter((id): id is string => !!id)),
+    allBranchIds
+  )
   const levelFreeByItemAndLoc = new Map<string, number>()
   if (allInventoryItemIds.length && allBranchIds.length) {
     const levels = await inventory.listInventoryLevels(
@@ -696,7 +713,8 @@ export async function loadBranchStockDocumentsForProducts(
       sellerId,
       branchIds,
       levelFreeByItemAndLoc,
-      nowSec
+      nowSec,
+      switchedOff
     )
     stockDocs.push(...docs)
     productStock.push({

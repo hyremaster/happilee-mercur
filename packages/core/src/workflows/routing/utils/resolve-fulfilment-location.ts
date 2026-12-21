@@ -1,6 +1,8 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
+import { branchKey, listBranchUnavailable } from "../../../modules/variant-availability/utils/branch-availability"
+
 export type RoutedLine = { line_item_id?: string; variant_id: string; quantity: number }
 
 export type UnavailableItem = {
@@ -28,7 +30,8 @@ type VariantRow = {
  * Units of each variant a shopper can buy at each branch: stocked minus
  * reserved per linked inventory item, divided by how many one unit needs.
  * `Infinity` when stock isn't tracked (no inventory management, backorders
- * allowed, or no inventory item linked).
+ * allowed, or no inventory item linked). 0 where the store switched the
+ * variant off at that branch.
  */
 export async function availableUnitsByBranch(
   container: MedusaContainer,
@@ -69,6 +72,13 @@ export async function availableUnitsByBranch(
     ])
   )
 
+  // Switched off at a branch by the store: none there, whatever the stock.
+  const switchedOff = await listBranchUnavailable(
+    container,
+    variants.map((v) => v.id),
+    branchIds
+  )
+
   for (const variant of variants) {
     const perBranch = new Map<string, number>()
     const items = variant.inventory_items ?? []
@@ -76,7 +86,9 @@ export async function availableUnitsByBranch(
     for (const branchId of branchIds) {
       perBranch.set(
         branchId,
-        untracked
+        switchedOff.has(branchKey(variant.id, branchId))
+          ? 0
+          : untracked
           ? Infinity
           : Math.max(
               0,

@@ -263,6 +263,7 @@ async function hydrateProductBatch(
     {
       locationId: options.locationId,
       inventory: container.resolve(Modules.INVENTORY),
+      container,
     }
   )
 
