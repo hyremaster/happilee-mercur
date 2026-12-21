@@ -37,7 +37,23 @@ branches**. Both are separate from stock: a stock sync (e.g. GoFrugal) never ove
 them. A variant sells at a branch only when it's on store-wide, on at that branch, and
 has stock there.
 
-### Read it
+### Read it on the product list (for one branch)
+
+```http
+GET /vendor/products?q=<search>&stock_location_id=<branch_id>&fields=id,title,status,thumbnail,variants.id,variants.title,variants.sku
+→ 200 { "products": [{ "id": "prod_…", "title": "…", "variants": [{
+    "id": "variant_…", "title": "100ml", "sku": "SYR-100",
+    "branch": { "location_id": "sloc_A", "is_available": false, "on_sale": false }
+  }] }], "count": 1, "offset": 0, "limit": 20 }
+```
+
+Each variant gets `branch` for that branch: `is_available` = not switched off there,
+`on_sale` = also on store-wide (stock is separate). It doesn't filter which products come
+back; all the usual list filters still work. Include `variants.id` in `fields`. A branch
+of another store or outside the person's branches → 404. This is the call for the app's
+product list with an on/off toggle per row.
+
+### Read it for one product across branches (optional)
 
 ```http
 GET /vendor/products/:id/availability

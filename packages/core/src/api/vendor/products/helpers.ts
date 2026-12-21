@@ -1,4 +1,7 @@
 import { MedusaContainer } from "@medusajs/framework"
+
+import { listVariantsOffAtBranch } from "../../../modules/variant-availability/utils/branch-availability"
+import { isVariantAvailable } from "../../../modules/variant-availability/utils/is-variant-available"
 import {
   ContainerRegistrationKeys,
   MedusaError,
@@ -97,4 +100,60 @@ export const listVisibleBranches = async (
     filters: { id: ids },
   })
   return (locations as { id: string; name: string }[]).sort((a, b) => a.name.localeCompare(b.name))
+}
+
+/** 404 unless the branch is one of this store's that the member may use. */
+export const assertBranchVisible = async (
+  scope: MedusaContainer,
+  sellerId: string,
+  allowed: string[] | null,
+  branchId: string
+): Promise<void> => {
+  const visible = branchId
+    ? await listVisibleBranches(scope, sellerId, allowed)
+    : []
+  if (!visible.some((branch) => branch.id === branchId)) {
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, `Branch not found: ${branchId || "(empty)"}`)
+  }
+}
+
+export type BranchProduct = {
+  variants?: ({ id: string; branch?: unknown } & Record<string, unknown>)[] | null
+}
+
+/**
+ * Adds `branch` to each listed variant for one branch:
+ * `is_available` = not switched off at that branch; `on_sale` = also on
+ * store-wide. Stock is separate (inventory levels).
+ */
+export const attachBranchAvailability = async (
+  scope: MedusaContainer,
+  products: BranchProduct[],
+  branchId: string
+): Promise<void> => {
+  const variants = products.flatMap((product) => product.variants ?? []).filter((v) => v?.id)
+  if (!variants.length) {
+    return
+  }
+  const ids = variants.map((variant) => variant.id)
+  const [off, { data: storeWide }] = await Promise.all([
+    listVariantsOffAtBranch(scope, ids, branchId),
+    scope.resolve(ContainerRegistrationKeys.QUERY).graph({
+      entity: "variant",
+      fields: ["id", "variant_availability.is_available", "variant_availability.unavailable_until"],
+      filters: { id: ids },
+    }),
+  ])
+  const onStoreWide = new Map(
+    (storeWide as { id: string; variant_availability?: { is_available?: boolean | null; unavailable_until?: Date | string | null } | null }[])
+      .map((row) => [row.id, isVariantAvailable(row.variant_availability)])
+  )
+  for (const variant of variants) {
+    const switchedOff = off.has(variant.id)
+    variant.branch = {
+      location_id: branchId,
+      is_available: !switchedOff,
+      on_sale: (onStoreWide.get(variant.id) ?? true) && !switchedOff,
+    }
+  }
 }

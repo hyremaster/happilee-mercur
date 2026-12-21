@@ -2,6 +2,7 @@ import {
   AuthenticatedMedusaRequest,
   maybeApplyLinkFilter,
   MedusaNextFunction,
+  MedusaRequest,
   MedusaResponse,
   MiddlewareRoute,
 } from "@medusajs/framework/http"
@@ -35,6 +36,21 @@ import {
 } from "./validators"
 import { maybeApplyPriceListsFilter } from "@medusajs/medusa/api/admin/products/utils/maybe-apply-price-lists-filter"
 import { applyStoreHandles } from "../../../workflows/marketplace-profile/utils/store-product-handles"
+
+/**
+ * `?stock_location_id=` on the product list is the branch whose switch to show
+ * on each variant, not a product filter: take it out before Medusa's query
+ * validation (it would become a product filter) and keep it for the route.
+ */
+const takeBranchParam = (req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) => {
+  const raw = req.query.stock_location_id
+  if (raw !== undefined) {
+    delete req.query.stock_location_id
+    ;(req as MedusaRequest & { branchContext?: string }).branchContext =
+      typeof raw === "string" ? raw.trim() : ""
+  }
+  next()
+}
 
 type ProductBody = {
   product?: { id?: string; handle?: string | null }
@@ -90,6 +106,7 @@ export const vendorProductsMiddlewares: MiddlewareRoute[] = [
     method: ["GET"],
     matcher: "/vendor/products",
     middlewares: [
+      takeBranchParam,
       validateAndTransformQuery(
         VendorGetProductsParams,
         vendorProductQueryConfig.list

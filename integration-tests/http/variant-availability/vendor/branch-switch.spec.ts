@@ -197,6 +197,9 @@ medusaIntegrationTestRunner({
         })
         expect(own.status).toBe(200)
 
+        expect((await call("get", `/vendor/products?stock_location_id=${branchB}&fields=id`, headers)).status).toBe(404)
+        expect((await call("get", `/vendor/products?stock_location_id=${branchA}&fields=id`, headers)).status).toBe(200)
+
         const state = await call("get", `/vendor/products/${product.id}/availability`, headers)
         expect(state.data.variants[0].branches.map((b: { location_id: string }) => b.location_id)).toEqual([branchA])
 
@@ -205,6 +208,37 @@ medusaIntegrationTestRunner({
           location_ids: ["sloc_not_here"],
         })
         expect(notOurs.status).toBe(404)
+      })
+
+      it("shows each variant's switch for one branch on the product list", async () => {
+        const [small] = product.variants
+        await call("post", `/vendor/products/${product.id}/variants/${small.id}/availability`, owner, {
+          is_available: false,
+          location_ids: [branchA],
+        })
+        const list = (q: string, headers = owner) => call("get", `/vendor/products?id[]=${product.id}&${q}`, headers)
+
+        const atA = await list(`stock_location_id=${branchA}&fields=id,title,variants.id,variants.title`)
+        expect(atA.status).toBe(200)
+        const variants = atA.data.products[0].variants as { id: string; branch: Record<string, unknown> }[]
+        expect(variants.find((v) => v.id === small.id)?.branch).toEqual({ location_id: branchA, is_available: false, on_sale: false })
+        expect(variants.find((v) => v.id !== small.id)?.branch).toEqual({ location_id: branchA, is_available: true, on_sale: true })
+
+        const atB = await list(`stock_location_id=${branchB}&fields=id,variants.id`)
+        expect(atB.data.products[0].variants.every((v: { branch: { on_sale: boolean } }) => v.branch.on_sale)).toBe(true)
+
+        // Store-wide off: on at the branch, but not on sale.
+        await call("post", `/vendor/products/${product.id}/availability`, owner, { is_available: false })
+        const storeOff = await list(`stock_location_id=${branchB}&fields=id,variants.id`)
+        expect(storeOff.data.products[0].variants[0].branch).toEqual(expect.objectContaining({ is_available: true, on_sale: false }))
+        await call("post", `/vendor/products/${product.id}/availability`, owner, { is_available: true })
+
+        // Without the branch: unchanged list, still filterable by q.
+        const plain = await list("fields=id,variants.id&q=Cough")
+        expect(plain.status).toBe(200)
+        expect(plain.data.products[0].variants[0].branch).toBeUndefined()
+
+        expect((await list("stock_location_id=sloc_not_here&fields=id")).status).toBe(404)
       })
 
       it("still switches store-wide for all-branch staff", async () => {

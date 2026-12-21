@@ -902,7 +902,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/vendor/products?q={{product_search}}&limit=20&fields=id,title,status,thumbnail,variants.id,variants.title,variants.sku",
+              "raw": "{{base_url}}/vendor/products?q={{product_search}}&limit=20&stock_location_id={{branch_id}}&fields=id,title,status,thumbnail,variants.id,variants.title,variants.sku",
               "host": [
                 "{{base_url}}"
               ],
@@ -918,6 +918,10 @@
                 {
                   "key": "limit",
                   "value": "20"
+                },
+                {
+                  "key": "stock_location_id",
+                  "value": "{{branch_id}}"
                 },
                 {
                   "key": "fields",
@@ -987,7 +991,7 @@
           ]
         },
         {
-          "name": "Availability: store-wide and per branch",
+          "name": "One product across branches (optional)",
           "request": {
             "method": "GET",
             "header": [],
@@ -1003,7 +1007,7 @@
                 "availability"
               ]
             },
-            "description": "Each variant's store-wide switch and its switch at every branch this person may see."
+            "description": "Each variant's store-wide switch and its switch at every branch this person may see. The product list with stock_location_id covers one branch."
           },
           "event": [
             {
