@@ -14,6 +14,7 @@ import { evaluateDeliveryAreas, NativeDeliveryAreaRow } from "./delivery-area-ma
 import { loadOrderForBranch, remainingLines, resolveOrderBranchId } from "./order-branch"
 import { resolveOrderFulfillmentType, type OrderFulfillmentType } from "./order-fulfillment-type"
 import { resolveCustomerCoordinates } from "./pincode-centroids"
+import { branchKey, listBranchUnavailable } from "../../../modules/variant-availability/utils/branch-availability"
 
 export type BranchOptionLine = { line_item_id: string; title: string; needed: number; available: number }
 
@@ -120,16 +121,24 @@ export async function computeOrderBranchOptions(
   }
   const parsed = booking ? parseSlotKey(booking.slot_key) : null
 
+  // Items the store switched off at a branch can't come from there.
+  const switchedOff = await listBranchUnavailable(
+    container,
+    left.map((l) => l.variant_id).filter((id): id is string => !!id),
+    branchIds
+  )
+
   const options = await Promise.all(
     branches.map(async (b): Promise<OrderBranchOption> => {
       const optionLines = left.map((l) => {
         const counts = l.inventory_item_ids.map((id) => free.get(`${id}:${b.id}`) ?? 0)
+        const off = !!l.variant_id && switchedOff.has(branchKey(l.variant_id, b.id))
         return {
           line_item_id: l.id,
           title: l.title,
           needed: l.remaining,
-          // Items that don't track stock are always available.
-          available: counts.length ? Math.max(0, Math.min(...counts)) : l.remaining,
+          // Items that don't track stock are always available, unless switched off here.
+          available: off ? 0 : counts.length ? Math.max(0, Math.min(...counts)) : l.remaining,
         }
       })
       // Areas not tied to a branch count for every branch.

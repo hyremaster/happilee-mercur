@@ -313,6 +313,8 @@ export const VendorSetVariantAvailability = z
     // When set with is_available: false, the variant becomes available again
     // automatically once this moment passes.
     unavailable_until: z.coerce.date().nullish(),
+    // Only at these branches; left out: every branch (store-wide).
+    location_ids: z.array(z.string().min(1)).min(1).max(100).optional(),
   })
   .strict()
 
@@ -323,6 +325,8 @@ export const VendorSetProductAvailability = z
     unavailable_until: z.coerce.date().nullish(),
     // Only these variants; left out: every variant of the product.
     variant_ids: z.array(z.string()).min(1).max(200).optional(),
+    // Only at these branches; left out: every branch (store-wide).
+    location_ids: z.array(z.string().min(1)).min(1).max(100).optional(),
   })
   .strict()
 

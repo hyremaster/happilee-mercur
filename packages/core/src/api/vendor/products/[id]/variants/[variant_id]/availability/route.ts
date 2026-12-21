@@ -7,12 +7,17 @@ import {
   MedusaError,
 } from "@medusajs/framework/utils"
 
-import { setVariantAvailabilityWorkflow } from "../../../../../../../workflows/variant-availability"
-import { validateSellerProduct } from "../../../../helpers"
+import {
+  setVariantAvailabilityWorkflow,
+  setVariantBranchAvailabilityWorkflow,
+} from "../../../../../../../workflows/variant-availability"
+import { allowedLocationIds } from "../../../../../../utils/vendor-access/branch-scope"
+import { resolveAvailabilityBranches, validateSellerProduct } from "../../../../helpers"
 import { VendorSetVariantAvailabilityType } from "../../../../validators"
 
 // POST /vendor/products/:id/variants/:variant_id/availability — mark a variant
-// available / unavailable for sale, independent of its inventory.
+// available / unavailable for sale, independent of its inventory: store-wide,
+// or only at the branches in `location_ids` (required for branch-limited staff).
 export const POST = async (
   req: AuthenticatedMedusaRequest<VendorSetVariantAvailabilityType>,
   res: MedusaResponse
@@ -36,6 +41,35 @@ export const POST = async (
       MedusaError.Types.NOT_FOUND,
       `Variant with id: ${variantId} was not found`
     )
+  }
+
+  const locationIds = await resolveAvailabilityBranches(
+    req.scope,
+    sellerId,
+    allowedLocationIds(req),
+    req.validatedBody.location_ids
+  )
+  if (locationIds) {
+    const isAvailable = req.validatedBody.is_available
+    const until = isAvailable ? null : req.validatedBody.unavailable_until ?? null
+    await setVariantBranchAvailabilityWorkflow(req.scope).run({
+      input: {
+        product_ids: [productId],
+        variant_ids: [variantId],
+        location_ids: locationIds,
+        is_available: isAvailable,
+        unavailable_until: until,
+        changed_by: req.auth_context.actor_id,
+      },
+    })
+    return res.status(200).json({
+      variant_id: variantId,
+      branches: locationIds.map((locationId) => ({
+        location_id: locationId,
+        is_available: isAvailable,
+        unavailable_until: until,
+      })),
+    })
   }
 
   const { result } = await setVariantAvailabilityWorkflow(req.scope).run({
