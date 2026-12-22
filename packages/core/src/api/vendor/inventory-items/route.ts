@@ -7,6 +7,7 @@ import { HttpTypes } from "@mercurjs/types"
 
 import { createSellerInventoryItemsWorkflow } from "../../../workflows/inventory-item"
 import { refetchInventoryItem } from "./helpers"
+import { canPageInventoryDirectly, pageInventoryItemIds } from "./page-inventory-items"
 import {
   VendorCreateInventoryItemType,
   VendorGetInventoryItemsParamsType,
@@ -17,6 +18,33 @@ export const GET = async (
   res: MedusaResponse<HttpTypes.VendorInventoryItemListResponse>
 ) => {
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+  const { pagination } = req.queryConfig
+
+  // Same check as the middleware, which otherwise limits the filters to the store's items.
+  if (canPageInventoryDirectly(req.filterableFields, pagination?.order)) {
+    const { ids, count } = await pageInventoryItemIds(
+      req.scope,
+      req.seller_context!.seller_id,
+      req.filterableFields,
+      pagination ?? {}
+    )
+    const { data } = ids.length
+      ? await query.graph({
+          entity: "inventory_item",
+          fields: [...new Set(["id", ...req.queryConfig.fields])],
+          filters: { id: ids },
+        })
+      : { data: [] }
+    const position = new Map(ids.map((id, index) => [id, index]))
+    const items = [...data].sort((a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0))
+
+    return res.json({
+      inventory_items: items,
+      count,
+      offset: pagination?.skip ?? 0,
+      limit: pagination?.take ?? 0,
+    })
+  }
 
   const { data: inventory_items, metadata } = await query.graph({
     entity: "inventory_item",
