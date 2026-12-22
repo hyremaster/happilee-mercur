@@ -1,6 +1,8 @@
 import { z } from "@medusajs/framework/zod"
 
 export const VendorProductOverviewParams = z.object({
+  /** Only the rows (quick), or only the counts and filter lists (whole catalogue). Both when left out. */
+  part: z.enum(["rows", "counts"]).optional(),
   view: z.enum(["all", "live", "not_live", "ready", "attention", "out_of_stock", "discounted", "no_photo", "no_category", "no_description"]).optional(),
   q: z.string().optional(),
   brand_id: z.string().optional(),

@@ -91,6 +91,11 @@ export interface VendorProductOverviewResponse {
   has_sync: boolean
 }
 
+/** `part=rows`: one page of products. */
+export type VendorProductOverviewRowsResponse = Pick<VendorProductOverviewResponse, "rows" | "count" | "offset" | "limit">
+/** `part=counts`: numbers and filter lists for the whole catalogue. */
+export type VendorProductOverviewCountsResponse = Pick<VendorProductOverviewResponse, "health" | "brands" | "categories" | "has_sync">
+
 export interface VendorProductOverviewDetailResponse {
   product: ProductOverviewRow
 }

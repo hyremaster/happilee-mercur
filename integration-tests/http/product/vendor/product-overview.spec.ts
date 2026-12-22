@@ -133,6 +133,26 @@ medusaIntegrationTestRunner({
         expect(page.count).toBe(3)
       })
 
+      it("answers rows and counts separately, with the same results as together", async () => {
+        const counts = (await api.get("/vendor/product-overview?part=counts", headers)).data
+        const full = await overview()
+        expect(counts.rows).toBeUndefined()
+        expect(counts.health).toEqual(full.health)
+        expect(counts.has_sync).toBe(false)
+        expect(counts.categories.map((c: { id: string }) => c.id).sort()).toEqual([categoryId, otherCategoryId].sort())
+
+        const queries = [
+          "", "view=live", "view=not_live", "view=attention", "view=no_photo", "q=sku-para", "q=SYRUP", "q=100%25", "sort=name", "sort=low_stock",
+          `category_id=${categoryId}`, "category_id=none", "brand_id=none", "source=synced", "source=manual", "sort=name&limit=2&offset=2", "sort=name&limit=2&offset=9",
+        ]
+        for (const query of queries) {
+          const rows = (await api.get(`/vendor/product-overview?part=rows&${query}`, headers)).data
+          const both = await overview(`?${query}`)
+          expect({ query, rows: rows.rows, count: rows.count }).toEqual({ query, rows: both.rows, count: both.count })
+          expect(rows.health).toBeUndefined()
+        }
+      })
+
       it("publishes only products that have everything they need", async () => {
         const first = await api.post("/vendor/product-batch", { action: "publish", product_ids: [readyId, noPhotoId] }, headers)
         expect(first.data.updated).toEqual([])
@@ -163,6 +183,7 @@ medusaIntegrationTestRunner({
         expect((await overview()).health).toMatchObject({ total: 3, live: 0 })
         await api.post(`/vendor/products/${liveId}`, { title: "Renamed product" }, headers)
         expect((await overview("?q=renamed")).rows.map((r) => r.id)).toEqual([liveId])
+        expect((await overview("?part=rows&q=renamed")).rows.map((r) => r.id)).toEqual([liveId])
       })
 
       it("sets a category for several products and refuses other stores' products", async () => {

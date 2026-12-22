@@ -3,14 +3,14 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 import { Badge, Button, Checkbox, Container, Heading, Label, Select, Text, Textarea, toast } from "@medusajs/ui";
 import { useQuery } from "@tanstack/react-query";
-import type { ProductOverviewRow, ProductOverviewView, VendorProductOverviewResponse } from "@mercurjs/types";
+import type { ProductOverviewRow, ProductOverviewView, VendorProductOverviewRowsResponse } from "@mercurjs/types";
 
 import { SingleColumnPage } from "@components/layout/pages";
 import { fetchQuery } from "@lib/client";
 
 import { ProductThumb } from "../_components/workspace/product-thumb";
 import { checksOf, money } from "../_lib/readiness";
-import { addProductPhotos, refreshProducts, setProductBrand, updateProduct, useBrandOptions, useCategoryOptions, useProductOverview } from "../_lib/workspace-api";
+import { addProductPhotos, refreshProducts, setProductBrand, updateProduct, useBrandOptions, useCategoryOptions, useProductCounts } from "../_lib/workspace-api";
 
 type Kind = "photo" | "category" | "description";
 const KINDS: { kind: Kind; view: ProductOverviewView }[] = [
@@ -20,14 +20,14 @@ const KINDS: { kind: Kind; view: ProductOverviewView }[] = [
 ];
 
 const loadQueue = async (view: ProductOverviewView): Promise<ProductOverviewRow[]> =>
-  ((await fetchQuery("/vendor/product-overview", { method: "GET", query: { view, limit: 200, sort: "best" } })) as VendorProductOverviewResponse).rows;
+  ((await fetchQuery("/vendor/product-overview", { method: "GET", query: { part: "rows", view, limit: 200, sort: "best" } })) as VendorProductOverviewRowsResponse).rows;
 
 export const Component = () => {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const kind = (KINDS.find((k) => k.kind === params.get("kind"))?.kind ?? "photo") as Kind;
   const view = KINDS.find((k) => k.kind === kind)!.view;
-  const { data: counts } = useProductOverview({ view: "all", q: "", brand_id: "", category_id: "", source: "", sort: "best", limit: 1, offset: 0 });
+  const { data: counts } = useProductCounts();
   const { data: categories = [] } = useCategoryOptions();
   const { data: brands = [] } = useBrandOptions();
 
