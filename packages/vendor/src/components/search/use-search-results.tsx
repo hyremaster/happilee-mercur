@@ -19,6 +19,7 @@ import {
 } from "../../hooks/api"
 import { Shortcut, ShortcutType } from "../../providers/keybind-provider"
 import { useGlobalShortcuts } from "../../providers/keybind-provider/hooks"
+import { isAreaEnabled, shouldSearchArea } from "./search-areas"
 import { DynamicSearchResult, SearchArea } from "./types"
 
 type UseSearchProps = {
@@ -99,7 +100,7 @@ const useDynamicSearchResults = (
       fields: "id,display_id,email",
     },
     {
-      enabled: isAreaEnabled(currentArea, "order"),
+      enabled: shouldSearchArea(debouncedSearch, currentArea, "order"),
       placeholderData: keepPreviousData,
     }
   )
@@ -113,7 +114,7 @@ const useDynamicSearchResults = (
         "id,title,thumbnail,-type,-collection,-options,-tags,-images,-variants,-sales_channels",
     },
     {
-      enabled: isAreaEnabled(currentArea, "product"),
+      enabled: shouldSearchArea(debouncedSearch, currentArea, "product"),
       placeholderData: keepPreviousData,
     }
   )
@@ -126,7 +127,7 @@ const useDynamicSearchResults = (
       fields: "id,name",
     },
     {
-      enabled: isAreaEnabled(currentArea, "category"),
+      enabled: shouldSearchArea(debouncedSearch, currentArea, "category"),
       placeholderData: keepPreviousData,
     }
   )
@@ -138,7 +139,7 @@ const useDynamicSearchResults = (
       fields: "id,title",
     },
     {
-      enabled: isAreaEnabled(currentArea, "collection"),
+      enabled: shouldSearchArea(debouncedSearch, currentArea, "collection"),
       placeholderData: keepPreviousData,
     }
   )
@@ -150,7 +151,7 @@ const useDynamicSearchResults = (
       fields: "id,email,first_name,last_name",
     },
     {
-      enabled: isAreaEnabled(currentArea, "customer"),
+      enabled: shouldSearchArea(debouncedSearch, currentArea, "customer"),
       placeholderData: keepPreviousData,
     }
   )
@@ -162,7 +163,7 @@ const useDynamicSearchResults = (
       fields: "id,title,sku",
     },
     {
-      enabled: isAreaEnabled(currentArea, "inventory"),
+      enabled: shouldSearchArea(debouncedSearch, currentArea, "inventory"),
       placeholderData: keepPreviousData,
     }
   )
@@ -174,7 +175,7 @@ const useDynamicSearchResults = (
       fields: "id,code,status",
     },
     {
-      enabled: isAreaEnabled(currentArea, "promotion"),
+      enabled: shouldSearchArea(debouncedSearch, currentArea, "promotion"),
       placeholderData: keepPreviousData,
     }
   )
@@ -186,7 +187,7 @@ const useDynamicSearchResults = (
       fields: "id,name",
     },
     {
-      enabled: isAreaEnabled(currentArea, "campaign"),
+      enabled: shouldSearchArea(debouncedSearch, currentArea, "campaign"),
       placeholderData: keepPreviousData,
     }
   )
@@ -198,7 +199,7 @@ const useDynamicSearchResults = (
       fields: "id,title",
     },
     {
-      enabled: isAreaEnabled(currentArea, "priceList"),
+      enabled: shouldSearchArea(debouncedSearch, currentArea, "priceList"),
       placeholderData: keepPreviousData,
     }
   )
@@ -210,7 +211,7 @@ const useDynamicSearchResults = (
       fields: "id,value",
     },
     {
-      enabled: isAreaEnabled(currentArea, "productType"),
+      enabled: shouldSearchArea(debouncedSearch, currentArea, "productType"),
       placeholderData: keepPreviousData,
     }
   )
@@ -222,7 +223,7 @@ const useDynamicSearchResults = (
       fields: "id,value",
     },
     {
-      enabled: isAreaEnabled(currentArea, "productTag"),
+      enabled: shouldSearchArea(debouncedSearch, currentArea, "productTag"),
       placeholderData: keepPreviousData,
     }
   )
@@ -234,7 +235,7 @@ const useDynamicSearchResults = (
       fields: "id,name",
     },
     {
-      enabled: isAreaEnabled(currentArea, "location"),
+      enabled: shouldSearchArea(debouncedSearch, currentArea, "location"),
       placeholderData: keepPreviousData,
     }
   )
@@ -300,9 +301,12 @@ const useDynamicSearchResults = (
     [currentArea, responseMap]
   )
 
+  // Typed text the debounce hasn't picked up yet: still loading, not "no results".
+  const isWaiting = !!q?.trim() && q !== debouncedSearch
+
   const isFetching = useMemo(() => {
-    return isAreaFetching(currentArea)
-  }, [currentArea, isAreaFetching])
+    return isWaiting || isAreaFetching(currentArea)
+  }, [currentArea, isAreaFetching, isWaiting])
 
   const dynamicResults = q
     ? (results.filter(
@@ -330,16 +334,6 @@ const useDebouncedSearch = (value: string | undefined, delay: number) => {
   }, [value, delay])
 
   return debouncedValue
-}
-
-function isAreaEnabled(area: SearchArea, currentArea: SearchArea) {
-  if (area === "all") {
-    return true
-  }
-  if (area === currentArea) {
-    return true
-  }
-  return false
 }
 
 type TransformMap = {
