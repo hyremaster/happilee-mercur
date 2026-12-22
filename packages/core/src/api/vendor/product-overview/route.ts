@@ -15,6 +15,7 @@ import {
   type ProductSummary,
 } from "../../../workflows/product-overview"
 import { summaryCache } from "../../../workflows/product-overview/utils/summary-cache"
+import { allowedLocationIds } from "../../utils/vendor-access/branch-scope"
 import type { VendorProductOverviewParamsType } from "./validators"
 
 const countsOf = (rows: ProductSummary[]): VendorProductOverviewCountsResponse => {
@@ -44,8 +45,9 @@ export const GET = async (
   const params = req.validatedQuery as VendorProductOverviewParamsType
   const sellerId = req.seller_context!.seller_id
   const { offset, limit } = params
+  const branch_ids = allowedLocationIds(req)
   // Summaries cover the whole catalogue and are kept briefly; prices and stock per branch are read now, only for this page.
-  const allSummaries = () => summaryCache.get(sellerId, () => loadProductSummaries(req.scope, sellerId))
+  const allSummaries = () => summaryCache.get(sellerId, () => loadProductSummaries(req.scope, sellerId, undefined, branch_ids), branch_ids)
 
   if (params.part === "counts") {
     return res.json(countsOf(await allSummaries()))
@@ -53,14 +55,14 @@ export const GET = async (
 
   if (params.part === "rows" && canPageDirectly(params)) {
     const { ids, count } = await pageProductIds(req.scope, sellerId, params, { offset, limit })
-    const byId = new Map((await loadProductSummaries(req.scope, sellerId, ids)).map((r) => [r.id, r]))
+    const byId = new Map((await loadProductSummaries(req.scope, sellerId, ids, branch_ids)).map((r) => [r.id, r]))
     const page = ids.map((id) => byId.get(id)).filter((r): r is ProductSummary => !!r)
-    return res.json({ rows: await enrichSummaries(req.scope, sellerId, page), count, offset, limit })
+    return res.json({ rows: await enrichSummaries(req.scope, sellerId, page, { branch_ids }), count, offset, limit })
   }
 
   const all = await allSummaries()
   const filtered = filterOverview(all, params)
-  const rows = await enrichSummaries(req.scope, sellerId, filtered.slice(offset, offset + limit))
+  const rows = await enrichSummaries(req.scope, sellerId, filtered.slice(offset, offset + limit), { branch_ids })
   const page = { rows, count: filtered.length, offset, limit }
   res.json(params.part === "rows" ? page : { ...page, ...countsOf(all) })
 }

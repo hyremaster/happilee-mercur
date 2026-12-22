@@ -6474,5 +6474,51 @@
       "role_deleted_moved": "deleted the role {{subject}} and moved its people to {{to}}",
       "ownership_transferred": "made {{subject}} the store owner"
     }
+  },
+  "inventoryWorkspace": {
+    "total_one": "{{count}} item",
+    "total_other": "{{count}} items",
+    "fromPos": "From your POS, updated {{when}}",
+    "fromPanel": "Counted here by your team",
+    "viewsLabel": "Stock views",
+    "views": {
+      "all": "All",
+      "low": "Low at a branch",
+      "out": "Out at a branch",
+      "lowOne": "Low",
+      "outOne": "Out of stock"
+    },
+    "search": "Search name or SKU",
+    "branch": "Branch",
+    "allBranches": "All branches",
+    "loading": "Loading stock…",
+    "empty": "No stock yet. Items appear here when you add products.",
+    "noMatch": "Nothing matches. Try another search or tab.",
+    "openStock": "Open stock page",
+    "byBranch": "By branch",
+    "syncedNote": "Shelf stock comes from your POS, so change it there.",
+    "manualNote": "Type a new shelf count to change it.",
+    "offEverywhere": "This item is off sale for the whole store. Turn it on in Products to sell it at a branch.",
+    "offAt": "Off sale at {{names}}, so shoppers can't buy that stock.",
+    "onSale": "On sale",
+    "onSaleAt": "On sale at {{branch}}",
+    "countAt": "Shelf count at {{branch}}",
+    "belowHeld_one": "{{count}} unit is held for orders, so the count can't be lower.",
+    "belowHeld_other": "{{count}} units are held for orders, so the count can't be lower.",
+    "notKept_one": "Not kept at {{count}} branch: {{names}}",
+    "notKept_other": "Not kept at {{count}} branches: {{names}}",
+    "noHeld": "No orders are holding this item.",
+    "order": "Order #{{number}}",
+    "heldByHand": "Held by hand",
+    "units_one": "{{count}} unit",
+    "units_other": "{{count}} units",
+    "editAttributes": "Edit size and customs details",
+    "manageBranches": "Choose branches",
+    "openProduct": "Open product",
+    "toast": {
+      "on": "On sale at {{branch}}",
+      "off": "Taken off sale at {{branch}}",
+      "counted": "{{branch}} now has {{count}} on the shelf"
+    }
   }
 }

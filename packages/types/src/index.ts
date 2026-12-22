@@ -60,4 +60,5 @@ export * from "./upi-payment"
 export * from "./store-pricing"
 
 // Products workspace: readiness, stock per branch, attribute library
+export * from "./inventory-overview"
 export * from "./product-overview"

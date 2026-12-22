@@ -881,6 +881,9 @@ export type Routes = {
                 test: typeof import("../../src/api/vendor/integrations/[provider_id]/test/route");
             };
         };
+        inventoryOverview: typeof import("../../src/api/vendor/inventory-overview/route") & {
+            $id: typeof import("../../src/api/vendor/inventory-overview/[id]/route");
+        };
         members: {
             invites: {
                 accept: typeof import("../../src/api/vendor/members/invites/accept/route");

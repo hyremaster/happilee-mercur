@@ -63,4 +63,17 @@ describe("product summary cache", () => {
     await expect(cache.get("store", async () => Promise.reject(new Error("db")))).rejects.toThrow("db")
     expect((await cache.get("store", async () => row("ok")))[0].id).toBe("ok")
   })
+
+  it("keeps branch staff's copy apart from the store's, and drops both after a change", async () => {
+    const cache = new SummaryCache()
+    const read = async (id: string, branches: string[] | null) =>
+      (await cache.get("store", async () => row(id), branches))[0].id
+    expect(await read("all", null)).toBe("all")
+    expect(await read("mine", ["b", "a"])).toBe("mine")
+    expect(await read("again", ["a", "b"])).toBe("mine")
+    expect(await read("none", [])).toBe("none")
+    cache.invalidate("store")
+    expect(await read("all-2", null)).toBe("all-2")
+    expect(await read("mine-2", ["a", "b"])).toBe("mine-2")
+  })
 })

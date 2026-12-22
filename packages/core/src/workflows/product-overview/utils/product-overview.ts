@@ -35,13 +35,13 @@ export async function enrichSummaries(
   container: MedusaContainer,
   sellerId: string,
   summaries: ProductSummary[],
-  options: { now?: Date } = {}
+  options: { now?: Date; branch_ids?: string[] | null } = {}
 ): Promise<ProductOverviewRow[]> {
   if (!summaries.length) return []
   const ids = summaries.map((s) => s.id)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const missingAttrIds = [...new Set(summaries.flatMap((s) => s.missing_attribute_ids))]
-  const [pricing, branches, { data: variantData }, { data: attrData }] = await Promise.all([
+  const [pricing, allBranches, { data: variantData }, { data: attrData }] = await Promise.all([
     loadVariantPricing(container, sellerId, { product_ids: ids }, { now: options.now }),
     listBranchRoutingStates(container, sellerId),
     query.graph({ entity: "product_variant", fields: ["id", "product_id", "inventory_items.inventory_item_id"], filters: { product_id: ids } }),
@@ -58,6 +58,8 @@ export async function enrichSummaries(
     itemsByProduct.set(v.product_id, arr)
   }
   const itemIds = [...new Set([...itemsByProduct.values()].flat())]
+  const visible = options.branch_ids
+  const branches = visible ? allBranches.filter((b) => visible.includes(b.id)) : allBranches
   const branchIds = branches.map((b) => b.id)
   const { data: levelData } = itemIds.length && branchIds.length
     ? await query.graph({
@@ -131,9 +133,9 @@ export async function enrichSummaries(
 export async function buildProductOverview(
   container: MedusaContainer,
   sellerId: string,
-  options: { product_ids?: string[]; now?: Date } = {}
+  options: { product_ids?: string[]; now?: Date; branch_ids?: string[] | null } = {}
 ): Promise<ProductOverviewRow[]> {
-  return enrichSummaries(container, sellerId, await loadProductSummaries(container, sellerId, options.product_ids), options)
+  return enrichSummaries(container, sellerId, await loadProductSummaries(container, sellerId, options.product_ids, options.branch_ids), options)
 }
 
 export function inView(r: ProductSummary, view: ProductOverviewView): boolean {

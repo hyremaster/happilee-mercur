@@ -46,7 +46,7 @@ type Knex = {
 
 const num = (v: unknown) => (v === null || v === undefined ? 0 : Number(v) || 0)
 
-const SUMMARY_SQL = (withIds: boolean) => `
+const SUMMARY_SQL = (withIds: boolean, withBranches: boolean) => `
 with sp as (
   select p.id from product p
   join product_product_seller_seller l on l.product_id = p.id and l.deleted_at is null
@@ -79,6 +79,7 @@ disc as (
 ),
 locs as (
   select stock_location_id from stock_location_stock_location_seller_seller where seller_id = :seller and deleted_at is null
+    ${withBranches ? "and stock_location_id = any(:branches)" : ""}
 ),
 stock as (
   select v.product_id, il.location_id, sum(il.stocked_quantity) as st, sum(il.reserved_quantity) as rs
@@ -167,15 +168,18 @@ left join sales sa on sa.product_id = p.id
 export async function loadProductSummaries(
   container: MedusaContainer,
   sellerId: string,
-  productIds?: string[]
+  productIds?: string[],
+  /** Count stock at these branches only (a member limited to them); null = all. */
+  branchIds: string[] | null = null
 ): Promise<ProductSummary[]> {
   if (productIds && !productIds.length) return []
   const knex = container.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
   const currency = await sellerCurrency(container, sellerId)
-  const { rows } = await knex.raw(SUMMARY_SQL(!!productIds), {
+  const { rows } = await knex.raw(SUMMARY_SQL(!!productIds, !!branchIds), {
     seller: sellerId,
     currency: currency.toLowerCase(),
     ...(productIds ? { ids: productIds } : {}),
+    ...(branchIds ? { branches: branchIds } : {}),
   })
   return rows.map((r): ProductSummary => {
     const imageCount = num(r.image_count) || (r.thumbnail ? 1 : 0)

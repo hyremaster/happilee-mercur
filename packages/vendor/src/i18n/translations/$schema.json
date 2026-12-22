@@ -18520,6 +18520,192 @@
       "required": ["title", "live", "today", "tomorrow", "pickup", "delivery", "actions", "pay", "due", "list", "detail", "ful", "branch"],
       "additionalProperties": false
     },
+    "inventoryWorkspace": {
+      "type": "object",
+      "properties": {
+        "total_one": {
+          "type": "string"
+        },
+        "total_other": {
+          "type": "string"
+        },
+        "fromPos": {
+          "type": "string"
+        },
+        "fromPanel": {
+          "type": "string"
+        },
+        "viewsLabel": {
+          "type": "string"
+        },
+        "views": {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "string"
+            },
+            "low": {
+              "type": "string"
+            },
+            "out": {
+              "type": "string"
+            },
+            "lowOne": {
+              "type": "string"
+            },
+            "outOne": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "all",
+            "low",
+            "out",
+            "lowOne",
+            "outOne"
+          ],
+          "additionalProperties": false
+        },
+        "search": {
+          "type": "string"
+        },
+        "branch": {
+          "type": "string"
+        },
+        "allBranches": {
+          "type": "string"
+        },
+        "loading": {
+          "type": "string"
+        },
+        "empty": {
+          "type": "string"
+        },
+        "noMatch": {
+          "type": "string"
+        },
+        "openStock": {
+          "type": "string"
+        },
+        "byBranch": {
+          "type": "string"
+        },
+        "syncedNote": {
+          "type": "string"
+        },
+        "manualNote": {
+          "type": "string"
+        },
+        "offEverywhere": {
+          "type": "string"
+        },
+        "offAt": {
+          "type": "string"
+        },
+        "onSale": {
+          "type": "string"
+        },
+        "onSaleAt": {
+          "type": "string"
+        },
+        "countAt": {
+          "type": "string"
+        },
+        "belowHeld_one": {
+          "type": "string"
+        },
+        "belowHeld_other": {
+          "type": "string"
+        },
+        "notKept_one": {
+          "type": "string"
+        },
+        "notKept_other": {
+          "type": "string"
+        },
+        "noHeld": {
+          "type": "string"
+        },
+        "order": {
+          "type": "string"
+        },
+        "heldByHand": {
+          "type": "string"
+        },
+        "units_one": {
+          "type": "string"
+        },
+        "units_other": {
+          "type": "string"
+        },
+        "editAttributes": {
+          "type": "string"
+        },
+        "manageBranches": {
+          "type": "string"
+        },
+        "openProduct": {
+          "type": "string"
+        },
+        "toast": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "string"
+            },
+            "off": {
+              "type": "string"
+            },
+            "counted": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "on",
+            "off",
+            "counted"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "total_one",
+        "total_other",
+        "fromPos",
+        "fromPanel",
+        "viewsLabel",
+        "views",
+        "search",
+        "branch",
+        "allBranches",
+        "loading",
+        "empty",
+        "noMatch",
+        "openStock",
+        "byBranch",
+        "syncedNote",
+        "manualNote",
+        "offEverywhere",
+        "offAt",
+        "onSale",
+        "onSaleAt",
+        "countAt",
+        "belowHeld_one",
+        "belowHeld_other",
+        "notKept_one",
+        "notKept_other",
+        "noHeld",
+        "order",
+        "heldByHand",
+        "units_one",
+        "units_other",
+        "editAttributes",
+        "manageBranches",
+        "openProduct",
+        "toast"
+      ],
+      "additionalProperties": false
+    },
     "productWorkspace": {
       "type": "object",
       "properties": {
@@ -20346,6 +20532,6 @@
       "additionalProperties": false
     }
   },
-  "required": ["$schema", "general", "json", "metadata", "validation", "actions", "operators", "app", "dataGrid", "filters", "errorBoundary", "addresses", "email", "transferOwnership", "sales_channels", "seller", "products", "collections", "categories", "inventory", "giftCards", "customers", "customerGroups", "orders", "draftOrders", "stockLocations", "shippingProfile", "taxRegions", "promotions", "campaigns", "priceLists", "payouts", "profile", "users", "translations", "store", "regions", "taxes", "locations", "reservations", "salesChannels", "apiKeyManagement", "returnReasons", "refundReasons", "storeSelect", "login", "register", "onboarding", "invite", "resetPassword", "workflowExecutions", "shippingOptionTypes", "productTypes", "productTags", "integrations", "notifications", "errors", "statuses", "labels", "fields", "dateTime", "views", "auth", "refillReminders", "brands", "storefrontNav", "storefrontPages", "searchSettings", "storefrontPreview", "storePricing", "sales", "branches", "orderDesk", "productWorkspace", "roles", "team"],
+  "required": ["$schema", "general", "json", "metadata", "validation", "actions", "operators", "app", "dataGrid", "filters", "errorBoundary", "addresses", "email", "transferOwnership", "sales_channels", "seller", "products", "collections", "categories", "inventory", "giftCards", "customers", "customerGroups", "orders", "draftOrders", "stockLocations", "shippingProfile", "taxRegions", "promotions", "campaigns", "priceLists", "payouts", "profile", "users", "translations", "store", "regions", "taxes", "locations", "reservations", "salesChannels", "apiKeyManagement", "returnReasons", "refundReasons", "storeSelect", "login", "register", "onboarding", "invite", "resetPassword", "workflowExecutions", "shippingOptionTypes", "productTypes", "productTags", "integrations", "notifications", "errors", "statuses", "labels", "fields", "dateTime", "views", "auth", "refillReminders", "brands", "storefrontNav", "storefrontPages", "searchSettings", "storefrontPreview", "storePricing", "sales", "branches", "orderDesk", "inventoryWorkspace", "productWorkspace", "roles", "team"],
   "additionalProperties": false
 }

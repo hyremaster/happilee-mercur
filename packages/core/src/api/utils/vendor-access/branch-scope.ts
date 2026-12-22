@@ -164,6 +164,11 @@ export function scrubOtherBranches<T>(payload: T, allowed: string[]): T {
     if (value instanceof Date) {
       return value
     }
+    // Quantities (BigNumber) and records: filter what they serialise to, as res.json would.
+    const { toJSON } = value as { toJSON?: unknown }
+    if (typeof toJSON === "function") {
+      return walk(toJSON.call(value), depth + 1)
+    }
     if (Array.isArray(value)) {
       return value
         .filter((item) => !isOtherBranch(item, allowedSet))

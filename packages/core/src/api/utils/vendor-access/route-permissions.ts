@@ -236,6 +236,8 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
   { path: "/vendor/brands/:id/products", methods: { POST: p("brand", "update") } },
 
   // Inventory
+  { path: "/vendor/inventory-overview", methods: { GET: p("inventory", "read") } },
+  { path: "/vendor/inventory-overview/:id", methods: { GET: p("inventory", "read") } },
   { path: "/vendor/inventory-items/location-levels/batch", methods: { POST: p("inventory", "update") } },
   ...crud("/vendor/inventory-items", "inventory"),
   {

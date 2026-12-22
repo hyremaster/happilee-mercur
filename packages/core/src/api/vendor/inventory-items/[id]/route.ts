@@ -9,7 +9,8 @@ import {
 } from "@medusajs/core-flows"
 import { HttpTypes } from "@mercurjs/types"
 
-import { refetchInventoryItem, validateSellerInventoryItem } from "../helpers"
+import { allowedLocationIds } from "../../../utils/vendor-access/branch-scope"
+import { limitTotalsToBranches, refetchInventoryItem, validateSellerInventoryItem } from "../helpers"
 import { VendorUpdateInventoryItemType } from "../validators"
 
 export const GET = async (
@@ -23,7 +24,7 @@ export const GET = async (
   const inventoryItem = await refetchInventoryItem(
     id,
     req.scope,
-    req.queryConfig.fields
+    [...new Set(["id", ...req.queryConfig.fields])]
   )
 
   if (!inventoryItem) {
@@ -33,7 +34,8 @@ export const GET = async (
     )
   }
 
-  res.json({ inventory_item: inventoryItem })
+  const [visible] = await limitTotalsToBranches(req.scope, [inventoryItem], allowedLocationIds(req))
+  res.json({ inventory_item: visible })
 }
 
 export const POST = async (
