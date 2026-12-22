@@ -129,6 +129,8 @@ export interface SearchProductFilters {
   price_min?: number
   price_max?: number
   discount_min?: number
+  /** Lowest average rating, inclusive. */
+  rating_min?: number
   in_stock_only?: boolean
   requires_prescription?: boolean
 }

@@ -1394,6 +1394,9 @@ export default class SearchModuleService extends MedusaService({
     if (typeof f?.discount_min === "number" && Number.isFinite(f.discount_min)) {
       clauses.push(`discount_pct:>=${Math.floor(f.discount_min)}`)
     }
+    if (typeof f?.rating_min === "number" && Number.isFinite(f.rating_min)) {
+      clauses.push(`rating:>=${f.rating_min}`)
+    }
     if (typeof f?.requires_prescription === "boolean") {
       clauses.push(`requires_prescription:=${f.requires_prescription}`)
     }
@@ -1413,23 +1416,24 @@ export default class SearchModuleService extends MedusaService({
     locationId: string | null | undefined,
     branchStockCollection: string
   ): string {
+    // Every sort lists what the shopper can buy first (Typesense allows three sort fields).
     const availabilityPrefix = locationId
       ? `$${branchStockCollection}(availability_rank:desc)`
       : `has_any_stock:desc`
 
     switch (sort) {
       case "price_asc":
-        return `price_min:asc,popularity_score:desc`
+        return `${availabilityPrefix},price_min:asc,popularity_score:desc`
       case "price_desc":
-        return `price_min:desc,popularity_score:desc`
+        return `${availabilityPrefix},price_min:desc,popularity_score:desc`
       case "discount_desc":
-        return `discount_pct:desc,popularity_score:desc`
+        return `${availabilityPrefix},discount_pct:desc,popularity_score:desc`
       case "newest":
-        return `created_at:desc`
+        return `${availabilityPrefix},created_at:desc`
       case "popularity":
         return `${availabilityPrefix},popularity_score:desc`
       case "rating":
-        return `rating:desc,review_count:desc`
+        return `${availabilityPrefix},rating:desc,review_count:desc`
       case "relevance":
       default:
         return hasQuery
