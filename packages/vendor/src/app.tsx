@@ -24,14 +24,15 @@ export default function App() {
       <HelmetProvider>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider>
-            <I18n />
-            <I18nProvider>
-              <RouterProvider
-                router={createBrowserRouter(getRouteMap(routes), {
-                  basename: __BASE__,
-                })}
-              />
-            </I18nProvider>
+            <I18n>
+              <I18nProvider>
+                <RouterProvider
+                  router={createBrowserRouter(getRouteMap(routes), {
+                    basename: __BASE__,
+                  })}
+                />
+              </I18nProvider>
+            </I18n>
             <Toaster />
           </ThemeProvider>
         </QueryClientProvider>

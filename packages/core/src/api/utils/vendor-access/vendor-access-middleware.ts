@@ -14,6 +14,7 @@ import {
   resolveStoreFeatures,
 } from "@mercurjs/types"
 
+import { summaryCache } from "../../../workflows/product-overview/utils/summary-cache"
 import { touchMemberLastSeen } from "./team-activity"
 import MarketplaceProfileModuleService from "../../../modules/marketplace-profile/service"
 import {
@@ -261,6 +262,11 @@ export async function vendorAccessMiddleware(
     }
 
     touchMemberLastSeen(req.scope, membership.sellerId, req.auth_context?.actor_id)
+
+    if (method !== "GET" && access !== MEMBER) {
+      const changedSeller = membership.sellerId
+      res.once("finish", () => summaryCache.invalidate(changedSeller))
+    }
 
     // Branch limits are set per member by an admin, so they apply in log mode too.
     const passBranches = async () => {

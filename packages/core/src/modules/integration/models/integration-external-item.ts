@@ -57,6 +57,12 @@ const IntegrationExternalItem = model
       where: "deleted_at IS NULL AND sku IS NOT NULL",
     },
     {
+      // Prices look items up by variant on every product list and page.
+      name: "IDX_integration_external_item_variant",
+      on: ["variant_id"],
+      where: "deleted_at IS NULL AND variant_id IS NOT NULL",
+    },
+    {
       name: "IDX_integration_external_item_pending",
       on: ["seller_id", "provider_id"],
       where: "deleted_at IS NULL AND projection_pending = true",
