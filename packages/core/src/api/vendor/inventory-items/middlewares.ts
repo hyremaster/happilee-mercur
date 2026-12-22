@@ -10,6 +10,7 @@ import {
   validateAndTransformQuery,
 } from "@medusajs/framework"
 
+import { canPageInventoryDirectly } from "./page-inventory-items"
 import { vendorInventoryItemQueryConfig, vendorLocationLevelQueryConfig } from "./query-config"
 import {
   VendorBatchInventoryItemLevels,
@@ -29,6 +30,10 @@ const applySellerInventoryItemLinkFilter = (
   res: MedusaResponse,
   next: MedusaNextFunction
 ) => {
+  if (canPageInventoryDirectly(req.filterableFields, req.queryConfig.pagination?.order)) {
+    return next()
+  }
+
   req.filterableFields.seller_id =  req.seller_context!.seller_id
 
   return maybeApplyLinkFilter({

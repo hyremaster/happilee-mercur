@@ -207,6 +207,51 @@ medusaIntegrationTestRunner({
                     expect(response.data.offset).toEqual(0)
                 })
 
+                it("filters, sorts and pages within the store, whichever way the list is read", async () => {
+                    const create = async (body: Record<string, unknown>, headers = seller1Headers) =>
+                        (await api.post(`/vendor/inventory-items`, body, headers)).data.inventory_item.id as string
+                    const branch = async (name: string, headers = seller1Headers) =>
+                        (await api.post(`/vendor/stock-locations`, { name }, headers)).data.stock_location.id as string
+                    const stock = (item: string, location_id: string, stocked_quantity: number) =>
+                        api.post(`/vendor/inventory-items/${item}/location-levels`, { location_id, stocked_quantity }, seller1Headers)
+                    const list = async (qs: string) => {
+                        const { data } = await api.get(`/vendor/inventory-items?${qs}`, seller1Headers)
+                        return { titles: data.inventory_items.map((i: { title: string }) => i.title), count: data.count, items: data.inventory_items }
+                    }
+
+                    const [main, side] = [await branch("Main"), await branch("Side")]
+                    const balm = await create({ title: "Balm", material: "Wax", weight: 50, requires_shipping: false })
+                    const cream = await create({ title: "Cream", hs_code: "3304", weight: 100 })
+                    const syrup = await create({ title: "Syrup", description: "Honey and ginger", weight: 200 })
+                    await create({ title: "Cream of another store", weight: 100 }, seller2Headers)
+                    await stock(balm, main, 5)
+                    await stock(cream, main, 1)
+                    await stock(cream, side, 9)
+                    await stock(syrup, side, 2)
+
+                    expect(await list("order=title")).toMatchObject({ titles: ["Balm", "Cream", "Syrup"], count: 3 })
+                    expect((await list("order=-title")).titles).toEqual(["Syrup", "Cream", "Balm"])
+                    expect((await list("order=-stocked_quantity")).titles).toEqual(["Cream", "Balm", "Syrup"])
+                    expect(await list("order=title&limit=2&offset=2")).toMatchObject({ titles: ["Syrup"], count: 3 })
+                    expect(await list("order=title&limit=2&offset=10")).toMatchObject({ titles: [], count: 3 })
+
+                    expect(await list("q=CREAM")).toMatchObject({ titles: ["Cream"], count: 1 })
+                    expect((await list("q=honey")).titles).toEqual(["Syrup"])
+                    expect((await list("q=3304")).titles).toEqual(["Cream"])
+                    expect((await list("material=Wax")).titles).toEqual(["Balm"])
+                    expect((await list("requires_shipping=false")).titles).toEqual(["Balm"])
+                    expect((await list(`order=title&id[]=${syrup}&id[]=${balm}`)).titles).toEqual(["Balm", "Syrup"])
+
+                    const atMain = await list(`order=title&location_levels[location_id][]=${main}`)
+                    expect(atMain).toMatchObject({ titles: ["Balm", "Cream"], count: 2 })
+                    // Still every branch's stock on the row, not only the one filtered by.
+                    expect(atMain.items[1]).toMatchObject({ stocked_quantity: 10 })
+                    expect(atMain.items[1].location_levels).toHaveLength(2)
+
+                    // Sizes go through the inventory module.
+                    expect(await list("order=title&weight[$gte]=100")).toMatchObject({ titles: ["Cream", "Syrup"], count: 2 })
+                })
+
                 it("should not list another seller's inventory items", async () => {
                     const createResponse = await api.post(
                         `/vendor/inventory-items`,
