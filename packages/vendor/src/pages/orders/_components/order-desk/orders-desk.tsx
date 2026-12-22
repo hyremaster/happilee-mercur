@@ -31,6 +31,7 @@ type OrderRow = {
   custom_display_id?: string | null;
   created_at: string;
   total?: number;
+  summary?: { current_order_total?: number | string | null } | null;
   currency_code?: string;
   customer?: { first_name?: string | null; last_name?: string | null; phone?: string | null } | null;
   shipping_address?: { first_name?: string | null; last_name?: string | null; phone?: string | null } | null;
@@ -47,7 +48,8 @@ const FIELDS = [
   "display_id",
   "custom_display_id",
   "created_at",
-  "total",
+  // Stored total: same as `total` but not recalculated for every row.
+  "*summary",
   "currency_code",
   "customer.first_name",
   "customer.last_name",
@@ -93,7 +95,10 @@ export const OrdersDesk = () => {
   const [params, setParams] = useSearchParams();
   const { data: meta } = useOrderStatusCounts();
   const statuses: StatusConfig[] = meta?.statuses ?? [];
-  const { stock_locations: branches = [] } = useStockLocations({ fields: "id,name", limit: 100 });
+  const { stock_locations: branches = [] } = useStockLocations(
+    { fields: "id,name", limit: 100 },
+    { staleTime: 5 * 60_000 } as Parameters<typeof useStockLocations>[1]
+  );
 
   const status = params.get("store_status") ?? "";
   const view = (params.get("view") as View) || "action";
@@ -157,9 +162,24 @@ export const OrdersDesk = () => {
       ...(storeStatusFilter?.length ? { store_status: storeStatusFilter } : {}),
       ...(branch ? { stock_location_id: [branch] } : {}),
     } as Record<string, unknown>,
-    { refetchInterval: 30_000 } as Parameters<typeof useOrders>[1]
+    {
+      // "Needs action" depends on the store's statuses: wait for them so the
+      // list loads once, not once unfiltered and again filtered.
+      enabled: !!meta || view !== "action" || !!status,
+      // No timer here: the light status counts poll every 30 s, and the list
+      // reloads when they change (below).
+    } as Parameters<typeof useOrders>[1]
   );
   const rows = orders as unknown as OrderRow[];
+
+  // Reload the list only when the counts say something changed.
+  const countsKey = meta ? JSON.stringify(meta.counts) : "";
+  const lastCounts = useRef<string>("");
+  useEffect(() => {
+    if (!countsKey) return;
+    if (lastCounts.current && lastCounts.current !== countsKey) refetch();
+    lastCounts.current = countsKey;
+  }, [countsKey, refetch]);
 
   // New-order chime: when the waiting count goes up.
   const firstStatus = statuses[0]?.status ?? "order_placed";
@@ -415,7 +435,12 @@ export const OrdersDesk = () => {
                     </Table.Cell>
                     <Table.Cell className="text-right">
                       <Text size="small" weight="plus">
-                        {money(r.total, r.currency_code)}
+                        {money(
+                          r.summary?.current_order_total != null
+                            ? Number(r.summary.current_order_total)
+                            : r.total,
+                          r.currency_code
+                        )}
                       </Text>
                     </Table.Cell>
                     <Table.Cell>
