@@ -20,6 +20,7 @@ import {
 import { BrandModuleService } from "../../../modules/brand"
 import MarketplaceProfileModuleService from "../../../modules/marketplace-profile/service"
 import { StorefrontNavModuleService } from "../../../modules/storefront-nav"
+import { listStoreProductIds } from "../../marketplace-profile/utils/store-product-pool"
 import {
   SellerCategoryNode,
   expandCategoryDescendantsFromList,
@@ -190,14 +191,7 @@ export async function resolveSellerNavigation(
   let publishedProducts: PublishedProductProjection[] = []
   if (needsAutoProductData) {
     const query = container.resolve(ContainerRegistrationKeys.QUERY)
-    const { data: sellerLinks } = await query.graph({
-      entity: "product_seller",
-      fields: ["product_id"],
-      filters: { seller_id: sellerId },
-    })
-    const sellerProductIds = (
-      sellerLinks as { product_id: string }[]
-    ).map((l) => l.product_id)
+    const sellerProductIds = await listStoreProductIds(container, { sellerId })
 
     if (sellerProductIds.length) {
       const { data: prods } = await query.graph({

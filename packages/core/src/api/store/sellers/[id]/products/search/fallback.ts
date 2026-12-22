@@ -1,5 +1,5 @@
 import { MedusaContainer, RemoteQueryFunction } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, ProductStatus } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import {
   MercurModules,
   SEARCH_PRICE_BUCKETS,
@@ -15,6 +15,7 @@ import {
 } from "@mercurjs/types"
 
 import type { SearchModuleService } from "../../../../../../modules/search"
+import { listStoreProductIds } from "../../../../../../workflows/marketplace-profile/utils/store-product-pool"
 import {
   chunkArray,
   loadAndTransformSearchProducts,
@@ -76,6 +77,7 @@ function matches(c: Candidate, input: SearchProductsInput, omit?: keyof SearchPr
   if (typeof f?.discount_min === "number" && d.discount_pct < Math.floor(f.discount_min)) {
     return false
   }
+  if (typeof f?.rating_min === "number" && d.rating < f.rating_min) return false
   if (typeof f?.requires_prescription === "boolean") {
     if (d.requires_prescription !== f.requires_prescription) return false
   }
@@ -99,14 +101,14 @@ function sortCandidates(list: Candidate[], input: SearchProductsInput): Candidat
     discount_desc: (a, b) => b.doc.discount_pct - a.doc.discount_pct,
     newest: (a, b) => b.doc.created_at - a.doc.created_at,
     rating: (a, b) => b.doc.rating - a.doc.rating || b.doc.review_count - a.doc.review_count,
-    popularity: (a, b) =>
-      availability(b) - availability(a) || b.doc.popularity_score - a.doc.popularity_score,
+    popularity: (a, b) => b.doc.popularity_score - a.doc.popularity_score,
     relevance: (a, b) =>
-      availability(b) - availability(a) ||
       b.doc.popularity_score - a.doc.popularity_score ||
       b.doc.created_at - a.doc.created_at,
   }
-  return [...list].sort(by[input.sort ?? "relevance"] ?? by.relevance)
+  const compare = by[input.sort ?? "relevance"] ?? by.relevance
+  // What the shopper can buy comes first in every sort, as in the Typesense query.
+  return [...list].sort((a, b) => availability(b) - availability(a) || compare(a, b))
 }
 
 function buildFacets(candidates: Candidate[], input: SearchProductsInput): SearchFacetGroup[] {
@@ -223,34 +225,29 @@ export async function fallbackSearchProducts(
     degraded: true,
   }
 
-  const { data: links } = await query.graph({
-    entity: "product_seller",
-    fields: ["product_id"],
-    filters: { seller_id: input.seller_id },
-  })
-  const sellerProductIds = (links as unknown as { product_id: string }[]).map((l) => l.product_id)
-  if (!sellerProductIds.length) {
+  // Newest first; text search runs in the product module, so it narrows the pool afterwards.
+  const pool = await listStoreProductIds(
+    container,
+    {
+      sellerId: input.seller_id,
+      ...(input.filters?.category_ids?.length ? { categoryIds: input.filters.category_ids } : {}),
+    },
+    { newestFirst: true, ...(q && q !== "*" ? {} : { take: MAX_CANDIDATES }) }
+  )
+  if (!pool.length) {
     return { ...empty, processing_time_ms: Date.now() - startedAt }
   }
 
-  const filters: Record<string, unknown> = {
-    id: sellerProductIds,
-    status: ProductStatus.PUBLISHED,
-  }
+  let matchedIds = pool
   if (q && q !== "*") {
-    filters.q = q
+    const { data: matched } = await query.graph({
+      entity: "product",
+      fields: ["id"],
+      filters: { id: pool, q },
+    })
+    const hits = new Set((matched as unknown as { id: string }[]).map((p) => p.id))
+    matchedIds = pool.filter((id) => hits.has(id)).slice(0, MAX_CANDIDATES)
   }
-  if (input.filters?.category_ids?.length) {
-    filters.categories = { id: input.filters.category_ids }
-  }
-
-  const { data: matched } = await query.graph({
-    entity: "product",
-    fields: ["id"],
-    filters,
-    pagination: { skip: 0, take: MAX_CANDIDATES, order: { created_at: "DESC" } },
-  })
-  const matchedIds = (matched as unknown as { id: string }[]).map((p) => p.id)
 
   const candidates: Candidate[] = []
   for (const batch of chunkArray(matchedIds, 100)) {

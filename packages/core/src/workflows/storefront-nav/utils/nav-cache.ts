@@ -1,6 +1,7 @@
 import type { StoreNavigationResponse } from "@mercurjs/types"
 
 import { clearAllPageCache, invalidateSellerPageCache } from "./page-cache"
+import { clearProductListCache } from "./product-list-cache"
 
 const NAV_CACHE_TTL_MS = 5 * 60 * 1000
 const MAX_CACHE_ENTRIES = 500
@@ -45,9 +46,11 @@ export function setCachedSellerNavigation(
 export function invalidateSellerNavigationCache(sellerId: string): void {
   navCache.delete(sellerId)
   invalidateSellerPageCache(sellerId)
+  clearProductListCache()
 }
 
 export function clearAllNavigationCache(): void {
   navCache.clear()
   clearAllPageCache()
+  clearProductListCache()
 }

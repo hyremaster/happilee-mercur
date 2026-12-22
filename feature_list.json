@@ -61,6 +61,21 @@
       ],
       "evidence": "2026-12-19: unit 11/11; integration permissions 5/5, roles 5/5, branch-access 1/1; order-processing 7/7 unchanged; bun run build 14/14. Regression vs clean origin/develop: identical pre-existing failures in seller/admin, seller/vendor, search, store-onboarding; returns (store payment step) and one inventory SKU test fail without touching vendor routes. Local browser check of Users, Edit access (save), Roles list, role editor (create, implied view, read-only built-in), staff menus and no-access page. Deployed to dev (VENDOR_PERMISSIONS_MODE=enforce, seller_member branch columns migrated by hand and recorded).",
       "notes": "Plan and progress: docs/features/vendor-roles/ (local). Not pushed; branch feat/vendor-roles-permissions in worktree .claude/worktrees/vendor-roles. Prod not rolled out: needs the seller migration, a null-role check, log mode first, and the store-features spec updated (features now block the API)."
-    }
+    },
+        {
+            "id": "store-product-list-speed",
+            "priority": 2,
+            "area": "store-api",
+            "title": "Fast store product list and in-stock-first search sorts",
+            "user_visible_behavior": "Product lists answer quickly for stores with many draft products. Every search sort lists what the branch has in stock first, and search accepts rating_min.",
+            "status": "in_progress",
+            "verification": [
+                "bun run build",
+                "cd integration-tests && TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules bunx jest --runInBand --forceExit http/product/store http/search/store http/variant-availability",
+                "Measure GET /store/sellers/:id/products on dev before and after the deploy"
+            ],
+            "evidence": "2026-12-22: build passes; http/product/store and http/search/store 34/35, http/variant-availability and http/routing 45/45. The one failure (logs searches per store) also fails without this change.",
+            "notes": "Not deployed. Answers are cached in process for 60 s without stock, cleared on product, price, category and brand changes; stock is read on every request."
+        }
   ]
 }

@@ -156,3 +156,22 @@ A change is done only when:
 #### Next step
 
 - Live Rs 1-2 payment once Razorpay enables S2S UPI.
+
+### Session: 2026-12-22 -- Store product list speed
+
+**Goal**: Make `GET /store/sellers/:id/products` fast for stores with many draft products.
+
+#### Completed
+
+- Filters, paging and counting run in one SQL query over published products (`store-product-pool.ts`) instead of loading every product id of the seller and sending them back as a filter.
+- Product pages are cached in process for 60 s and cleared on product, price, category and brand events; stock is still read on every request.
+- Search: every sort lists in-stock products first (Typesense and the Postgres fallback), and `rating_min` is a new filter.
+
+#### Verification
+
+- `bun run build` passes. Store product, search, variant availability and routing specs pass except "logs searches per store and suggests only that store's queries".
+- Also failing with and without this change: "returns only the caller's store analytics" and both tests in the PDP and delivery promise spec.
+
+#### Next
+
+- Deploy to dev, then measure on the server. Not measured there yet.

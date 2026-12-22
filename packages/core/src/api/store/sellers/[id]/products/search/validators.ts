@@ -22,6 +22,7 @@ export const StoreSearchProductsFilters = z
     price_min: z.coerce.number().min(0).optional(),
     price_max: z.coerce.number().min(0).optional(),
     discount_min: z.coerce.number().min(0).max(99).optional(),
+    rating_min: z.coerce.number().min(0).max(5).optional(),
     in_stock_only: z.boolean().optional(),
     requires_prescription: z.boolean().optional(),
   })

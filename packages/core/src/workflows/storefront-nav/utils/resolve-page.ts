@@ -21,6 +21,10 @@ import { BrandModuleService } from "../../../modules/brand"
 import { StorefrontNavModuleService } from "../../../modules/storefront-nav"
 import { toPublicCategoryUrl } from "../../marketplace-profile/utils/store-category-handles"
 import { applyStoreHandles } from "../../marketplace-profile/utils/store-product-handles"
+import {
+  listStoreProductIds,
+  StoreProductPoolFilters,
+} from "../../marketplace-profile/utils/store-product-pool"
 import { resolveSaleRules } from "../../sale-rules/utils/sale-rules"
 import {
   expandCategoryDescendantsFromList,
@@ -480,138 +484,95 @@ export async function resolveStorefrontPage(
 
     if (nonPersonalizedProductRails.length) {
       const query = container.resolve(ContainerRegistrationKeys.QUERY)
-      const { data: sellerProdLinks } = await query.graph({
-        entity: "product_seller",
-        fields: ["product_id"],
-        filters: { seller_id: sellerId },
-      })
-      const sellerProductIds = (
-        sellerProdLinks as { product_id: string }[]
-      ).map((l) => l.product_id)
-      const sellerProductSet = new Set(sellerProductIds)
+      const attrByHandle = new Map(
+        sellerAttributes.map((a) => [a.handle.toLowerCase(), a])
+      )
 
-      if (sellerProductIds.length) {
-        const attrByHandle = new Map(
-          sellerAttributes.map((a) => [a.handle.toLowerCase(), a])
-        )
+      const resolvedPerRail = await Promise.all(
+        nonPersonalizedProductRails.map(async (row) => {
+          const cfg = (row.config ?? {}) as unknown as ProductRailSectionConfig
+          const limit = Math.max(1, Math.min(50, Number(cfg.limit) || 12))
 
-        const resolvedPerRail = await Promise.all(
-          nonPersonalizedProductRails.map(async (row) => {
-            const cfg = (row.config ?? {}) as unknown as ProductRailSectionConfig
-            const limit = Math.max(1, Math.min(50, Number(cfg.limit) || 12))
-            let candidateIds = [...sellerProductIds]
-
-            if (cfg.source === ProductRailSource.MANUAL) {
-              const pinned = (cfg.product_ids ?? []).filter((id) =>
-                sellerProductSet.has(id)
-              )
-              return { sectionId: row.id, ids: pinned.slice(0, limit) }
-            }
-
-            if (cfg.brand_id) {
-              const { data: bLinks } = await query.graph({
-                entity: "product_brand",
-                fields: ["product_id"],
-                filters: { brand_id: cfg.brand_id },
-              })
-              const bSet = new Set(
-                (bLinks as { product_id: string }[]).map((l) => l.product_id)
-              )
-              candidateIds = candidateIds.filter((id) => bSet.has(id))
-            }
-
-            if (
-              cfg.source === ProductRailSource.ATTRIBUTE &&
-              cfg.attribute_handle &&
-              cfg.attribute_value
-            ) {
-              const attr = attrByHandle.get(
-                cfg.attribute_handle.trim().toLowerCase()
-              )
-              if (!attr) {
-                return { sectionId: row.id, ids: [] as string[] }
-              }
-              const term = cfg.attribute_value.trim().toLowerCase()
-              const matchedPv = attr.possible_values.find(
-                (pv) =>
-                  pv.handle.toLowerCase() === term ||
-                  pv.value.toLowerCase() === term ||
-                  pv.id.toLowerCase() === term
-              )
-              const targetValue = matchedPv?.value ?? cfg.attribute_value
-              const { data: attrVals } = await query.graph({
-                entity: "attribute_value",
-                fields: ["id"],
-                filters: { attribute_id: attr.id, value: targetValue },
-              })
-              const avIds = (attrVals as { id: string }[]).map((v) => v.id)
-              if (!avIds.length) {
-                return { sectionId: row.id, ids: [] as string[] }
-              }
-              const { data: paLinks } = await query.graph({
-                entity: "product_attribute_value",
-                fields: ["product_id"],
-                filters: { attribute_value_id: avIds },
-              })
-              const paSet = new Set(
-                (paLinks as { product_id: string }[]).map((l) => l.product_id)
-              )
-              candidateIds = candidateIds.filter((id) => paSet.has(id))
-            }
-
-            if (!candidateIds.length) {
+          if (cfg.source === ProductRailSource.MANUAL) {
+            const pinned = cfg.product_ids ?? []
+            if (!pinned.length) {
               return { sectionId: row.id, ids: [] as string[] }
             }
-
-            const productFilters: Record<string, unknown> = {
-              id: candidateIds,
-              status: ProductStatus.PUBLISHED,
-            }
-            if (cfg.category_id) {
-              productFilters.categories = {
-                id: expandCategoryDescendantsFromList(
-                  [cfg.category_id],
-                  categories
-                ),
-              }
-            }
-            if (cfg.collection_id) {
-              productFilters.collection_id = cfg.collection_id
-            }
-            if (cfg.tag_id) {
-              productFilters.tags = { id: [cfg.tag_id] }
-            }
-
-            const { data: matchedProds } = await query.graph({
-              entity: "product",
-              fields: ["id", "created_at"],
-              filters: productFilters,
+            const { data: owned } = await query.graph({
+              entity: "product_seller",
+              fields: ["product_id"],
+              filters: { seller_id: sellerId, product_id: pinned },
             })
-
-            const matchedIds = (
-              matchedProds as { id: string; created_at?: Date | string }[]
+            const ownedIds = new Set(
+              (owned as { product_id: string }[]).map((l) => l.product_id)
             )
-              .sort(
-                (a, b) =>
-                  (toTimestampMs(b.created_at) ?? 0) -
-                  (toTimestampMs(a.created_at) ?? 0)
-              )
-              .map((p) => p.id)
-
-            // Keep enough candidates for post-hydration price/discount sorting.
-            const cap =
-              cfg.sort && cfg.sort !== ProductRailSort.DEFAULT
-                ? Math.min(100, Math.max(limit * 3, 30))
-                : limit
-            return { sectionId: row.id, ids: matchedIds.slice(0, cap) }
-          })
-        )
-
-        for (const entry of resolvedPerRail) {
-          railCandidateIds.set(entry.sectionId, entry.ids)
-          for (const id of entry.ids) {
-            allProductIdsToHydrate.add(id)
+            return {
+              sectionId: row.id,
+              ids: pinned.filter((id) => ownedIds.has(id)).slice(0, limit),
+            }
           }
+
+          const pool: StoreProductPoolFilters = { sellerId }
+          if (cfg.brand_id) {
+            pool.brandIds = [cfg.brand_id]
+          }
+
+          if (
+            cfg.source === ProductRailSource.ATTRIBUTE &&
+            cfg.attribute_handle &&
+            cfg.attribute_value
+          ) {
+            const attr = attrByHandle.get(
+              cfg.attribute_handle.trim().toLowerCase()
+            )
+            if (!attr) {
+              return { sectionId: row.id, ids: [] as string[] }
+            }
+            const term = cfg.attribute_value.trim().toLowerCase()
+            const matchedPv = attr.possible_values.find(
+              (pv) =>
+                pv.handle.toLowerCase() === term ||
+                pv.value.toLowerCase() === term ||
+                pv.id.toLowerCase() === term
+            )
+            pool.attributes = [
+              {
+                attributeId: attr.id,
+                values: [matchedPv?.value ?? cfg.attribute_value],
+              },
+            ]
+          }
+
+          if (cfg.category_id) {
+            pool.categoryIds = expandCategoryDescendantsFromList(
+              [cfg.category_id],
+              categories
+            )
+          }
+          if (cfg.collection_id) {
+            pool.collectionIds = [cfg.collection_id]
+          }
+          if (cfg.tag_id) {
+            pool.tagIds = [cfg.tag_id]
+          }
+
+          // Keep enough candidates for post-hydration price/discount sorting.
+          const cap =
+            cfg.sort && cfg.sort !== ProductRailSort.DEFAULT
+              ? Math.min(100, Math.max(limit * 3, 30))
+              : limit
+          const ids = await listStoreProductIds(container, pool, {
+            newestFirst: true,
+            take: cap,
+          })
+          return { sectionId: row.id, ids }
+        })
+      )
+
+      for (const entry of resolvedPerRail) {
+        railCandidateIds.set(entry.sectionId, entry.ids)
+        for (const id of entry.ids) {
+          allProductIdsToHydrate.add(id)
         }
       }
     }
