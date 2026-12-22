@@ -20,6 +20,7 @@ import {
   resolveEffectiveStoreStatus,
 } from "./enrich-vendor-orders"
 import { toCompactOrder } from "./query-config"
+import { listStoreOrderIds, pageOrderIds } from "./order-pool"
 import { allowedLocationIds, listReadableOrderIds } from "../../utils/vendor-access/branch-scope"
 
 const IN_PROGRESS_STATUSES = new Set<string>([
@@ -107,11 +108,85 @@ export const GET = async (
     }
   }
 
-  let candidateIds: string[] | null = Array.isArray(rawFilters.id)
+  delete rawFilters.seller_id
+  const requestedIds: string[] | null = Array.isArray(rawFilters.id)
     ? (rawFilters.id as string[])
     : typeof rawFilters.id === "string"
       ? [rawFilters.id]
       : null
+
+  const pagination = req.queryConfig.pagination ?? {}
+  const skip = pagination.skip ?? 0
+  const take = pagination.take ?? 50
+  const orderBy = (pagination.order ?? {}) as Record<string, string>
+  const orderKeys = Object.keys(orderBy)
+  const sortsByCreated =
+    orderKeys.length === 0 || (orderKeys.length === 1 && orderKeys[0] === "created_at")
+
+  // Fast path: page in the database when only branch, status and paging are asked for.
+  const otherFilters = Object.keys(rawFilters).filter((key) => key !== "id")
+  if (sellerId && !requestedIds && otherFilters.length === 0 && sortsByCreated) {
+    const allowed = allowedLocationIds(req)
+    const readableIds = allowed
+      ? Array.from(await listReadableOrderIds(req.scope, sellerId, allowed))
+      : null
+    const page = await pageOrderIds(
+      req.scope,
+      {
+        sellerId,
+        readableIds,
+        locationIds: requestedLocationIds,
+        statuses: requestedStoreStatuses,
+        statusGroup: requestedStatusGroup,
+      },
+      {
+        skip,
+        take,
+        direction: String(orderBy.created_at ?? "DESC").toUpperCase() === "ASC" ? "asc" : "desc",
+      }
+    )
+    if (!page.ids.length) {
+      return res.json({ orders: [], count: page.count, offset: skip, limit: take })
+    }
+    const fields = Array.from(new Set([...(req.queryConfig.fields ?? []), ...ENRICHMENT_FIELDS]))
+    const { result } = await getOrdersListWorkflow(req.scope).run({
+      input: {
+        fields,
+        variables: { filters: { id: page.ids }, skip: 0, take: page.ids.length },
+      },
+    })
+    const fetched = (Array.isArray(result) ? result : (result as { rows: OrderDTO[] }).rows) as OrderDTO[]
+    const byId = new Map(fetched.map((order) => [order.id, order]))
+    const rows = page.ids.map((id) => byId.get(id)).filter((order): order is OrderDTO => !!order)
+    const enriched = await enrichVendorOrders(
+      req.scope,
+      rows,
+      await loadStoreOrderSettings(req.scope, sellerId)
+    )
+    const compactView =
+      (req as AuthenticatedMedusaRequest & { orderListView?: "compact" }).orderListView === "compact"
+    return res.json({
+      orders: (compactView
+        ? enriched.map((order) => toCompactOrder(order as unknown as Parameters<typeof toCompactOrder>[0]))
+        : enriched) as unknown as HttpTypes.VendorOrderListResponse["orders"],
+      count: page.count,
+      offset: skip,
+      limit: take,
+    })
+  }
+
+  // Other filters: start from the store's orders and narrow down.
+  let candidateIds: string[] | null = sellerId ? await listStoreOrderIds(req.scope, sellerId) : null
+  if (candidateIds && requestedIds) {
+    const wanted = new Set(requestedIds)
+    candidateIds = candidateIds.filter((id) => wanted.has(id))
+  }
+  if (candidateIds) {
+    if (!candidateIds.length) {
+      return res.json({ orders: [], count: 0, offset: skip, limit: take })
+    }
+    rawFilters.id = candidateIds
+  }
 
   const emptyResponse = () =>
     res.json({

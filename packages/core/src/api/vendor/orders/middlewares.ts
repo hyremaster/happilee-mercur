@@ -1,6 +1,4 @@
 import {
-  AuthenticatedMedusaRequest,
-  maybeApplyLinkFilter,
   MedusaNextFunction,
   MedusaRequest,
   MedusaResponse,
@@ -50,19 +48,6 @@ const applyOrderListView = (req: MedusaRequest, _res: MedusaResponse, next: Medu
   next()
 }
 
-const applySellerLinkFilter = (
-  req: AuthenticatedMedusaRequest,
-  res: MedusaResponse,
-  next: MedusaNextFunction
-) => {
-  req.filterableFields.seller_id = req.seller_context!.seller_id
-
-  return maybeApplyLinkFilter({
-    entryPoint: "order_seller",
-    resourceId: "order_id",
-    filterableField: "seller_id",
-  })(req, res, next)
-}
 
 export const vendorOrdersMiddlewares: MiddlewareRoute[] = [
   {
@@ -74,7 +59,7 @@ export const vendorOrdersMiddlewares: MiddlewareRoute[] = [
         VendorGetOrdersParams,
         vendorOrderQueryConfig.list
       ),
-      applySellerLinkFilter,
+      // The route limits to the store's orders itself, in the database.
     ],
   },
   {

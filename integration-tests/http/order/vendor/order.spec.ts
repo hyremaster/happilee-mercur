@@ -396,6 +396,41 @@ medusaIntegrationTestRunner({
                     const overlap = seller1OrderIds.filter((id: string) => seller2OrderIds.includes(id))
                     expect(overlap.length).toEqual(0)
                 })
+
+                it("pages newest first with the full count, and filters by store status in the database", async () => {
+                    const first = await createCompletedOrder(seller1Headers, product1, stockLocation1)
+                    const second = await createCompletedOrder(seller1Headers, product1, stockLocation1)
+                    await createCompletedOrder(seller2Headers, product2, stockLocation2)
+
+                    const page1 = await api.get(`/vendor/orders?limit=1&offset=0&fields=id,*summary`, seller1Headers)
+                    expect(page1.status).toEqual(200)
+                    expect(page1.data.count).toEqual(2)
+                    expect(page1.data.orders.map((o: any) => o.id)).toEqual([second.order.id])
+                    expect(Number(page1.data.orders[0].summary.current_order_total)).toBeGreaterThan(0)
+
+                    const page2 = await api.get(`/vendor/orders?limit=1&offset=1`, seller1Headers)
+                    expect(page2.data.orders.map((o: any) => o.id)).toEqual([first.order.id])
+
+                    const beyond = await api.get(`/vendor/orders?limit=1&offset=5`, seller1Headers)
+                    expect(beyond.data.orders).toEqual([])
+                    expect(beyond.data.count).toEqual(2)
+
+                    const placed = await api.get(`/vendor/orders?store_status[]=order_placed`, seller1Headers)
+                    expect(placed.data.count).toEqual(2)
+                    const delivered = await api.get(`/vendor/orders?store_status[]=delivered`, seller1Headers)
+                    expect(delivered.data.count).toEqual(0)
+                    const pending = await api.get(`/vendor/orders?status_group=pending`, seller1Headers)
+                    expect(pending.data.count).toEqual(2)
+
+                    const branch = await api.get(`/vendor/orders?stock_location_id[]=${stockLocation1.id}`, seller1Headers)
+                    expect(branch.data.count).toEqual(2)
+                    const otherBranch = await api.get(`/vendor/orders?stock_location_id[]=${stockLocation2.id}`, seller1Headers)
+                    expect(otherBranch.data.count).toEqual(0)
+
+                    const searched = await api.get(`/vendor/orders?q=${second.order.display_id}`, seller1Headers)
+                    expect(searched.status).toEqual(200)
+                    expect(searched.data.orders.map((o: any) => o.id)).toContain(second.order.id)
+                })
             })
 
             describe("GET /vendor/orders/:id", () => {

@@ -14,6 +14,30 @@ import { SellerContext } from "../../types/seller-context"
 
 const SELLER_ID_HEADER = "x-seller-id"
 
+/**
+ * The built-in roles' permissions only change with a deploy, so they are
+ * checked once per API process and then every 10 minutes, not on every
+ * vendor request (each check reads every RBAC policy, ~200-300 ms).
+ */
+const ROLE_CHECK_EVERY_MS = 10 * 60 * 1000
+let rolesChecked: { at: number; done: Promise<void> } | null = null
+
+const ensureDefaultRolesPeriodically = (rbac: IRbacModuleService): Promise<void> => {
+  const now = Date.now()
+  if (rolesChecked && now - rolesChecked.at <= ROLE_CHECK_EVERY_MS) {
+    return rolesChecked.done
+  }
+  const done = ensureSellerDefaultRoles(rbac).then(
+    () => undefined,
+    (error: unknown) => {
+      rolesChecked = null
+      throw error
+    }
+  )
+  rolesChecked = { at: now, done }
+  return done
+}
+
 export async function ensureSellerMiddleware(
   req: AuthenticatedMedusaRequest,
   res: MedusaResponse,
@@ -77,7 +101,7 @@ export async function ensureSellerMiddleware(
   if (sellerMember.role_id) {
     const rbacService: IRbacModuleService = req.scope.resolve(Modules.RBAC)
 
-    await ensureSellerDefaultRoles(rbacService)
+    await ensureDefaultRolesPeriodically(rbacService)
 
     req.auth_context.app_metadata = {
       ...req.auth_context.app_metadata,
