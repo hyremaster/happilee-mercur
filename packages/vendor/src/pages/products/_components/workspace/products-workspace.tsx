@@ -6,7 +6,7 @@ import type { ProductOverviewRow, ProductOverviewSort, ProductOverviewView } fro
 
 
 import { money, readinessOf, trendPct } from "../../_lib/readiness";
-import { useBrandOptions, useCategoryOptions, useProductBatch, useProductOverview, type OverviewParams } from "../../_lib/workspace-api";
+import { useBrandOptions, useCategoryOptions, useProductBatch, useProductCounts, useProductOverview, type OverviewParams } from "../../_lib/workspace-api";
 import { ProductThumb } from "./product-thumb";
 import { QuickPrice } from "./quick-price";
 import { ReadinessChip } from "./readiness-chip";
@@ -27,6 +27,7 @@ export const ProductsWorkspace = () => {
   const [layout, setLayout] = useState<"table" | "grid">(() => (localStorage.getItem("products-layout") === "grid" ? "grid" : "table"));
   const [selected, setSelected] = useState<string[]>([]);
   const { data, isLoading, isError, error } = useProductOverview(params);
+  const { data: counts, isFetching: countsUpdating } = useProductCounts(!!data);
   const { data: categories = [] } = useCategoryOptions();
   const { data: brands = [] } = useBrandOptions();
   const batch = useProductBatch();
@@ -45,7 +46,7 @@ export const ProductsWorkspace = () => {
     setParams((p) => ({ ...p, offset: 0, ...patch }));
   };
   const rows = data?.rows ?? [];
-  const health = data?.health;
+  const health = counts?.health;
   const selectedRows = rows.filter((r) => selected.includes(r.id));
   const canPublish = selectedRows.filter((r) => !r.is_live && r.can_go_live);
   const blocked = selectedRows.filter((r) => !r.is_live && !r.can_go_live);
@@ -106,7 +107,11 @@ export const ProductsWorkspace = () => {
                 onClick={() => set({ view: v })}
                 className={`txt-compact-small border-b-2 px-3 py-3 ${on ? "border-ui-fg-base text-ui-fg-base font-medium" : "text-ui-fg-subtle border-transparent"}`}
               >
-                {t(`productWorkspace.views.${v}`)} <span className="text-ui-fg-muted">{health?.views[v] ?? ""}</span>
+                {t(`productWorkspace.views.${v}`)} {health ? (
+                  <span className={`text-ui-fg-muted transition-opacity ${countsUpdating ? "opacity-50" : ""}`}>{health.views[v]}</span>
+                ) : (
+                  <span aria-hidden className="bg-ui-bg-component inline-block h-3 w-6 animate-pulse rounded align-middle" />
+                )}
               </button>
             );
           })}
@@ -122,9 +127,9 @@ export const ProductsWorkspace = () => {
             placeholder={t("productWorkspace.searchPlaceholder")}
             aria-label={t("productWorkspace.searchPlaceholder")}
           />
-          <FilterSelect label={t("productWorkspace.filters.brand")} value={params.brand_id} onChange={(v) => set({ brand_id: v })} options={[{ value: "none", label: t("productWorkspace.filters.noBrand") }, ...(data?.brands ?? []).map((b) => ({ value: b.id, label: b.name }))]} />
-          <FilterSelect label={t("productWorkspace.filters.category")} value={params.category_id} onChange={(v) => set({ category_id: v })} options={[{ value: "none", label: t("productWorkspace.filters.noCategory") }, ...(data?.categories ?? []).map((c) => ({ value: c.id, label: c.name }))]} />
-          {data?.has_sync && (
+          <FilterSelect label={t("productWorkspace.filters.brand")} value={params.brand_id} onChange={(v) => set({ brand_id: v })} options={[{ value: "none", label: t("productWorkspace.filters.noBrand") }, ...(counts?.brands ?? []).map((b) => ({ value: b.id, label: b.name }))]} />
+          <FilterSelect label={t("productWorkspace.filters.category")} value={params.category_id} onChange={(v) => set({ category_id: v })} options={[{ value: "none", label: t("productWorkspace.filters.noCategory") }, ...(counts?.categories ?? []).map((c) => ({ value: c.id, label: c.name }))]} />
+          {counts?.has_sync && (
             <FilterSelect label={t("productWorkspace.filters.source")} value={params.source} onChange={(v) => set({ source: v as OverviewParams["source"] })} options={[{ value: "synced", label: t("productWorkspace.filters.synced") }, { value: "manual", label: t("productWorkspace.filters.manual") }]} />
           )}
           <Select size="small" value={params.sort} onValueChange={(v) => set({ sort: v as ProductOverviewSort })}>
@@ -209,7 +214,7 @@ export const ProductsWorkspace = () => {
                               {[r.brand?.name ?? t("productWorkspace.noBrand"), r.skus[0]].filter(Boolean).join(" · ")}
                             </Text>
                             <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
-                              {data?.has_sync && !r.is_synced && <Badge size="2xsmall">{t("productWorkspace.tags.manual")}</Badge>}
+                              {counts?.has_sync && !r.is_synced && <Badge size="2xsmall">{t("productWorkspace.tags.manual")}</Badge>}
                               {r.variant_count > 1 && <Badge size="2xsmall" color="purple">{t("productWorkspace.tags.sizes", { count: r.variant_count })}</Badge>}
                               {r.on_sale && <Badge size="2xsmall" color="blue">{t("productWorkspace.tags.onSale")}</Badge>}
                             </span>

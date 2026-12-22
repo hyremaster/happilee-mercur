@@ -6,8 +6,9 @@ import type {
   VendorAttributeLibraryResponse,
   VendorProductBatchAction,
   VendorProductBatchResponse,
+  VendorProductOverviewCountsResponse,
   VendorProductOverviewDetailResponse,
-  VendorProductOverviewResponse,
+  VendorProductOverviewRowsResponse,
 } from "@mercurjs/types";
 
 import { productsQueryKeys } from "@hooks/api/products";
@@ -31,11 +32,23 @@ const libraryKey = [...productsQueryKeys.all, "attribute-library"] as const;
 const clean = (p: Partial<OverviewParams>): Record<string, string | number> =>
   Object.fromEntries(Object.entries(p).filter(([, v]) => v !== "" && v !== undefined && v !== "all")) as Record<string, string | number>;
 
+/** One page of products. */
 export const useProductOverview = (params: OverviewParams) =>
   useQuery({
     queryKey: [...overviewKey, params],
-    queryFn: async () => (await fetchQuery("/vendor/product-overview", { method: "GET", query: clean(params) })) as VendorProductOverviewResponse,
+    queryFn: async () => (await fetchQuery("/vendor/product-overview", { method: "GET", query: { ...clean(params), part: "rows" } })) as VendorProductOverviewRowsResponse,
     placeholderData: (prev) => prev,
+  });
+
+/**
+ * Tab counts and filter lists. They need the whole catalogue, so a page asks
+ * for them only once its rows are in.
+ */
+export const useProductCounts = (enabled = true) =>
+  useQuery({
+    queryKey: [...overviewKey, "counts"],
+    queryFn: async () => (await fetchQuery("/vendor/product-overview", { method: "GET", query: { part: "counts" } })) as VendorProductOverviewCountsResponse,
+    enabled,
   });
 
 export const useProductOverviewDetail = (id: string) =>
