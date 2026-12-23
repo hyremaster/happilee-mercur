@@ -1,6 +1,6 @@
 import { MedusaContainer } from "@medusajs/framework"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { StoreOrderStatusType } from "@mercurjs/types"
+import { StoreOrderStatusType, type OrderSummaryCounts } from "@mercurjs/types"
 
 /**
  * The store's orders, filtered and paged in the database instead of loading
@@ -47,6 +47,19 @@ const IN_PROGRESS = [
   StoreOrderStatusType.OUT_FOR_DELIVERY,
 ]
 
+const COMPLETED = `(t.eff = '${StoreOrderStatusType.DELIVERED}' or t.order_status = 'completed')`
+const CANCELED = `t.eff = '${StoreOrderStatusType.CANCELLED}'`
+
+/** What each `status_group` keeps, over the pool `t`. Must match `matchesStatusGroup` in the list route. */
+const STATUS_GROUPS = {
+  pending: `t.eff = '${StoreOrderStatusType.ORDER_PLACED}'`,
+  in_progress: `t.eff in (${IN_PROGRESS.map((status) => `'${status}'`).join(", ")})`,
+  completed: COMPLETED,
+  canceled: CANCELED,
+  /** Finished either way: delivered or cancelled. */
+  history: `(${COMPLETED} or ${CANCELED})`,
+}
+
 export type OrderPoolFilters = {
   sellerId: string
   /** Limit to these order ids (branch-limited members). */
@@ -55,7 +68,7 @@ export type OrderPoolFilters = {
   locationIds?: string[]
   /** Effective store statuses to keep. */
   statuses?: string[]
-  /** pending | in_progress | completed | canceled */
+  /** A key of STATUS_GROUPS; anything else keeps every order. */
   statusGroup?: string | null
 }
 
@@ -86,20 +99,9 @@ const buildPool = (filters: OrderPoolFilters, bindings: Bindings) => {
     bindings.statuses = filters.statuses
     outer.push("t.eff = any(:statuses)")
   }
-  switch (filters.statusGroup) {
-    case "pending":
-      outer.push(`t.eff = '${StoreOrderStatusType.ORDER_PLACED}'`)
-      break
-    case "in_progress":
-      bindings.inProgress = IN_PROGRESS
-      outer.push("t.eff = any(:inProgress)")
-      break
-    case "completed":
-      outer.push(`(t.eff = '${StoreOrderStatusType.DELIVERED}' or t.order_status = 'completed')`)
-      break
-    case "canceled":
-      outer.push(`t.eff = '${StoreOrderStatusType.CANCELLED}'`)
-      break
+  const group = STATUS_GROUPS[filters.statusGroup as keyof typeof STATUS_GROUPS]
+  if (group) {
+    outer.push(group)
   }
   return { inner, outer: outer.length ? `where ${outer.join(" and ")}` : "" }
 }
@@ -187,4 +189,39 @@ export async function countOrdersByStatus(
     }
   }
   return { counts, oldestPlacedAt }
+}
+
+/** Orders placed since `today` and orders ever placed, by the same groups the list filters on. */
+export async function summarizeOrders(
+  container: MedusaContainer,
+  filters: Pick<OrderPoolFilters, "sellerId" | "readableIds" | "locationIds">,
+  today: Date
+): Promise<{ today: OrderSummaryCounts; all_time: OrderSummaryCounts }> {
+  const none = (): OrderSummaryCounts => ({ total: 0, pending: 0, in_progress: 0, completed: 0, canceled: 0 })
+  if (filters.readableIds && !filters.readableIds.length) {
+    return { today: none(), all_time: none() }
+  }
+  const knex = container.resolve(ContainerRegistrationKeys.PG_CONNECTION)
+  const bindings: Bindings = { today }
+  const { inner } = buildPool(filters, bindings)
+  const { rows } = await knex.raw(
+    `select t.created_at >= :today as is_today, count(*) as total,
+       count(*) filter (where ${STATUS_GROUPS.pending}) as pending,
+       count(*) filter (where ${STATUS_GROUPS.in_progress}) as in_progress,
+       count(*) filter (where ${STATUS_GROUPS.completed}) as completed,
+       count(*) filter (where ${STATUS_GROUPS.canceled}) as canceled
+     from (${inner}) t
+     group by 1`,
+    bindings
+  )
+  const result = { today: none(), all_time: none() }
+  for (const row of rows as ({ is_today: boolean } & Record<keyof OrderSummaryCounts, string | number>)[]) {
+    for (const key of Object.keys(result.all_time) as (keyof OrderSummaryCounts)[]) {
+      result.all_time[key] += Number(row[key])
+      if (row.is_today) {
+        result.today[key] = Number(row[key])
+      }
+    }
+  }
+  return result
 }

@@ -195,3 +195,15 @@ A change is done only when:
 #### Next
 
 - Review, then deploy to dev and check with a real POS-synced store.
+
+### Session: 2026-12-23 -- Mobile app: order history, order numbers, profile
+
+#### Completed
+
+- `GET /vendor/orders?status_group=history`: delivered and cancelled orders together.
+- `GET /vendor/mobile/order-summary`: orders placed today (India time) and in all, by status group.
+- `GET /vendor/mobile/profile`: the person, the store and their branches.
+
+#### Verification
+
+- `bun run build` passes; mobile-orders-profile 3/3, mobile-small-gaps 4/4, vendor order 35/35, branch-access 1/1.

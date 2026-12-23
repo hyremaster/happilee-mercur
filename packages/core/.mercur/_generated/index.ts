@@ -893,7 +893,9 @@ export type Routes = {
         mobile: {
             config: typeof import("../../src/api/vendor/mobile/config/route");
             notificationSettings: typeof import("../../src/api/vendor/mobile/notification-settings/route");
+            orderSummary: typeof import("../../src/api/vendor/mobile/order-summary/route");
             productLookup: typeof import("../../src/api/vendor/mobile/product-lookup/route");
+            profile: typeof import("../../src/api/vendor/mobile/profile/route");
             sessions: typeof import("../../src/api/vendor/mobile/sessions/route") & {
                 $id: typeof import("../../src/api/vendor/mobile/sessions/[id]/route");
                 current: typeof import("../../src/api/vendor/mobile/sessions/current/route") & {

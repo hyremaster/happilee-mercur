@@ -71,6 +71,11 @@ const matchesStatusGroup = (
         effectiveStatus === StoreOrderStatusType.CANCELLED ||
         orderStatus === "canceled"
       )
+    case "history":
+      return (
+        matchesStatusGroup(effectiveStatus, orderStatus, "completed") ||
+        matchesStatusGroup(effectiveStatus, orderStatus, "canceled")
+      )
     default:
       return true
   }

@@ -25,6 +25,7 @@ panel. Roles, store-type features and branch limits apply exactly as in the pane
 4. **What they may do**: `GET /vendor/members/me` → `access.permissions` (hide buttons
    the role can't use), `access.location_access` / `location_ids` (their branches),
    `access.features` (what the store type has switched on).
+   For the profile screen use `GET /vendor/mobile/profile`.
 5. **Push**: `POST /vendor/mobile/sessions/current/push-token` with the FCM token.
 6. **Work**: orders and products below.
 
@@ -78,6 +79,8 @@ Products are store-wide.
 |---|---|---|
 | List (phone size) | `GET /vendor/orders?view=compact&status_group=pending&limit=20` | `order:read` |
 | List for one branch | `GET /vendor/orders?view=compact&stock_location_id=<branch_id>` | `order:read` |
+| Order history (delivered and cancelled) | `GET /vendor/orders?view=compact&status_group=history&limit=20` | `order:read` |
+| Orders today and in all | `GET /vendor/mobile/order-summary` | `order:read` |
 | Detail | `GET /vendor/orders/:id` | `order:read` |
 | Next steps | `GET /vendor/orders/:id/store-status` → `allowed_next` | `order:read` |
 | Move to next step | `POST /vendor/orders/:id/store-status` `{ "status": "<one of allowed_next>", "note"?: "…" }` | `order:update` |
@@ -86,9 +89,9 @@ Products are store-wide.
 | Mark as paid | `POST /vendor/orders/:id/payment/mark-as-paid` | `order:collect_payment` |
 | Cancel | `POST /vendor/orders/:id/cancel` | `order:cancel` |
 
-`status_group`: `pending`, `in_progress`, `completed`, `canceled`. Search with `q`
-(`113` or `#113`). Branch-limited staff only get their branches' orders, plus read-only
-access to orders moved away from them.
+`status_group`: `pending`, `in_progress`, `completed`, `canceled`, `history` (`completed` and
+`canceled` together). Search with `q` (`113` or `#113`). Branch-limited staff only get their
+branches' orders, plus read-only access to orders moved away from them.
 
 ## Products
 
