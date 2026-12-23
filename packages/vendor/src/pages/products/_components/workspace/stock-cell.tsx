@@ -17,7 +17,12 @@ const PILL = {
  * The Stock column: a status pill and how many branches have it. Hovering
  * (or focusing) shows every branch in a table; clicking keeps it open.
  */
-export const StockCell = ({ row }: { row: Pick<ProductOverviewRow, "id" | "title" | "stock" | "available_total"> }) => {
+export const StockCell = ({ row, to, linkLabel }: {
+  row: Pick<ProductOverviewRow, "id" | "title" | "stock" | "available_total">;
+  /** Where the card's link goes; the product's Stock tab when left out. */
+  to?: string;
+  linkLabel?: string;
+}) => {
   const { t } = useTranslation();
   const { open, pinned, close, rootProps, triggerProps, contentProps } = useHoverCard();
 
@@ -137,7 +142,7 @@ export const StockCell = ({ row }: { row: Pick<ProductOverviewRow, "id" | "title
 
         <div className="bg-ui-bg-subtle border-ui-border-base flex items-center justify-between gap-x-2 border-t px-4 py-2">
           <Text size="xsmall" className="text-ui-fg-subtle">{t(pinned ? "productWorkspace.stockCell.pinned" : "productWorkspace.stockCell.clickToPin")}</Text>
-          <Link to={`${row.id}?tab=stock`} className="txt-compact-xsmall-plus text-ui-fg-interactive">{t("productWorkspace.stockCell.openTab")} →</Link>
+          <Link to={to ?? `${row.id}?tab=stock`} className="txt-compact-xsmall-plus text-ui-fg-interactive">{linkLabel ?? t("productWorkspace.stockCell.openTab")} →</Link>
         </div>
       </Popover.Content>
     </Popover>

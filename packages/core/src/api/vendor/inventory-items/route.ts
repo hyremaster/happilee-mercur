@@ -6,12 +6,15 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { HttpTypes } from "@mercurjs/types"
 
 import { createSellerInventoryItemsWorkflow } from "../../../workflows/inventory-item"
-import { refetchInventoryItem } from "./helpers"
+import { allowedLocationIds } from "../../utils/vendor-access/branch-scope"
+import { limitTotalsToBranches, refetchInventoryItem } from "./helpers"
 import { canPageInventoryDirectly, pageInventoryItemIds } from "./page-inventory-items"
 import {
   VendorCreateInventoryItemType,
   VendorGetInventoryItemsParamsType,
 } from "./validators"
+
+const withId = (fields: string[]) => [...new Set(["id", ...fields])]
 
 export const GET = async (
   req: AuthenticatedMedusaRequest<VendorGetInventoryItemsParamsType>,
@@ -31,7 +34,7 @@ export const GET = async (
     const { data } = ids.length
       ? await query.graph({
           entity: "inventory_item",
-          fields: [...new Set(["id", ...req.queryConfig.fields])],
+          fields: withId(req.queryConfig.fields),
           filters: { id: ids },
         })
       : { data: [] }
@@ -39,7 +42,7 @@ export const GET = async (
     const items = [...data].sort((a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0))
 
     return res.json({
-      inventory_items: items,
+      inventory_items: await limitTotalsToBranches(req.scope, items, allowedLocationIds(req)),
       count,
       offset: pagination?.skip ?? 0,
       limit: pagination?.take ?? 0,
@@ -48,13 +51,13 @@ export const GET = async (
 
   const { data: inventory_items, metadata } = await query.graph({
     entity: "inventory_item",
-    fields: req.queryConfig.fields,
+    fields: withId(req.queryConfig.fields),
     filters: req.filterableFields,
     pagination: req.queryConfig.pagination,
   })
 
   res.json({
-    inventory_items,
+    inventory_items: await limitTotalsToBranches(req.scope, inventory_items, allowedLocationIds(req)),
     count: metadata?.count ?? 0,
     offset: metadata?.skip ?? 0,
     limit: metadata?.take ?? 0,

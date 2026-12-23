@@ -46,6 +46,7 @@ import { vendorMobileNotificationSettingsMiddlewares } from "./mobile/notificati
 import { vendorMobileProductLookupMiddlewares } from "./mobile/product-lookup/middlewares"
 import { vendorProductTagsMiddlewares } from "./product-tags/middlewares"
 import { vendorAttributesMiddlewares } from "./attributes/middlewares"
+import { vendorInventoryOverviewMiddlewares } from "./inventory-overview/middlewares"
 import { vendorProductOverviewMiddlewares } from "./product-overview/middlewares"
 import { vendorBrandsMiddlewares } from "./brands/middlewares"
 import { vendorNavigationMiddlewares } from "./navigation/middlewares"
@@ -184,6 +185,7 @@ export const vendorMiddlewares: MiddlewareRoute[] = [
   ...vendorProductTagsMiddlewares,
   ...vendorSubscriptionMiddlewares,
   ...vendorAttributesMiddlewares,
+  ...vendorInventoryOverviewMiddlewares,
   ...vendorProductOverviewMiddlewares,
   ...vendorBrandsMiddlewares,
   ...vendorNavigationMiddlewares,

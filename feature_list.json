@@ -76,6 +76,22 @@
             ],
             "evidence": "2026-12-22: build passes; http/product/store and http/search/store 34/35, http/variant-availability and http/routing 45/45. The one failure (logs searches per store) also fails without this change.",
             "notes": "Not deployed. Answers are cached in process for 60 s without stock, cleared on product, price, category and brand changes; stock is read on every request."
+        },
+        {
+            "id": "vendor-inventory-overview",
+            "priority": 2,
+            "area": "vendor-inventory",
+            "title": "Inventory list and item page in the Products style",
+            "user_visible_behavior": "Inventory shows on the shelf, held for orders and can be sold, with branches on hover and tabs for low and out at a branch. The item page has an on-sale switch per branch and the orders holding stock. People limited to some branches see only their branches' numbers, on Inventory and Products.",
+            "status": "passing",
+            "verification": [
+                "bun run build",
+                "cd integration-tests && bun run test:integration:http -- inventory-overview",
+                "cd integration-tests && bun run test:integration:http -- inventory-branch-staff",
+                "cd integration-tests && bun run test:integration:http -- variant-availability"
+            ],
+            "evidence": "2026-12-22: build 14/14; inventory-overview 5/5, inventory-branch-staff 2/2, variant-availability 37/37, vendor product-overview 7/7. Clicked through locally as owner and branch staff, desktop and phone. List answers in under 90 ms with 16,000 items and 88,000 stock records.",
+            "notes": "Not deployed. The multi-item 'Edit stock levels' page still exists at /inventory/stock but nothing links to it from the new list."
         }
   ]
 }

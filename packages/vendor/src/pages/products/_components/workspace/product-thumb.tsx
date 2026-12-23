@@ -4,7 +4,7 @@ import type { ProductOverviewRow } from "@mercurjs/types";
 import { initials } from "../../_lib/readiness";
 
 /** The product's main photo, or a dashed "No photo" box. */
-export const ProductThumb = ({ row, size }: { row: Pick<ProductOverviewRow, "thumbnail" | "title" | "image_count">; size: "small" | "medium" | "large" }) => {
+export const ProductThumb = ({ row, size }: { row: Pick<ProductOverviewRow, "thumbnail" | "title">; size: "small" | "medium" | "large" }) => {
   const { t } = useTranslation();
   const box = size === "small" ? "size-11 rounded-md" : size === "medium" ? "size-[72px] rounded-lg" : "h-32 w-full";
   if (row.thumbnail) {

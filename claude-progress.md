@@ -175,3 +175,23 @@ A change is done only when:
 #### Next
 
 - Deploy to dev, then measure on the server. Not measured there yet.
+
+### Session: 2026-12-22 -- Inventory in the Products style
+
+**Goal**: Rebuild the vendor Inventory list and item page from the approved prototype, and fix stock numbers for people limited to some branches.
+
+#### Completed
+
+- `GET /vendor/inventory-overview` (tabs, search, branch, pages) and `/:id` (branches, on-sale switch state, orders holding stock).
+- New list and item page. Create, edit, attributes, branches and delete are still there.
+- Fixed: the branch filter turned quantities into objects, which broke the inventory pages for branch staff.
+- Fixed: item and product totals counted branches the person can't see. The product summary cache keeps a separate copy per set of branches.
+
+#### Verification
+
+- `bun run build` passes; inventory-overview, inventory-branch-staff, variant-availability and vendor product-overview specs pass.
+- Failing in code this work did not change: "should fail to create inventory item with SKU that has no matching variant" in the inventory-items spec.
+
+#### Next
+
+- Review, then deploy to dev and check with a real POS-synced store.

@@ -1,3 +1,4 @@
+import { BigNumber } from "@medusajs/framework/utils"
 import { describe, expect, it } from "bun:test"
 
 import { locationIdsInBody, scrubOtherBranches } from "../branch-scope"
@@ -31,5 +32,16 @@ describe("branch scope", () => {
     expect(out.inventory_item.location_levels).toEqual([{ location_id: "sloc_a", stocked_quantity: 3 }])
     expect(out.stock_locations).toEqual([{ id: "sloc_a" }])
     expect(out.created_at).toEqual(new Date(0))
+  })
+
+  it("keeps quantities as numbers and still filters what an object serialises to", () => {
+    const body = {
+      stocked_quantity: new BigNumber(12),
+      item: { toJSON: () => ({ location_levels: [{ location_id: "sloc_a" }, { location_id: "sloc_b" }] }) },
+    }
+    expect(JSON.parse(JSON.stringify(scrubOtherBranches(body, ["sloc_a"])))).toEqual({
+      stocked_quantity: 12,
+      item: { location_levels: [{ location_id: "sloc_a" }] },
+    })
   })
 })

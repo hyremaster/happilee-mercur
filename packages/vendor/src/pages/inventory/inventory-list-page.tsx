@@ -8,11 +8,12 @@ import {
   InventoryListHeader,
   InventoryListCreateButton,
 } from "./_components";
+import { InventoryWorkspace } from "./_components/workspace/inventory-workspace";
 
 const Root = ({ children }: { children?: ReactNode }) => {
   return (
     <SingleColumnPage>
-      {Children.count(children) > 0 ? children : <InventoryListTable />}
+      {Children.count(children) > 0 ? children : <InventoryWorkspace />}
     </SingleColumnPage>
   );
 };
@@ -22,4 +23,5 @@ export const InventoryListPage = Object.assign(Root, {
   Header: InventoryListHeader,
   HeaderCreateButton: InventoryListCreateButton,
   DataTable: InventoryListDataTable,
+  Workspace: InventoryWorkspace,
 });
