@@ -547,6 +547,36 @@
               }
             }
           ]
+        },
+        {
+          "name": "Profile screen",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/mobile/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "mobile",
+                "profile"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"has the person and the store\", () => pm.expect(pm.response.json().profile).to.include.keys(\"email\", \"store\", \"branches\"));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -646,6 +676,84 @@
                   "pm.test(\"200\", () => pm.response.to.have.status(200));",
                   "const branchId = pm.variables.get(\"branch_id\");",
                   "pm.test(\"only that branch\", () => pm.expect(pm.response.json().orders.every((o) => !o.stock_location || o.stock_location.id === branchId)).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order history (delivered and cancelled)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/orders?view=compact&status_group=history&limit=20&offset=0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "view",
+                  "value": "compact"
+                },
+                {
+                  "key": "status_group",
+                  "value": "history"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"only finished orders\", () => pm.response.json().orders.forEach((o) => pm.expect(o.status === \"completed\" || [\"delivered\", \"cancelled\"].includes(o.store_status.status)).to.be.true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Orders today and in all",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/vendor/mobile/order-summary",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "vendor",
+                "mobile",
+                "order-summary"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                  "const { today, all_time } = pm.response.json().order_summary;",
+                  "pm.test(\"today is part of all time\", () => pm.expect(today.total).to.be.at.most(all_time.total));"
                 ]
               }
             }

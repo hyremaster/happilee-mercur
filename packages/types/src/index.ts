@@ -61,4 +61,5 @@ export * from "./store-pricing"
 
 // Products workspace: readiness, stock per branch, attribute library
 export * from "./inventory-overview"
+export * from "./vendor-mobile"
 export * from "./product-overview"

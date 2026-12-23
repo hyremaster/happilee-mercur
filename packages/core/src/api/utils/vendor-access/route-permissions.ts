@@ -117,6 +117,7 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
   // Any member of the store.
   member("/vendor/members/me", ["GET", "POST"]),
   member("/vendor/mobile/notification-settings", ["GET", "POST"]),
+  member("/vendor/mobile/profile"),
   { path: "/vendor/sellers/me", methods: { GET: MEMBER, POST: p("seller", "update") } },
   { path: "/vendor/sellers/:id/members/me", methods: { GET: MEMBER }, sameSeller: "id" },
   member("/vendor/stores/features"),
@@ -148,6 +149,7 @@ export const VENDOR_ROUTE_RULES: VendorRouteRule[] = [
   // Orders
   { path: "/vendor/orders", methods: { GET: p("order", "read") } },
   { path: "/vendor/order-status-counts", methods: { GET: p("order", "read") } },
+  { path: "/vendor/mobile/order-summary", methods: { GET: p("order", "read") } },
   { path: "/vendor/orders/:id/branch-options", methods: { GET: p("order", "read") }, branch: { kind: "order", param: "id" } },
   { path: "/vendor/orders/:id/move-branch", methods: { POST: p("order", "move_branch") }, branch: { kind: "order", param: "id" } },
   { path: "/vendor/orders/:id", methods: { GET: p("order", "read") }, branch: { kind: "order", param: "id" } },

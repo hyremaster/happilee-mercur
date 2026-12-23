@@ -27,7 +27,7 @@ export const VendorGetOrdersParams = createFindParams({
     stock_location_id: z.union([z.string(), z.array(z.string())]).optional(),
     store_status: z.union([z.string(), z.array(z.string())]).optional(),
     status_group: z
-      .enum(["all", "pending", "in_progress", "completed", "canceled"])
+      .enum(["all", "pending", "in_progress", "completed", "canceled", "history"])
       .optional(),
     created_at: createOperatorMap().optional(),
     updated_at: createOperatorMap().optional(),

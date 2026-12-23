@@ -63,6 +63,39 @@ email is set up on the server).
 3. The reset signs the person out of the app on **every phone** (refresh answers 401
    "Sign in again."). Send them to the sign-in screen.
 
+## Profile screen
+
+```
+GET /vendor/mobile/profile        (Bearer token + x-seller-id)
+```
+
+```json
+{
+  "profile": {
+    "id": "mem_…",
+    "name": "Asha K",
+    "email": "asha@example.com",
+    "role": "Order management",
+    "is_owner": false,
+    "store": {
+      "id": "sel_…",
+      "name": "Sample Store",
+      "organisation_name": "Sample Stores Private Limited",
+      "email": "store@example.com",
+      "phone": "+91 90000 00000",
+      "logo": null
+    },
+    "all_branches": false,
+    "branches": [{ "id": "sloc_…", "name": "Main Street" }]
+  }
+}
+```
+
+- Any member of the store may read it, whatever their role.
+- `name`, `role`, `organisation_name`, `phone` and `logo` can be null: hide the row.
+- `phone` is the store's. We don't keep a phone number per person.
+- `organisation_name` is the "corporate name" under Settings → Store in the vendor panel.
+
 ## App config
 
 ```http

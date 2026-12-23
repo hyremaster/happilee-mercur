@@ -30,6 +30,41 @@ Open an order with `GET /vendor/orders/:id` for the full detail. `view=full` (or
 `view`) gives the normal list; sending your own `fields` overrides `view`. Any other
 `view` → 400.
 
+## Order history
+
+```
+GET /vendor/orders?view=compact&status_group=history&limit=20&offset=0
+```
+
+Orders that are finished: delivered or cancelled, newest order first. Rows are the same as in
+the slim list above; `store_status.status` is `delivered` or `cancelled`. For one tab each, use
+`status_group=completed` or `status_group=canceled`. Search (`q`), branch (`stock_location_id`)
+and order date (`created_at[$gte]`, `created_at[$lte]`) work too.
+
+## Orders today and in all
+
+```
+GET /vendor/mobile/order-summary
+GET /vendor/mobile/order-summary?stock_location_id=<branch_id>
+```
+
+```json
+{
+  "order_summary": {
+    "today": { "total": 3, "pending": 1, "in_progress": 1, "completed": 0, "canceled": 1 },
+    "all_time": { "total": 5, "pending": 1, "in_progress": 1, "completed": 2, "canceled": 1 },
+    "today_starts_at": "2026-01-14T18:30:00.000Z",
+    "timezone": "Asia/Kolkata"
+  }
+}
+```
+
+- `today` is orders **placed** since midnight in India. An older order delivered today counts in
+  `all_time.completed`, not in `today.completed`.
+- `total` includes cancelled orders.
+- The groups match `status_group`, so a tile can open the list it counts.
+- Branch-limited staff get their branches' numbers. A branch they can't use answers 404.
+
 ## Product availability: store-wide or per branch
 
 A product (or one variant) can be switched off **for the whole store** or **only at some

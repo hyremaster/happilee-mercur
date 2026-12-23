@@ -44,6 +44,7 @@ import { ensureSellerMiddleware, memberSessionGuard, scanUnauthenticatedRoutes, 
 import { vendorMobileSessionsMiddlewares } from "./mobile/sessions/middlewares"
 import { vendorMobileNotificationSettingsMiddlewares } from "./mobile/notification-settings/middlewares"
 import { vendorMobileProductLookupMiddlewares } from "./mobile/product-lookup/middlewares"
+import { vendorMobileOrderSummaryMiddlewares } from "./mobile/order-summary/middlewares"
 import { vendorProductTagsMiddlewares } from "./product-tags/middlewares"
 import { vendorAttributesMiddlewares } from "./attributes/middlewares"
 import { vendorInventoryOverviewMiddlewares } from "./inventory-overview/middlewares"
@@ -147,6 +148,7 @@ export const vendorMiddlewares: MiddlewareRoute[] = [
   ...vendorMobileSessionsMiddlewares,
   ...vendorMobileNotificationSettingsMiddlewares,
   ...vendorMobileProductLookupMiddlewares,
+  ...vendorMobileOrderSummaryMiddlewares,
   ...vendorCampaignsMiddlewares,
   ...vendorCollectionsMiddlewares,
   ...vendorCurrenciesMiddlewares,
